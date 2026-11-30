@@ -102,6 +102,11 @@ func _ready() -> void:
 	_lienzo.add_child(_panel)
 	_contenido.add_theme_constant_override("separation", 10)
 	_panel.add_child(_contenido)
+	var filigrana := preload("res://mesa/marco_casa.gd").new()
+	filigrana.name = "Filigrana"
+	filigrana.filetes = false
+	filigrana.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(filigrana)
 	# Si una etiqueta o un botón cambia de tamaño después de abrir, el marco vuelve a medirse.
 	_contenido.minimum_size_changed.connect(_ajustar_marco)
 	resized.connect(_adaptar)
@@ -121,6 +126,7 @@ func abrir(nombre: String) -> void:
 	show()
 	var en_inicio := _raiz == "inicio"
 	var portada := nombre == "inicio"
+	_panel.get_node("Filigrana").visible = not portada
 	_detener_portada()
 	_fondo.visible = en_inicio
 	_sombra_portada.visible = portada
@@ -128,7 +134,10 @@ func abrir(nombre: String) -> void:
 	if portada and not AjustesJuego.movimiento_reducido():
 		_tempo_portada.start()
 		_panear(_fondo)
-	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if portada else Libro.caja(Color(0.06, 0.145, 0.12, 0.97), Libro.ORO))
+	var marco: StyleBox = StyleBoxEmpty.new()
+	if not portada:
+		marco = Libro.caja(Color(0.06, 0.145, 0.12, 0.97), Libro.ORO)
+	_panel.add_theme_stylebox_override("panel", marco)
 	negro_visible(en_inicio)
 	for hijo in _contenido.get_children():
 		_contenido.remove_child(hijo)
@@ -337,21 +346,37 @@ func _boton(texto: String, accion: Callable) -> void:
 	boton.add_theme_font_override("font", Libro.SANS)
 	boton.add_theme_font_size_override("font_size", 19)
 	boton.add_theme_color_override("font_color", Libro.PAPEL)
-	boton.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
-	boton.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
-	boton.add_theme_stylebox_override("focus", Libro.caja(Color("2c493b"), Libro.PAPEL))
+	var con_sello := pantalla in ["inicio", "pausa"]
+	Libro.estilizar_boton(boton, 44 if con_sello else 14)
 	if pantalla == "inicio":
 		boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		boton.custom_minimum_size = Vector2(304, 42)
-		boton.add_theme_stylebox_override("normal", Libro.caja(Color(0.05, 0.085, 0.07, 0.78), Color(0.62, 0.52, 0.36, 0.55)))
+		boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color(0.05, 0.085, 0.07, 0.78), Color(0.62, 0.52, 0.36, 0.55), 44))
 		if botones.is_empty():
 			boton.add_theme_color_override("font_color", Color("17211a"))
 			boton.add_theme_color_override("font_focus_color", Color("17211a"))
 			boton.add_theme_color_override("font_hover_color", Color("17211a"))
-			boton.add_theme_stylebox_override("normal", Libro.caja(Color("dcc391"), Libro.ORO))
-			boton.add_theme_stylebox_override("hover", Libro.caja(Libro.PAPEL, Libro.ORO))
-			boton.add_theme_stylebox_override("focus", Libro.caja(Color("edd8ad"), Libro.PAPEL))
+			boton.add_theme_color_override("font_pressed_color", Color("17211a"))
+			boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color("dcc391"), Libro.ORO, 44))
+			boton.add_theme_stylebox_override("hover", Libro.caja_boton(Libro.PAPEL, Libro.ORO, 44))
+			boton.add_theme_stylebox_override("pressed", Libro.caja_boton(Color("c6a976"), Libro.ORO, 44, 1))
+	if con_sello:
+		var sello := Libro.rotulo("◆", 17, Libro.ORO)
+		sello.name = "Sello"
+		sello.position = Vector2(15, 0)
+		sello.size = Vector2(20, boton.custom_minimum_size.y)
+		sello.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sello.add_theme_color_override("font_color", Color("785025") if pantalla == "inicio" and botones.is_empty() else Libro.ORO)
+		sello.hide()
+		boton.add_child(sello)
+		boton.focus_entered.connect(sello.show)
+		boton.focus_exited.connect(sello.hide)
 	boton.pressed.connect(accion)
+	if audio != null:
+		boton.mouse_entered.connect(func() -> void:
+			if not boton.disabled: audio.reproducir(&"foco_menu", 1.30)
+		)
+		boton.pressed.connect(func() -> void: audio.reproducir(&"interfaz"))
 	_contenido.add_child(boton)
 	botones.append(boton)
 	if botones.size() == 1 and pantalla != "opciones":
@@ -359,7 +384,7 @@ func _boton(texto: String, accion: Callable) -> void:
 
 ## Esc: desde una subpantalla vuelve a la raíz; desde la pausa reanuda; en el inicio, nada.
 func _unhandled_input(evento: InputEvent) -> void:
-	if not visible or not Acciones.es_pulsacion(evento):
+	if not is_visible_in_tree() or not Acciones.es_pulsacion(evento):
 		return
 	if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.PAUSA):
 		if pantalla == "pausa":
@@ -368,4 +393,6 @@ func _unhandled_input(evento: InputEvent) -> void:
 			abrir("pausa")
 		elif pantalla != "inicio":
 			abrir(_raiz)
-	get_viewport().set_input_as_handled()
+		else:
+			return
+		get_viewport().set_input_as_handled()

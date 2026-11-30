@@ -19,20 +19,22 @@ func _init(lectura: Label, puntos: Label, umbral: Label) -> void:
 	_umbral = umbral
 
 ## La cuenta sube desde cero hasta el aporte; las cartas saltan con Punto exacto o tiemblan con Quiebra.
-func celebrar(vista: Dictionary, cartas: Array, puntos_previos: int) -> void:
-	var mano: Dictionary = vista.get("ultima_mano", {})
+func celebrar(vista: VistaPublicaMesa, cartas: Array, puntos_previos: int) -> void:
+	var mano := vista.ultima_mano
+	if mano == null:
+		return
 	_textos_finales = {_lectura: _lectura.text, _puntos: _puntos.text}
 	_lectura.pivot_offset = _lectura.size * 0.5
 	tween = create_tween()
-	if mano.get("quiebra", false):
+	if mano.quiebra:
 		for carta in cartas:
 			carta.sacudir(0.8)
 		tween.tween_property(_lectura, "modulate", Color(1.0, 0.62, 0.55), 0.08)
 		tween.tween_property(_lectura, "modulate", Color.WHITE, 0.4)
 		tween.tween_callback(detener)
 		return
-	var aporte: int = int(mano.get("puntos", 0))
-	var meta: int = int(vista.get("meta", 200))
+	var aporte: int = mano.puntos
+	var meta: int = vista.meta
 	var cuenta := func(valor: float) -> void:
 		_lectura.text = "+%s puntos" % roundi(valor)
 		_puntos.text = "%s / %s" % [puntos_previos + roundi(valor), meta]
@@ -44,7 +46,7 @@ func celebrar(vista: Dictionary, cartas: Array, puntos_previos: int) -> void:
 		tween.tween_property(boleto, "modulate", Color(1.35, 1.25, 0.95), 0.12)
 		tween.tween_property(boleto, "modulate", Color.WHITE, 0.35)
 	tween.tween_callback(detener)
-	if mano.get("patrones", []).has("Punto exacto"):
+	if mano.patrones.has("Punto exacto"):
 		for i in range(cartas.size()):
 			cartas[i].celebrar(DURACION_CUENTA * 0.6 + i * 0.05)
 

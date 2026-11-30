@@ -103,6 +103,10 @@ func test_la_derrota_ofrece_nuevo_intento_sin_tapar_el_parrafo() -> void:
 		historia.avanzar()
 		if i == 0:
 			assert_string_contains(historia.fondo.texture.resource_path, "/cg_derrota_manos.webp")
+	assert_eq(historia.actual, "pista")
+	assert_string_contains(historia.texto.text, "Cada carta extra tiene un precio")
+	historia.completar()
+	historia.avanzar()
 	historia.completar()
 	assert_eq(historia.botones[0].text, "Nuevo intento")
 	historia.elegir(0)

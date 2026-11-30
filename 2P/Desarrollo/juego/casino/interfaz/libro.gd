@@ -7,6 +7,7 @@ const SERIF := preload("res://recursos/fuentes/CormorantGaramond.ttf")
 const SANS := preload("res://recursos/fuentes/DMSans.ttf")
 const ORO := Color("d5b578")
 const PAPEL := Color("f1e4c9")
+const TEMA := preload("res://temas/mesa.tres")
 var lista: VBoxContainer
 var cuerpo: Label
 var cierre: Callable
@@ -37,6 +38,23 @@ static func rotulo(texto: String, puntos: int, color: Color, titulo := false) ->
 	etiqueta.add_theme_color_override("font_color",color)
 	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return etiqueta
+
+static func caja_boton(color: Color, borde: Color, margen_izquierdo := 14, grosor_inferior := 3) -> StyleBoxFlat:
+	var estilo := caja(color, borde)
+	estilo.set_corner_radius_all(8)
+	estilo.border_width_bottom = grosor_inferior
+	estilo.content_margin_left = margen_izquierdo
+	return estilo
+
+static func estilizar_boton(boton: Button, margen_izquierdo := 14) -> void:
+	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	boton.theme = TEMA
+	boton.theme_type_variation = &"ModalButton"
+	if margen_izquierdo != 14:
+		for estado in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+			var estilo := TEMA.get_stylebox(estado, &"ModalButton").duplicate() as StyleBoxFlat
+			estilo.content_margin_left = margen_izquierdo
+			boton.add_theme_stylebox_override(estado, estilo)
 
 func presentar(titulo: String, texto: String, retrato: String, al_cerrar: Callable, alto_minimo := ALTO_MINIMO) -> void:
 	for hijo in get_children():
@@ -117,9 +135,7 @@ func opcion(texto: String, accion: Callable, habilitada := true) -> Button:
 	boton.add_theme_font_override("font",SANS)
 	boton.add_theme_font_size_override("font_size",17)
 	boton.add_theme_color_override("font_color",PAPEL)
-	boton.add_theme_stylebox_override("normal",caja(Color("19392f"), Color("645c44")))
-	boton.add_theme_stylebox_override("hover",caja(Color("2c493b"),ORO))
-	boton.add_theme_stylebox_override("focus",caja(Color(0,0,0,0),PAPEL))
+	estilizar_boton(boton)
 	boton.disabled = not habilitada
 	boton.pressed.connect(accion)
 	lista.add_child(boton)

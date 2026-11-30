@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "dueno": {"nombre": "El Dueño de la Casa", "retrato": "res://historia/retratos/dueno_neutral.webp", "expresiones": "res://historia/retratos/dueno_%s.webp"}, "farolero": {"nombre": "El Farolero", "retrato": "res://historia/retratos/farolero_neutral.webp", "expresiones": "res://historia/retratos/farolero_%s.webp"}}
+entradas = [{"si": "ruta_sombra", "ir": "sombra"}, {"ir": "alba"}]
+intervenciones = {
+"sombra": {"personaje": "narrador", "texto": "En la vitrina el Dueño apoya una mano en mi hombro. Me giro. En el pasillo no hay nadie.", "siguiente": "dueno", "modo": "nvl", "fondo": "reflejo", "pagina_nueva": true, "musica": "silencio"},
+"dueno": {"personaje": "dueno", "texto": "Has aprendido rápido cómo funciona esto. Te pareces a mí más de lo que crees. Yo también empecé queriendo salvar a alguien.", "siguiente": "mascara", "expresion": "interes", "musica": "atenuar"},
+"mascara": {"personaje": "narrador", "texto": "En el cristal llevo una máscara negra. Me toco la cara. Es piel. No me da miedo. Eso es lo que me da miedo.", "modo": "nvl", "pagina_nueva": true, "musica": "silencio"},
+"alba": {"personaje": "narrador", "texto": "Por una rendija del muro entra una luz cálida. Al otro lado, alguien respira muy cerca de la piedra.", "siguiente": "verdad", "modo": "nvl", "fondo": "farola", "pagina_nueva": true, "musica": "silencio"},
+"verdad": {"personaje": "farolero", "texto": "Te debo una verdad. La Casa me paga un minuto de vista por cada uno que llevo hasta su puerta, pero solo si sale. Llevo cuarenta años guiando gente. Solo tengo el minuto que me dieron por adelantado.", "musica": "atenuar", "expresion": "culpa", "decision": "ruta", "opciones": [{"texto": "Lo perdono.", "ir": "perdon"}, {"texto": "¿A cuántos ha traído?", "ir": "cuenta"}, {"texto": "Si salgo, use su minuto para verme.", "ir": "trato"}]},
+"perdon": {"personaje": "farolero", "texto": "Sal, y gasta tu primer amanecer mirando el mar. Por los dos."},
+"cuenta": {"personaje": "farolero", "texto": "Dejé de contar en el trescientos. Como las rayas del péndulo. Eran las mismas."},
+"trato": {"personaje": "farolero", "texto": "Trato hecho. Es el primero que hago que no me da vergüenza.", "expresion": "ciego_sonrie"}
+}
+fondos = {"reflejo": {"ruta": "res://historia/ilustraciones/reflejo_dueno.webp", "movimiento": "desplazar"}, "farola": {"ruta": "res://historia/ilustraciones/cg_ventana_farola.webp", "movimiento": "desplazar"}}

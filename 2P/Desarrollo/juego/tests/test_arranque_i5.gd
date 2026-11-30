@@ -283,8 +283,14 @@ func test_ver_baraja_durante_una_mano_oculta_mascaras_y_vuelve_al_mismo_punto() 
 		assert_null(mascara.valor, "El valor de una Máscara no aparece durante la mano")
 		assert_null(mascara.valor_efectivo)
 	for carta in juego.vista_baraja.cartas:
-		if carta.get_meta("datos").palo == Palos.MASCARAS:
+		var datos_carta: Dictionary = carta.get_meta("datos")
+		if datos_carta.palo == Palos.MASCARAS:
 			assert_eq(carta._valor.text, "?")
+			assert_eq(carta._insignia.text, "1–10")
+			assert_true(carta._insignia.visible)
+		elif datos_carta.palo == Palos.RELOJES and datos_carta.valor == 2:
+			assert_eq(carta._insignia.text, "-1")
+			assert_true(carta._insignia.visible)
 	_tecla(juego, KEY_ESCAPE)
 	assert_false(juego.vista_baraja.visible)
 	assert_eq(juego.menu.pantalla, "inventario", "Cerrar devuelve al inventario de la pausa")
@@ -312,6 +318,7 @@ func test_la_vela_doble_cuenta_dos_para_racha_y_su_valor_normal_para_el_umbral()
 	var resultado := EvaluadorMano.evaluar(mano, 17)
 	assert_eq(resultado.total, 12, "Para el umbral vale lo impreso")
 	assert_has(resultado.patrones, "Racha", "Vela ×2 + Vela = tres del palo")
+	assert_eq(resultado.cartas_por_patron.Racha, [1, 2], "La Vela doble activa Racha junto a una sola carta")
 	assert_eq(resultado.velas, 2, "Sigue sumando una Vela al multiplicador")
 	var sin_doble: Array[CartaEnPartida] = [FabricaCartas.crear_carta(Palos.LLAVES, 4), FabricaCartas.crear_carta(Palos.VELAS, 5), FabricaCartas.crear_carta(Palos.VELAS, 3)]
 	assert_does_not_have(EvaluadorMano.evaluar(sin_doble, 17).patrones, "Racha")

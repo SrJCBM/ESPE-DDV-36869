@@ -86,6 +86,13 @@ func test_los_datos_invalidos_se_descartan_sin_fallar() -> void:
 
 # --- Archivo ----------------------------------------------------------------------------
 
+func test_actualizar_el_guardado_reemplaza_el_archivo_y_limpia_el_temporal() -> void:
+	assert_true(PartidaGuardada.guardar({"campana": {"saldo": 10}}))
+	assert_true(PartidaGuardada.existe())
+	assert_true(PartidaGuardada.guardar({"campana": {"saldo": 20}}))
+	assert_eq(int(PartidaGuardada.cargar().campana.saldo), 20)
+	assert_false(FileAccess.file_exists(RUTA_PRUEBA + ".tmp"))
+
 func test_el_archivo_se_guarda_se_lee_y_se_borra() -> void:
 	assert_false(PartidaGuardada.existe())
 	assert_true(PartidaGuardada.guardar({"campana": {"recibida": true}, "sala": "vestibulo"}))

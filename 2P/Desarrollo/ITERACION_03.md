@@ -1,5 +1,7 @@
 # Iteración 03 · Pulido, balance y deuda técnica
 
+[Contexto del proyecto](CONTEXTO_PROYECTO.md)
+
 **En curso desde el 22 de noviembre de 2026.** Parte de una revisión del juego hecha con el paquete de skills de desarrollo de videojuegos (`gamedev-skills/awesome-gamedev-agent-skills`) y de los comentarios de Damián en la [revisión de la iteración 2](ITERACION_02.md#revisión-con-damián). La revisión propuso siete puntos de mejora; aquí se ordenan de completado a por implementar. Las entregas I3-01 a I3-05 se integraron en `main`.
 
 ## Estado

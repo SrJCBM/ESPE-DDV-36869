@@ -22,7 +22,7 @@ const RESULTADO_DETALLE := Rect2(432, 638, 540, 26)
 ## Patrones siempre a la vista (revisión de pantallas, 26 nov 2026): su propia fila bajo la
 ## lectura, sin taparla, y la línea de detalle o pista debajo.
 const FRANJA := Rect2(420, 664, 702, 54)
-const PATRONES := Rect2(431, 669, 680, 44)
+const PATRONES := Rect2(431, 666, 680, 50)
 const DETALLE := Rect2(432, 722, 684, 40)
 ## Columna derecha: dial, boleto compacto y acciones apiladas con el mismo ancho.
 const DIAL := Rect2(1222, 104, 166, 166)
@@ -30,7 +30,7 @@ const ETIQUETA_DIAL := Rect2(1190, 292, 240, 26)
 const BOLETO := Rect2(1157, 330, 238, 150)
 const BOLETO_TITULO := Rect2(1180, 350, 195, 20)
 const BOLETO_PUNTOS := Rect2(1181, 372, 196, 52)
-const BOLETO_BARRA := Rect2(1182, 434, 192, 5)
+const BOLETO_BARRA := Rect2(1182, 438, 192, 10)
 const DESGLOSE := Rect2(1157, 494, 238, 34)
 const PEDIR := Rect2(1157, 560, 238, 64)
 const PLANTARSE := Rect2(1157, 636, 238, 64)

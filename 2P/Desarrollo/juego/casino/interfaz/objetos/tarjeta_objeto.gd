@@ -115,14 +115,14 @@ func usos_encendidos() -> int:
 static func inventario(campana: CampanaCasino, usos_mesa = null) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	var en_mesa: bool = usos_mesa is Dictionary
-	for id in campana.amuletos:
-		var producto := CampanaCasino.TIENDA.buscar(id)
+	for amuleto in campana.amuletos:
+		var producto := CampanaCasino.TIENDA.buscar(amuleto)
 		if producto == null:
 			continue
-		var datos := {"id": id, "nombre": producto.nombre, "descripcion": producto.descripcion}
+		var datos := {"id": amuleto, "nombre": producto.nombre, "descripcion": producto.descripcion}
 		if producto.usos_por_mesa > 0:
 			datos.maximo = producto.usos_por_mesa
-			datos.usos = int(usos_mesa.get(id, producto.usos_por_mesa)) if en_mesa else producto.usos_por_mesa
+			datos.usos = int(usos_mesa.get(amuleto, producto.usos_por_mesa)) if en_mesa else producto.usos_por_mesa
 			datos.rotulo = "EN ESTA MESA" if en_mesa else "POR MESA"
 		else:
 			datos.nota = "Pasiva"

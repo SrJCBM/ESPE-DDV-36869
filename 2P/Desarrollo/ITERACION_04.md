@@ -1,5 +1,7 @@
 # Iteración 04 · Interfaz y recorrido del casino
 
+[Contexto del proyecto](CONTEXTO_PROYECTO.md)
+
 **Estado general:** Las ocho tareas están implementadas en la rama `kenned/i4-interfaz-recorrido`. Las [dos correcciones de la revisión](#correcciones-de-la-revisión) están hechas; queda el piloto de I4-08. El rediseño del mapa pasa a la [iteración 05](ITERACION_05.md). **Base:** I3, commit `cd30925`.
 
 **Objetivo:** que el jugador sepa adónde ir, qué puede comprar y qué acaba de pasar con una mirada. La vitrina, las puertas y las cartas llevan la información principal. Los detalles de efectos y reglas se consultan al seleccionar un elemento o abrir el libro.

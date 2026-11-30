@@ -4,8 +4,9 @@ extends Node
 
 const ObjetosMesa := preload("res://dominio/campana/objetos_mesa.gd")
 const VistaMano := preload("res://mesa/vista_mano.gd")
+const UsarLente := preload("res://dominio/comandos/usar_lente.gd")
 
-signal vista_actualizada(vista: Dictionary)
+signal vista_actualizada(vista: VistaPublicaMesa)
 signal encuentro_finalizado(victoria: bool)
 
 var campana: CampanaCasino
@@ -25,8 +26,14 @@ var _terminado: bool = false
 var _victoria: bool = false
 var _modo_demostracion: bool = false
 var _procesando: bool = false
+var _operaciones := EstadoMesaBase.Operaciones.new()
 
 func _init() -> void:
+	_operaciones.iniciar = _iniciar_mano
+	_operaciones.pedir = _pedir_carta
+	_operaciones.devolver_llave = _devolver_llave
+	_operaciones.plantarse = _plantarse
+	_operaciones.usar_lente = _usar_lente
 	_preparar_intento(-1)
 
 func configurar_campana(sesion: CampanaCasino) -> void:
@@ -35,21 +42,19 @@ func configurar_campana(sesion: CampanaCasino) -> void:
 	var reglas := CampanaCasino.MESAS_CAMPANA.de(campana.activa)
 	partida.umbral = reglas.umbral
 	partida.meta = reglas.meta
-	presupuesto = reglas.campanadas
+	presupuesto = campana.campanadas_de_regla(campana.activa)
 	partida.campanadas = presupuesto
 	partida.mazo.assign(campana.baraja)
 	partida._barajar()
 
 func usar_lente() -> bool:
-	if _procesando or campana == null or estado_activo.nombre != "decision":
-		return false
-	if not _objetos.usar_lente(campana, partida.mano):
-		return false
+	return procesar_comando(UsarLente.new()).aceptado
+
+func _usar_lente() -> ResultadoAccion:
+	if campana == null or not _objetos.usar_lente(campana, partida.mano):
+		return ResultadoAccion.rechazar("Hace falta una Lente de humo y una Máscara oculta.")
 	_llaves_habilitadas.clear()
-	_procesando = true
-	vista_actualizada.emit(obtener_vista())
-	_procesando = false
-	return true
+	return ResultadoAccion.aceptar()
 
 func _intervalo() -> Dictionary:
 	return EvaluadorMano.intervalo(partida.mano, false, _objetos.mascaras_vistas)
@@ -77,7 +82,7 @@ func procesar_comando(comando: ComandoMesa) -> ResultadoAccion:
 	_procesando = true
 	var resultado := comando.ejecutar(estado_activo)
 	if resultado.aceptado:
-		vista_actualizada.emit(obtener_vista())
+		vista_actualizada.emit(proyectar_vista())
 		if _terminado:
 			encuentro_finalizado.emit(_victoria)
 	_procesando = false
@@ -88,12 +93,12 @@ func reiniciar(semilla: int = -1) -> void:
 		return
 	_procesando = true
 	_preparar_intento(semilla)
-	vista_actualizada.emit(obtener_vista())
+	vista_actualizada.emit(proyectar_vista())
 	_procesando = false
 
 func _preparar_intento(semilla: int) -> void:
 	partida = EstadoPartida.new(semilla)
-	estado_activo = EstadoPreparado.new(self)
+	estado_activo = EstadoPreparado.new(_operaciones)
 	_llaves_habilitadas.clear()
 	_vista_mano.limpiar()
 	_objetos = ObjetosMesa.new()
@@ -126,7 +131,7 @@ func cargar_demostracion() -> void:
 			orden.append(carta)
 	partida.mazo = orden
 	_mensaje = "Demostración guiada: inicia, pide y plántate. La partida normal usa una baraja aleatoria."
-	vista_actualizada.emit(obtener_vista())
+	vista_actualizada.emit(proyectar_vista())
 	_procesando = false
 
 func _impedimento_inicio() -> String:
@@ -152,7 +157,7 @@ func _iniciar_mano() -> ResultadoAccion:
 		partida.mano.append(carta)
 		if carta.definicion.palo == Palos.LLAVES:
 			_llaves_habilitadas.append(carta.id_instancia)
-	estado_activo = EstadoDecision.new(self)
+	estado_activo = EstadoDecision.new(_operaciones)
 	_mensaje = "Elige pedir o plantarte. Puedes devolver una Llave inicial antes de otra acción."
 	_comprobar_quiebra_demostrable()
 	return ResultadoAccion.aceptar()
@@ -232,7 +237,7 @@ func _comprobar_quiebra_demostrable() -> void:
 		_mensaje = "Quiebra segura: el mínimo supera el umbral. Plántate para revelar y cerrar la mano."
 
 func _resolver_mano() -> void:
-	estado_activo = EstadoResolucion.new(self)
+	estado_activo = EstadoResolucion.new(_operaciones)
 	var resultado := EvaluadorMano.evaluar(partida.mano, partida.umbral)
 	partida.manos_resueltas += 1
 	if resultado.quiebra:
@@ -248,12 +253,16 @@ func _resolver_mano() -> void:
 	_victoria = partida.puntos >= partida.meta
 	_terminado = _victoria or partida.campanadas <= 0
 	if _terminado:
-		estado_activo = EstadoFinalizada.new(self)
+		estado_activo = EstadoFinalizada.new(_operaciones)
 		_mensaje = "Mesa superada. Alcanzaste la meta del encuentro." if _victoria else "Sin campanadas y sin alcanzar la meta. Puedes reiniciar el encuentro."
 	else:
-		estado_activo = EstadoPreparado.new(self)
+		estado_activo = EstadoPreparado.new(_operaciones)
 		_mensaje = "Quiebra: esta mano aporta cero puntos. Quedan oportunidades para continuar." if resultado.quiebra else "Mano resuelta. Revisa el desglose o inicia otra mano."
 
+func proyectar_vista() -> VistaPublicaMesa:
+	return VistaPublicaMesa.new(obtener_vista())
+
+## Formato de intercambio para simulaciones y verificaciones anteriores.
 func obtener_vista() -> Dictionary:
 	var decision := estado_activo.nombre == "decision"
 	var llaves := _llaves_disponibles()

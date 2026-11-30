@@ -9,11 +9,19 @@ const SONIDOS := {
 	&"naipe": preload("res://audio/recursos/naipe.wav"),
 	&"sello": preload("res://audio/recursos/sello.wav"),
 	&"quiebra": preload("res://audio/recursos/quiebra.wav"),
+	&"decision": preload("res://audio/recursos/sello.wav"),
 	&"porcelana": preload("res://audio/recursos/porcelana.wav"),
 	&"paso": preload("res://audio/recursos/paso.wav"),
 	&"puerta": preload("res://audio/recursos/puerta.wav"),
 	&"interfaz": preload("res://audio/recursos/interfaz.wav"),
+	&"foco_menu": preload("res://audio/recursos/interfaz.wav"),
+	&"conteo": preload("res://audio/recursos/interfaz.wav"),
+	&"liquidar": preload("res://audio/recursos/sello.wav"),
+	&"compra": preload("res://audio/recursos/porcelana.wav"),
+	&"derrota": preload("res://audio/recursos/campana.wav"),
 }
+const SONIDOS_UI := [&"interfaz", &"foco_menu", &"conteo"]
+const GANANCIAS := {&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0, &"compra": -5.0, &"derrota": -5.0}
 const MUSICA := preload("res://audio/recursos/salon_sin_ventanas.wav")
 const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
 const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
@@ -30,6 +38,10 @@ var _emisores := {}
 var _azar := RandomNumberGenerator.new()
 var _musica: Bucle
 var _ambiente: Bucle
+var _atenuacion := 0.0
+var _dialogo_activo := false
+var _musica_guion := "normal"
+var _fundido_dialogo: Tween
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -37,8 +49,9 @@ func _ready() -> void:
 	for canal: StringName in CANALES:
 		_aplicar(canal, volumen(canal))
 	for id: StringName in SONIDOS:
-		var emisor := _crear(&"Interfaz" if id == &"interfaz" else &"Efectos", SONIDOS[id])
+		var emisor := _crear(&"Interfaz" if id in SONIDOS_UI else &"Efectos", SONIDOS[id])
 		emisor.max_polyphony = 2
+		emisor.volume_db = GANANCIAS.get(id, 0.0)
 		_emisores[id] = emisor
 	_musica = _crear_bucle(&"Musica", MUSICA)
 	_ambiente = _crear_bucle(&"Ambiente", AMBIENTE)
@@ -51,6 +64,8 @@ func _notification(que: int) -> void:
 		detener_todo()
 
 func detener_todo() -> void:
+	if _fundido_dialogo != null:
+		_fundido_dialogo.kill()
 	for bucle in [_musica, _ambiente]:
 		if bucle != null and bucle.transicion != null:
 			bucle.transicion.kill()
@@ -128,12 +143,32 @@ func _soltar(emisor: AudioStreamPlayer) -> void:
 	emisor.stop()
 	emisor.stream = null
 
-func reproducir(id: StringName) -> void:
+func reproducir(id: StringName, tono := 0.0) -> void:
 	var emisor: AudioStreamPlayer = _emisores.get(id)
 	if emisor == null:
 		return
-	emisor.pitch_scale = _azar.randf_range(0.91, 1.09) if id in [&"paso", &"naipe"] else 1.0
+	emisor.pitch_scale = tono if tono > 0.0 else (_azar.randf_range(0.91, 1.09) if id in [&"paso", &"naipe"] else 1.0)
 	emisor.play()
+
+func atenuar_para_dialogo(activo: bool) -> void:
+	if _musica == null or _dialogo_activo == activo:
+		return
+	_dialogo_activo = activo
+	if _fundido_dialogo != null:
+		_fundido_dialogo.kill()
+	_fundido_dialogo = create_tween()
+	_fundido_dialogo.tween_method(_mezcla_dialogo, _atenuacion, 1.0 if activo else 0.0, 0.24)
+
+func marcar_musica_guion(marca: String) -> void:
+	if marca == _musica_guion:
+		return
+	_musica_guion = marca
+	_mezcla_dialogo(_atenuacion)
+
+func _mezcla_dialogo(atenuacion: float) -> void:
+	_atenuacion = atenuacion
+	for canal: StringName in [&"Musica", &"Ambiente"]:
+		_aplicar(canal, volumen(canal))
 
 static func volumen(canal: StringName) -> int:
 	return AjustesJuego.volumen(canal, NIVELES[canal])
@@ -145,9 +180,12 @@ func cambiar_volumen(canal: StringName, nivel: float) -> void:
 	if canal == &"Interfaz":
 		reproducir(&"interfaz")
 
-static func _aplicar(canal: StringName, nivel: int) -> void:
+func _aplicar(canal: StringName, nivel: int) -> void:
 	var indice := AudioServer.get_bus_index(canal)
 	if indice < 0:
 		return
-	AudioServer.set_bus_mute(indice, nivel == 0)
-	AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(0.001, nivel / 100.0)))
+	var es_fondo := canal == &"Musica" or canal == &"Ambiente"
+	AudioServer.set_bus_mute(indice, nivel == 0 or (es_fondo and _musica_guion == "silencio"))
+	var ganancia := nivel / 100.0
+	var atenuacion := 5.0 if canal == &"Musica" else (3.0 if canal == &"Ambiente" else 0.0)
+	AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(0.0001, ganancia * ganancia)) - atenuacion * _atenuacion - (12.0 if es_fondo and _musica_guion == "atenuar" else 0.0))

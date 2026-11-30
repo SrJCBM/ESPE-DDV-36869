@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "anfitriona": {"nombre": "La Anfitriona", "retrato": "res://historia/retratos/anfitriona_seria.webp", "expresiones": "res://historia/retratos/anfitriona_%s.webp"}}
+entradas = [{"ir": "inicio"}]
+intervenciones = {
+"inicio": {"personaje": "narrador", "texto": "Un tic. Uno solo. El minutero no se ha movido, pero algo dentro del reloj ha dado un paso.", "siguiente": "espejo", "modo": "nvl", "fondo": "reloj", "pagina_nueva": true, "musica": "silencio", "sonido": "sello"},
+"espejo": {"personaje": "narrador", "texto": "En el cristal de la esfera veo mi reflejo. Tengo canas en las sienes. Ayer no las tenía. Ayer, para mí, fue hace unas cuantas campanadas.", "siguiente": "leonor", "modo": "nvl", "fondo": "espejo", "musica": "silencio"},
+"leonor": {"personaje": "anfitriona", "texto": "Lo oíste. Hacía mucho que no lo oía nadie.", "musica": "atenuar", "opciones": [{"texto": "Me he hecho viejo.", "ir": "edad"}, {"texto": "¿Por qué el Custodio me trató con tanta pena?", "ir": "mateo"}, {"texto": "Yo voy a salir.", "ir": "salir"}]},
+"edad": {"personaje": "anfitriona", "texto": "Un poco. Todavía te reconocerían en tu calle. Todavía."},
+"mateo": {"personaje": "anfitriona", "texto": "Mateo tocó a muerto por sus tres hijos, uno cada domingo, durante la peste. Vino aquí a pedir no haberlo hecho. Ahora cuenta las campanadas de todos. Contigo cuenta despacio.", "expresion": "compasiva"},
+"salir": {"personaje": "anfitriona", "texto": "Eso dicen todos al primer tic.", "expresion": "tos"}
+}
+fondos = {"reloj": {"ruta": "res://historia/ilustraciones/cg_reloj_ranuras.webp", "movimiento": "desplazar"}, "espejo": {"ruta": "res://historia/ilustraciones/espejo_klein_35.webp", "movimiento": "desplazar"}}

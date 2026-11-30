@@ -30,6 +30,8 @@ const PROTAGONISTA := {"nombre": "Klein", "apellido": "Moretti"}
 
 ## Condiciones de los diálogos: las de la campaña y «mesa_superada» para el crupier de `sala`.
 static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bool:
+	if texto == "ruta_sombra":
+		return campana.ruta_sombra()
 	if texto == "mesa_superada":
 		var mesa_actual := CampanaCasino.MESAS.find(sala)
 		return mesa_actual >= 0 and mesa_actual < campana.superadas
@@ -45,7 +47,7 @@ static func formatear(texto: String, sala: String, campana: CampanaCasino) -> St
 	marcas["saludo"] = str(ANFITRIONA.intervencion("saludo_" + tono).get("texto", "")) if not tono.is_empty() else ""
 	var regla: ReglaMesa = CampanaCasino.MESAS_CAMPANA.de(sala) if CampanaCasino.MESAS.has(sala) else null
 	if regla != null:
-		marcas.merge({"umbral": regla.umbral, "meta": regla.meta, "campanadas": regla.campanadas})
+		marcas.merge({"umbral": regla.umbral, "meta": regla.meta, "campanadas": campana.campanadas_de_regla(sala)})
 	return texto.format(marcas)
 
 ## Línea del crupier de `sala` para la victoria o la derrota, o vacío.
@@ -85,6 +87,13 @@ static func revisita(jefe: String) -> Conversacion:
 static func derrota(sala: String, campana: CampanaCasino, ultima_mesa: Image) -> Conversacion:
 	var escena: Conversacion = DERROTA.duplicate(true)
 	var jefe: Conversacion = CRUPIERES[sala]
+	var pistas := {
+		"custodio": "Señor, pruebe a buscar el umbral justo. Esas manos le compran otro turno de campana.",
+		"recaudador": "Cada carta extra tiene un precio. Si la mano ya puntúa, a veces lo más barato es plantarse.",
+		"coleccionista": "Si una Máscara está oculta, cuente también con que valga diez. Una Lente de humo le dirá cuánto vale en realidad.",
+		"dueno": "En la última mesa, una sola mano puede quedarse corta. Mire qué patrones ya suma antes de arriesgar otra campanada.",
+	}
+	escena.intervenciones.pista.texto = pistas[sala]
 	escena.personajes.jefe = jefe.personajes[sala].duplicate()
 	escena.intervenciones.inicio.texto = linea_crupier("derrota", sala, campana)
 	escena.fondos.mesa.ruta = "res://casino/arte/%s.webp" % sala

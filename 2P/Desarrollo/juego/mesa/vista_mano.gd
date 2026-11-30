@@ -37,10 +37,14 @@ func _cartas(mano: Array[CartaEnPartida], llaves: Array[String], vistas: Diction
 	var cartas: Array[Dictionary] = []
 	for carta in mano:
 		var oculta := not revelar and carta.es_mascara_oculta(vistas)
+		var valor: Variant = null
+		var efectivo: Variant = null
+		if not oculta:
+			valor = carta.definicion.valor_impreso
+			efectivo = carta.valor_efectivo()
 		cartas.append({
 			"id": carta.id_instancia, "palo": carta.definicion.palo, "rasgo": carta.definicion.rasgo,
-			"valor": null if oculta else carta.definicion.valor_impreso as Variant,
-			"valor_efectivo": null if oculta else carta.valor_efectivo() as Variant,
+			"valor": valor, "valor_efectivo": efectivo,
 			"oculta": oculta, "puede_devolver": llaves.has(carta.id_instancia),
 		})
 	return cartas

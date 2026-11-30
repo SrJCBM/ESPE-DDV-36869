@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "dueno": {"nombre": "El Dueño de la Casa", "retrato": "res://historia/retratos/dueno_neutral.webp", "expresiones": "res://historia/retratos/dueno_%s.webp"}}
+entradas = [{"si": "historia:decision.m4=propias", "ir": "propias"}, {"si": "historia:decision.m4=todas", "ir": "todas"}, {"si": "historia:decision.m4=ninguna", "ir": "ninguna"}, {"si": "historia:decision.m4=ocupar", "ir": "ocupar"}, {"ir": "inicio"}]
+permite_omitir = false
+intervenciones = {
+"inicio": {"personaje": "dueno", "texto": "Mis fichas. Cada una es un año. Ninguno es mío.", "siguiente": "trato", "fondo": "fichas", "expresion": "oferta"},
+"trato": {"personaje": "dueno", "texto": "Recupera tus años y saldrás con la cara con la que entraste. O llévatelas todas. Vivirías más que nadie en Corvera. Ellos no vivirían nada.", "siguiente": [{"si": "ruta_sombra", "ir": "silla"}, {"ir": "oferta"}], "musica": "atenuar"},
+"silla": {"personaje": "dueno", "texto": "Hay una última opción. Siéntate en mi lado de la mesa. Ella seguirá viva. Y yo, por fin, podré ver qué hay detrás de esa luz.", "siguiente": "oferta", "musica": "silencio"},
+"oferta": {"personaje": "dueno", "texto": "Al salir el sol, Leonor terminará de morir. Eso no lo arreglan las fichas.", "decision": "moral", "expresion": "cansancio", "musica": "atenuar", "opciones": [{"texto": "Recupero solo mis años.", "ir": "propias", "solicitud": "decision:m4:propias"}, {"texto": "Me las llevo todas.", "ir": "todas", "solicitud": "decision:m4:todas"}, {"texto": "No toco nada. Me voy.", "ir": "ninguna", "solicitud": "decision:m4:ninguna"}, {"texto": "Tomaré su lugar.", "ir": "ocupar", "solicitud": "decision:m4:ocupar", "si": "ruta_sombra"}]},
+"propias": {"personaje": "narrador", "texto": "Reconozco mis fichas al tacto. En el muelle amanece y tengo las manos con las que entré en la Casa.", "modo": "nvl", "fondo": "propias", "musica": "silencio"},
+"todas": {"personaje": "narrador", "texto": "Las fichas tiemblan bajo mi brazo. Cuando amanece, llevo los años de todos encima. Algunas caras siguen llamándome.", "modo": "nvl", "fondo": "todas", "musica": "silencio"},
+"ninguna": {"personaje": "narrador", "texto": "Por primera vez oigo pájaros en lugar de campanas. Nadie en el muelle reconoce al viejo que sale de la Casa.", "modo": "nvl", "fondo": "ninguna", "musica": "silencio"},
+"ocupar": {"personaje": "narrador", "texto": "Me siento de su lado. Leonor sigue respirando. Por la puerta entra otro relojero, y mi silla todavía está tibia.", "modo": "nvl", "fondo": "ocupar", "musica": "silencio"}
+}
+fondos = {"fichas": {"ruta": "res://historia/ilustraciones/fichas_dueno.webp", "movimiento": "desplazar"}, "propias": {"ruta": "res://historia/ilustraciones/amanecer_joven.webp", "movimiento": "desplazar"}, "todas": {"ruta": "res://historia/ilustraciones/amanecer_robado.webp", "movimiento": "desplazar"}, "ninguna": {"ruta": "res://historia/ilustraciones/amanecer_muelle.webp", "movimiento": "desplazar"}, "ocupar": {"ruta": "res://historia/ilustraciones/klein_dueno.webp", "movimiento": "desplazar"}}

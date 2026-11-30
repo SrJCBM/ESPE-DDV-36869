@@ -51,9 +51,11 @@ static func boton_texto(padre: Node, nombre: String, texto: String, rect: Rect2,
 ## Botón principal de la mesa (Iniciar/Pedir, Plantarse): fondo, tecla, título y coste.
 static func boton_accion(padre: Node, nombre: String, rect: Rect2, primario: bool, accion: Callable, tecla: String) -> Button:
 	var boton := boton_texto(padre, nombre, "", rect, accion)
-	var ruta := "res://mesa/arte/accion-primaria.svg" if primario else "res://mesa/arte/accion-secundaria.svg"
-	var fondo := imagen(boton, ruta, Rect2(Vector2.ZERO, rect.size))
-	fondo.name = "Fondo"
+	estilo_modal(boton, primario)
+	relieve(boton)
+	var sello := etiqueta(boton, "＋" if primario else "◆", Rect2(rect.size.x - 29, 0, 18, rect.size.y), 18, TINTA if primario else ORO)
+	sello.name = "SelloAccion"
+	sello.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var atajo := Panel.new()
 	atajo.name = "Atajo"
 	# Tecla a la izquierda; a su derecha, la acción y, si hay coste real, una línea propia
@@ -104,6 +106,7 @@ static func texto_accion(boton: Button, titulo: String, detalle: String) -> void
 	var nombre: Label = boton.get_node("Etiqueta")
 	var coste: Label = boton.get_node("Coste")
 	var ficha: Panel = boton.get_node("Ficha")
+	boton.get_node("SelloAccion").visible = detalle.is_empty() and titulo.length() <= 14
 	nombre.text = titulo
 	coste.text = detalle
 	# El nombre siempre centrado en vertical; con coste, la ficha ocupa la derecha y el nombre
@@ -123,6 +126,20 @@ static func texto_accion(boton: Button, titulo: String, detalle: String) -> void
 	for propiedad in boton.get_property_list():
 		if propiedad.name == "accessibility_name":
 			boton.set("accessibility_name", boton.tooltip_text)
+
+static func relieve(boton: Button) -> void:
+	for estado in ["normal", "hover", "pressed"]:
+		var estilo := boton.get_theme_stylebox(estado).duplicate() as StyleBoxFlat
+		estilo.set_corner_radius_all(9)
+		estilo.border_width_bottom = 3 if estado != "pressed" else 1
+		boton.add_theme_stylebox_override(estado, estilo)
+	boton.add_theme_stylebox_override("disabled", boton.get_theme_stylebox("normal"))
+	var foco := StyleBoxFlat.new()
+	foco.bg_color = Color.TRANSPARENT
+	foco.border_color = MARFIL
+	foco.set_border_width_all(2)
+	foco.set_corner_radius_all(9)
+	boton.add_theme_stylebox_override("focus", foco)
 
 static func estilo_modal(boton: Button, principal := false) -> void:
 	var fondo := StyleBoxFlat.new()

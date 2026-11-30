@@ -62,7 +62,17 @@ func construir(audio: AudioCasino) -> void:
 	consejos.add_theme_color_override("font_color", Libro.PAPEL)
 	consejos.toggled.connect(func(activos: bool) -> void: AjustesJuego.guardar_consejos(activos))
 	derecha.add_child(consejos)
+	var activa := _icono_interruptor(true)
+	var inactiva := _icono_interruptor(false)
+	for boton in [movimiento, comentarios, consejos]:
+		boton.add_theme_icon_override("checked", activa)
+		boton.add_theme_icon_override("unchecked", inactiva)
+		boton.add_theme_icon_override("checked_mirrored", activa)
+		boton.add_theme_icon_override("unchecked_mirrored", inactiva)
 	repetir_consejos = Button.new()
+	repetir_consejos.custom_minimum_size = Vector2(246, 35)
+	preload("res://mesa/piezas_mesa.gd").estilo_modal(repetir_consejos)
+	preload("res://mesa/piezas_mesa.gd").relieve(repetir_consejos)
 	repetir_consejos.text = "Repetir los consejos"
 	repetir_consejos.add_theme_font_override("font", Libro.SANS)
 	repetir_consejos.add_theme_font_size_override("font_size", 16)
@@ -71,6 +81,18 @@ func construir(audio: AudioCasino) -> void:
 		AjustesJuego.reiniciar_consejos()
 		repetir_consejos.text = "Saldrán de nuevo")
 	derecha.add_child(repetir_consejos)
+
+static func _icono_interruptor(activo: bool) -> ImageTexture:
+	var imagen := Image.create_empty(42, 22, false, Image.FORMAT_RGBA8)
+	var perilla := Vector2(31 if activo else 10, 10.5)
+	for y in range(22):
+		for x in range(42):
+			var p := Vector2(x, y)
+			var distancia := p.distance_to(Vector2(clampf(x, 10, 31), 10.5))
+			var color := Color("a68b52") if distancia > 8.5 else (Color("668673") if activo else Color("21382d"))
+			if distancia <= 10:
+				imagen.set_pixel(x, y, Color("f4e3bc") if p.distance_to(perilla) <= 6 else color)
+	return ImageTexture.create_from_image(imagen)
 
 func _columna(padre: Container, titulo: String) -> VBoxContainer:
 	var columna := VBoxContainer.new()

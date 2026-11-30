@@ -2,6 +2,7 @@ extends GutTest
 ## I5-10: prólogo ilustrado antes del casino y conversaciones de novela visual con los
 ## crupieres y la anfitriona, a partir del guion v4.
 
+const Eventos := preload("res://casino/dialogos/eventos_novela.gd")
 const PROLOGO: Conversacion = preload("res://datos/dialogos/prologo.tres")
 
 func after_each() -> void:
@@ -29,9 +30,13 @@ func _recorrer(dialogo, maximo := 200) -> int:
 func test_los_dialogos_del_guion_no_tienen_referencias_rotas() -> void:
 	for nombre in ["prologo", "anfitriona", "custodio", "recaudador", "coleccionista", "dueno",
 			"amparo", "tobias", "benavides", "fb_campanario", "fb_deuda_muerto",
-			"fb_habitacion_cristal", "fb_apuesta_alba", "derrota_v5"]:
+			"fb_habitacion_cristal", "fb_apuesta_alba", "derrota_v5",
+			"e1", "e2", "e3", "e4", "e5", "m1", "m2", "m3", "m4"]:
 		var conversacion: Conversacion = load("res://datos/dialogos/%s.tres" % nombre)
 		assert_eq(conversacion.errores(), PackedStringArray(), nombre)
+		if Eventos.ESCENAS.has(nombre):
+			for fondo: Dictionary in conversacion.fondos.values():
+				assert_true(ResourceLoader.exists(fondo.ruta, "Texture2D"), nombre + ": " + fondo.ruta)
 
 func test_el_recuerdo_de_cada_jefe_vuelve_a_las_preguntas_pendientes(indice = use_parameters([0, 1, 2, 3])) -> void:
 	var juego = _casino()
@@ -154,12 +159,13 @@ func test_la_narracion_avanza_un_parrafo_por_clic_sobre_la_ilustracion() -> void
 	var juego = _casino()
 	juego.iniciar_prologo()
 	assert_eq(juego.historia.modo, "nvl")
-	assert_true(juego.historia.franja.visible, "La narración va en la franja inferior")
+	assert_true(juego.historia._marco_nvl.visible, "El marco cubre la página de narración")
 	var primero: String = juego.historia.texto_nvl.text
 	juego.historia.completar()
 	juego.historia.avanzar()
-	assert_false(juego.historia.texto_nvl.text.contains(primero), "El párrafo anterior no se acumula")
-	assert_true(juego.historia.texto_nvl.position.y > 500, "El texto no ocupa la parte de arriba")
+	assert_true(juego.historia.texto_nvl.text.begins_with(primero + "\n\n"), "El párrafo anterior sigue en la página")
+	assert_lt(juego.historia._pagina_desplazable.position.y, 150.0)
+	assert_gte(juego.historia.texto_nvl.visible_characters, primero.length())
 	for i in range(2):
 		juego.historia.completar()
 		juego.historia.avanzar()
@@ -395,3 +401,116 @@ func test_las_notas_cambian_segun_la_historia() -> void:
 	juego.examinar()
 	juego.historia.completar()
 	assert_string_contains(juego.historia.texto_nvl.text, "Hay 2 sellos")
+
+
+func test_i7_puntuacion_y_pagina_nueva() -> void:
+	var juego = _casino()
+	juego.reproducir_cinematica(Eventos.ESCENAS["e2"])
+	var h = juego.historia
+	h.velocidad = 100.0
+	h.texto_nvl.text = "A,B"
+	h._process(0.021)
+	assert_eq(h.texto_nvl.visible_characters, 2)
+	h._process(0.04)
+	assert_eq(h.texto_nvl.visible_characters, 2, "La coma deja una pausa")
+	h.avanzar()
+	assert_eq(h.texto_nvl.visible_characters, -1, "Interactuar completa la intervención")
+	h._mostrar("despertar")
+	assert_false(h.texto_nvl.text.contains("A,B"), "La página nueva limpia lo anterior")
+	assert_eq(h._pagina_desplazable.scroll_vertical, 0)
+	h.saltar()
+
+func test_i7_decision_centrada_al_140_por_ciento_y_silencio_de_guion() -> void:
+	var juego = _casino()
+	juego._entregar()
+	juego._cerrar()
+	juego.campana.superadas = 4
+	juego.campana.historia["moral.sombra"] = "2"
+	juego.historia.configurar({"escala_texto": 1.4})
+	juego.reproducir_cinematica(Eventos.ESCENAS["m4"])
+	var h = juego.historia
+	h.reducido = true
+	h.saltar()
+	assert_true(h.visible, "Una decisión moral no se puede omitir")
+	for _paso in range(2):
+		h.completar()
+		h.avanzar()
+	var musica := AudioServer.get_bus_index(&"Musica")
+	var ambiente := AudioServer.get_bus_index(&"Ambiente")
+	assert_true(AudioServer.is_bus_mute(musica) and AudioServer.is_bus_mute(ambiente))
+	assert_eq(h.actual, "silla")
+	h.completar()
+	h.avanzar()
+	await get_tree().process_frame
+	assert_eq(h.botones.size(), 4)
+	assert_true(h._velo_decision.visible)
+	assert_almost_eq(h.respuestas.get_rect().get_center().x, 720.0, 1.0)
+	assert_lte(h.respuestas.get_rect().end.y, h._caja.position.y, "Las opciones no tapan la intervención")
+	h.elegir(3)
+	assert_eq(juego.campana.historia["decision.m4"], "ocupar")
+	assert_eq(h.fondo_actual, "ocupar")
+	h.avanzar()
+	assert_false(h.visible)
+	assert_eq(juego.audio._musica_guion, "normal")
+
+func test_i7_los_eventos_encadenan_decisiones_y_persisten_las_consecuencias() -> void:
+	var juego = _casino()
+	juego._entregar()
+	juego._cerrar()
+	var c: CampanaCasino = juego.campana
+	c.superadas = 1
+	juego.entrar("pasillo_custodio")
+	juego.interactuar({"tipo": "puerta", "destino": "vestibulo"})
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["e1"])
+	_recorrer(juego.historia, 16)
+	c.atender("historia:garantia")
+	juego.entrar("recaudador")
+	juego._presentar_jefe()
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["m1"])
+	var saldo := c.saldo
+	_recorrer(juego.historia, 12)
+	assert_eq(c.saldo, saldo + 5)
+	assert_false(c.atender("decision:m1:firmar"), "La misma elección no puede pagar dos veces")
+	c.superadas = 2
+	juego.interactuar({"tipo": "puerta", "destino": "pasillo_recaudador"})
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["e2"])
+	_recorrer(juego.historia, 22)
+	assert_true(c.ruta_sombra())
+	assert_true(c.iniciar("coleccionista"))
+	assert_eq(c.campanadas_de_regla("coleccionista"), CampanaCasino.MESAS_CAMPANA.de("coleccionista").campanadas + 1)
+	c.cerrar(true, 0)
+	c.resolver_recompensa()
+	juego.entrar("coleccionista")
+	juego.interactuar({"tipo": "puerta", "destino": "pasillo_coleccionista"})
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["m3"])
+	juego.historia.completar()
+	juego.historia.avanzar()
+	juego.historia.completar()
+	juego.historia.elegir(1)
+	_recorrer(juego.historia, 12)
+	assert_eq(c.baraja.back().definicion.valor_impreso, 10)
+	juego.interactuar({"tipo": "puerta", "destino": "pasillo_dueno"})
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["e3"])
+	for _paso in range(8):
+		if juego.historia.conversacion != Eventos.ESCENAS["e3"]:
+			break
+		juego.historia.completar()
+		if juego.historia.botones.is_empty():
+			juego.historia.avanzar()
+		else:
+			juego.historia.elegir(0)
+	assert_eq(juego.historia.actual, "sombra")
+	_recorrer(juego.historia, 20)
+	var cargada := CampanaCasino.desde_datos(JSON.parse_string(JSON.stringify(c.a_datos())))
+	assert_eq(cargada.historia, c.historia)
+	for id: String in ["e1", "e2", "e3", "e4", "e5", "m1", "m2", "m3"]:
+		assert_true(Eventos.visto(cargada, id), id)
+
+func test_i7_pista_de_derrota_es_especifica_para_cada_mesa() -> void:
+	var campana := CampanaCasino.new()
+	var pistas := {}
+	for sala: String in CampanaCasino.MESAS:
+		var guion := GuionCasino.derrota(sala, campana, null)
+		var pista := str(guion.intervencion("pista").texto)
+		assert_false(pista.is_empty() or pistas.has(pista), sala)
+		pistas[pista] = true

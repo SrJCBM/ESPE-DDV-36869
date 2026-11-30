@@ -26,6 +26,28 @@ func test_R09_mascara_intervalo_9_a_18_y_sin_desglose_anticipado() -> void:
 	assert_eq(vista.cartas[1].id.length(), 32)
 	assert_eq(typeof(vista.mazo), TYPE_INT)
 
+func test_la_proyeccion_tipificada_aisla_sus_datos_y_las_mascaras() -> void:
+	var controlador := _crear_con_mascara()
+	var proyeccion: VistaPublicaMesa = controlador.proyectar_vista()
+	var mascara: VistaPublicaMesa.Carta = proyeccion.cartas[1]
+	assert_eq(proyeccion.intervalo.minimo, 9)
+	assert_eq(proyeccion.intervalo.maximo, 18)
+	assert_true(proyeccion.acciones.plantarse)
+	assert_true(mascara.oculta)
+	assert_null(mascara.valor)
+	assert_null(mascara.valor_efectivo)
+	assert_null(proyeccion.resultado_visible)
+	var copia := proyeccion.a_diccionario()
+	copia.cartas[1].valor = 99
+	copia.intervalo.minimo = 99
+	assert_null(proyeccion.cartas[1].valor)
+	assert_eq(proyeccion.intervalo.minimo, 9)
+	assert_true(controlador.procesar_comando(Plantarse.new()).aceptado)
+	assert_null(proyeccion.cartas[1].valor, "La instantánea anterior se conserva durante la revelación")
+	var finalizada := controlador.proyectar_vista()
+	assert_eq(finalizada.cartas[1].valor, 8)
+	assert_eq(finalizada.ultima_mano.puntos, 64)
+
 func test_R09_valor_real_oculto_no_cambia_ninguna_parte_de_vista() -> void:
 	var c := _crear_con_mascara()
 	var antes := c.obtener_vista()

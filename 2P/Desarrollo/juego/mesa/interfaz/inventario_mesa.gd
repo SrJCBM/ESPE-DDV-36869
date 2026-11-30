@@ -15,7 +15,7 @@ const REGLAS := {
 }
 const SIN_REGLA := "Esta mesa no añade reglas a las de la casa."
 
-static func construir(destino: Control, campana: CampanaCasino, usos: Dictionary, vista: Dictionary) -> void:
+static func construir(destino: Control, campana: CampanaCasino, usos: Dictionary, vista: VistaPublicaMesa) -> void:
 	var cabecera := HBoxContainer.new()
 	cabecera.position = Vector2(32, 84)
 	cabecera.size = Vector2(696, 52)
@@ -24,24 +24,32 @@ static func construir(destino: Control, campana: CampanaCasino, usos: Dictionary
 	var fichas := SaldoFichas.new(32, 22)
 	fichas.presentar(campana.saldo)
 	cabecera.add_child(_placa("FICHAS", fichas))
-	var texto := str(REGLAS.get(campana.activa, SIN_REGLA)).format({"retenidas": vista.get("retenidas", 0)})
+	var texto := str(REGLAS.get(campana.activa, SIN_REGLA)).format({"retenidas": vista.retenidas})
 	var regla := Libro.rotulo(texto, 16, Piezas.MARFIL)
 	regla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	regla.custom_minimum_size = Vector2(470, 0)
 	cabecera.add_child(_placa("REGLA DE ESTA MESA", regla, true))
+	var objetos := TarjetaObjeto.inventario(campana, usos)
+	if objetos.is_empty():
+		var vacio := Piezas.etiqueta(destino, "Aún no tienes objetos. Se compran en el Gabinete de la anfitriona.", Rect2(32, 168, 696, 30), 16, Piezas.MUTED)
+		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+	var lista := ScrollContainer.new()
+	lista.position = Vector2(32, 168)
+	lista.size = Vector2(696, 405)
+	lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista.follow_focus = true
+	destino.add_child(lista)
 	var rejilla := GridContainer.new()
 	rejilla.columns = 2
-	rejilla.position = Vector2(32, 168)
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rejilla.add_theme_constant_override("h_separation", 10)
 	rejilla.add_theme_constant_override("v_separation", 10)
-	destino.add_child(rejilla)
-	for objeto in TarjetaObjeto.inventario(campana, usos):
+	lista.add_child(rejilla)
+	for objeto in objetos:
 		var tarjeta := TarjetaObjeto.new()
-		tarjeta.configurar(objeto, 343.0)
+		tarjeta.configurar(objeto, 326.0)
 		rejilla.add_child(tarjeta)
-	if campana.amuletos.is_empty():
-		var vacio := Piezas.etiqueta(destino, "Aún no tienes amuletos. Se compran en el Gabinete de la anfitriona.", Rect2(32, 560, 696, 30), 16, Piezas.MUTED)
-		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 static func _placa(titulo: String, valor: Control, expandir := false) -> PanelContainer:
 	var placa := PanelContainer.new()

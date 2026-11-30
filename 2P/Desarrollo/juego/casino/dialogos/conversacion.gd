@@ -13,6 +13,8 @@ extends Resource
 ##   "solicitud" en una intervención se emite al mostrarla (registrar que se vio algo).
 ##   "modo": "adv" (cuadro con retrato, por defecto), "nvl" (narración a pantalla completa
 ##   que se acumula párrafo a párrafo; "pagina_nueva": true la limpia) o "tarjeta" (título).
+## - "decision": "moral" o "ruta" centra las opciones y les da énfasis propio.
+## - "musica": "silencio" corta música y ambiente, "atenuar" los baja y "normal" restaura la mezcla.
 ## - "escena" en una intervención: lista de cambios del escenario antes de mostrarla:
 ##   {"entra": personaje, "lado": "izquierda" | "centro" | "derecha", "expresion"?} o
 ##   {"sale": personaje} ("todos" vacía el escenario).
@@ -26,6 +28,7 @@ extends Resource
 @export var entradas: Array = []
 @export var intervenciones: Dictionary = {}
 @export var fondos: Dictionary = {}
+@export var permite_omitir := true
 
 ## Primera intervención según el progreso, o vacío si ninguna entrada corresponde.
 func inicio(evaluar: Callable) -> String:

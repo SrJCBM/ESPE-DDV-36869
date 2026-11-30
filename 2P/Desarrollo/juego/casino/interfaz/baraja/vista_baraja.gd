@@ -122,9 +122,7 @@ func _ready() -> void:
 	boton_volver.add_theme_font_override("font", Libro.SANS)
 	boton_volver.add_theme_font_size_override("font_size", 20)
 	boton_volver.add_theme_color_override("font_color", Libro.PAPEL)
-	boton_volver.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
-	boton_volver.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
-	boton_volver.add_theme_stylebox_override("focus", Libro.caja(Color("2c493b"), Libro.PAPEL))
+	Libro.estilizar_boton(boton_volver)
 	boton_volver.pressed.connect(cerrar)
 	lienzo.add_child(boton_volver)
 	resized.connect(_adaptar)
@@ -283,6 +281,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if evento.is_action_pressed(Acciones.VOLVER) or (evento is InputEventKey and evento.keycode == KEY_B):
 		cerrar()
-	elif evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR):
+	elif boton_volver.has_focus() and (evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR)):
 		boton_volver.pressed.emit()
+	else:
+		return
 	get_viewport().set_input_as_handled()

@@ -6,6 +6,10 @@
 
 **Repositorio:** [SrJCBM/ESPE-DDV-36869](https://github.com/SrJCBM/ESPE-DDV-36869).
 
+## Capturas de la revisión de I7
+
+La página «03 · Ilustraciones actuales» reúne las 21 capturas de Godot a 1024 × 576 en la galería «Revisión de interfaz · I7». Incluye el desglose de nueve cartas y los dos estados de recompensa. [Galería de revisión](https://www.figma.com/design/FtJBoUubQ3lC4jlsZ9RxNq?node-id=71-3968) · [Registro de I7](../ITERACION_07.md#revisión-visual-de-las-pantallas).
+
 ## Dirección visual
 
 Casino sobrenatural con cartas de grabado, latón envejecido, marfil y verde profundo. El Custodio tiene una máscara alargada, un ojo de reloj y un halo de campanas. Los cuatro palos tienen ilustraciones originales: cera y polilla, llave con jaula, reloj fracturado y doble máscara con terciopelo. Las orlas, el sello de la Máscara oculta y el reverso siguen siendo vectores editables. Las acciones usan placas biseladas y el objetivo es un boleto troquelado de la casa.

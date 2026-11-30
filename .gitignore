@@ -47,6 +47,7 @@ graphify-out/
 
 # Preferencias locales de herramientas de desarrollo.
 /.claude/settings.local.json
+/2P/Desarrollo/.obsidian/
 
 # Skills de agentes instaladas localmente
 /.agents/

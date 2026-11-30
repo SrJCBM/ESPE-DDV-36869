@@ -39,6 +39,7 @@ func _ready() -> void:
 ## Abre la escena con un fundido desde la exploración. false si la conversación no tiene inicio.
 func reproducir(conversacion: Conversacion, evaluar: Callable, reducido := false) -> bool:
 	_parar_fundido()
+	dialogo.salto_total_habilitado = conversacion.permite_omitir
 	if not dialogo.abrir(conversacion, evaluar, reducido):
 		return false
 	activa = true
@@ -56,16 +57,16 @@ func _terminar(completa: bool) -> void:
 	if not activa:
 		return
 	activa = false
-	terminada.emit(completa)
 	# El jugador ya tiene el control: la escena solo se desvanece encima de la sala.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_parar_fundido()
 	if dialogo.reducido or not is_inside_tree():
 		hide()
-		return
-	_fundido = create_tween()
-	_fundido.tween_property(self, "modulate:a", 0.0, FUNDIDO)
-	_fundido.tween_callback(hide)
+	else:
+		_fundido = create_tween()
+		_fundido.tween_property(self, "modulate:a", 0.0, FUNDIDO)
+		_fundido.tween_callback(hide)
+	terminada.emit(completa)
 
 func _parar_fundido() -> void:
 	if _fundido != null and _fundido.is_valid():

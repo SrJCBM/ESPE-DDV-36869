@@ -5,12 +5,14 @@ extends Control
 const Piezas := preload("res://mesa/piezas_mesa.gd")
 const DURACION := 3.0
 const ANCHO := 336.0
+const FUNDIDO := 0.16
 
 var nombre: Label
 var texto: Label
 var _fondo: Panel
 var _cola: Polygon2D
 var _restante := 0.0
+var movimiento_reducido := false
 
 func _ready() -> void:
 	name = "BocadilloCrupier"
@@ -45,6 +47,7 @@ func mostrar(quien: String, linea: String) -> void:
 	# La cola apunta hacia abajo, hacia el rostro del retrato.
 	_cola.polygon = PackedVector2Array([Vector2(ANCHO * 0.38, size.y - 1), Vector2(ANCHO * 0.38 + 22, size.y - 1), Vector2(ANCHO * 0.38 + 6, size.y + 14)])
 	_restante = DURACION
+	modulate.a = 1.0 if movimiento_reducido else 0.0
 	show()
 
 func ocultar() -> void:
@@ -57,3 +60,7 @@ func _process(delta: float) -> void:
 	_restante -= delta
 	if _restante <= 0.0:
 		hide()
+	elif movimiento_reducido:
+		modulate.a = 1.0
+	else:
+		modulate.a = clampf(minf(DURACION - _restante, _restante) / FUNDIDO, 0.0, 1.0)

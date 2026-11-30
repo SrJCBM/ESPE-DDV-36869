@@ -9,8 +9,7 @@ const DetalleProducto := preload("res://casino/interfaz/vitrina/detalle_producto
 const SelectorCartas := preload("res://casino/interfaz/vitrina/selector_cartas.gd")
 const SaldoFichas := preload("res://casino/interfaz/hud/saldo_fichas.gd")
 const SERVICIOS := ["eliminar", "subir", "bajar"]
-const GLIFOS := {"eliminar": "✕", "subir": "+1", "bajar": "−1"}
-const ARTE_SERVICIO := preload("res://cartas/arte/carta-llaves-grabado.png")
+
 
 signal cerrada
 signal compra_realizada(id: String)
@@ -39,6 +38,15 @@ func _ready() -> void:
 	marco.add_theme_stylebox_override("panel", madera)
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marco)
+	var retrato := TextureRect.new()
+	retrato.texture = preload("res://historia/retratos/anfitriona_neutral.webp")
+	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	retrato.position = Vector2(955, 442)
+	retrato.size = Vector2(320, 225)
+	retrato.modulate.a = 0.38
+	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(retrato)
 	var titulo := Libro.rotulo("Gabinete de la anfitriona", 36, Libro.PAPEL, true)
 	titulo.position = Vector2(156, 86)
 	add_child(titulo)
@@ -57,7 +65,8 @@ func _ready() -> void:
 	for objeto: ObjetoTienda in CampanaCasino.TIENDA.objetos:
 		var ficha := FichaProducto.new()
 		var servicio := SERVICIOS.has(objeto.id)
-		ficha.configurar(objeto, ARTE_SERVICIO if servicio else load("res://casino/arte/objeto_%s.webp" % objeto.id), GLIFOS.get(objeto.id, ""))
+		var plantilla := "res://casino/arte/servicio_%s.png" if servicio else "res://casino/arte/objeto_%s.webp"
+		ficha.configurar(objeto, load(plantilla % objeto.id))
 		ficha.pressed.connect(_elegir.bind(objeto.id))
 		(baraja if servicio else objetos).add_child(ficha)
 		fichas.append(ficha)
@@ -72,6 +81,7 @@ func _ready() -> void:
 	selector.carta_elegida.connect(_elegir_carta)
 	selector.motivo_consultado.connect(func(texto: String) -> void: detalle.aviso.text = texto)
 	add_child(selector)
+	selector.visibility_changed.connect(func() -> void: retrato.visible = not selector.visible)
 	confirmacion = Libro.rotulo("", 18, Libro.ORO)
 	confirmacion.name = "Confirmacion"
 	confirmacion.position = Vector2(156, 690)

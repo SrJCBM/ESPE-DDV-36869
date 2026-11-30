@@ -1,10 +1,18 @@
 class_name EstadoMesaBase
 extends RefCounted
 
-var contexto: Node
+## Operaciones que el controlador pone a disposición de los estados.
+class Operaciones:
+	var iniciar: Callable
+	var pedir: Callable
+	var devolver_llave: Callable
+	var plantarse: Callable
+	var usar_lente: Callable
+
+var contexto: Operaciones
 var nombre: String = "base"
 
-func _init(receptor: Node = null) -> void:
+func _init(receptor: Operaciones = null) -> void:
 	contexto = receptor
 
 func iniciar() -> ResultadoAccion:
@@ -18,3 +26,6 @@ func devolver_llave(_carta_id: String) -> ResultadoAccion:
 
 func plantarse() -> ResultadoAccion:
 	return ResultadoAccion.rechazar("No hay una mano pendiente de resolver.")
+
+func usar_lente() -> ResultadoAccion:
+	return ResultadoAccion.rechazar("Solo puedes usar la Lente durante una decisión.")

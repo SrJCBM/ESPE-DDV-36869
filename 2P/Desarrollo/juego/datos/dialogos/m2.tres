@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "benavides": {"nombre": "Benavides", "retrato": "res://historia/retratos/benavides_triste_p3.webp"}}
+entradas = [{"ir": "inicio"}]
+permite_omitir = false
+intervenciones = {
+"inicio": {"personaje": "benavides", "texto": "Le quedan pocas, ¿verdad? Campanadas. Se le nota en la cara.", "siguiente": "oferta", "fondo": "banco"},
+"oferta": {"personaje": "benavides", "texto": "A mí me queda un año. No quiero pasarlo aquí sentado viendo cómo me sube el frío hasta los ojos. Tómelo. Juéguelo usted. Yo me quedo dormido antes.", "decision": "moral", "musica": "atenuar", "opciones": [{"texto": "Lo acepto.", "ir": "frio", "solicitud": "decision:m2:aceptar"}, {"texto": "Me quedo con usted un rato.", "ir": "quedar", "solicitud": "decision:m2:acompanar"}, {"texto": "Guárdelo. Puede que ella vuelva.", "ir": "irse", "solicitud": "decision:m2:irse"}]},
+"frio": {"personaje": "narrador", "texto": "Me toma la mano. Al soltarla, la porcelana le ha cerrado los ojos. Tengo un año más. Pesa como un ataúd pequeño.", "modo": "nvl", "musica": "silencio", "sonido": "porcelana"},
+"quedar": {"personaje": "benavides", "texto": "Qué cosa tan rara aquí. Gracias. Váyase cuando quiera. Yo sigo esperando a mi esposa."},
+"irse": {"personaje": "benavides", "texto": "No volverá. Pero es bonito que alguien lo diga."}
+}
+fondos = {"banco": {"ruta": "res://casino/arte/pasillo_recaudador.webp"}}

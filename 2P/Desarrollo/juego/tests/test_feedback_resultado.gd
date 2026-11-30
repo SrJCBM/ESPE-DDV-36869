@@ -66,7 +66,7 @@ func test_revelacion_de_mascara_termina_con_resultado_y_cartas_en_reposo() -> vo
 	assert_true(mesa.revelacion.activa)
 	await _esperar(1.8)
 	assert_false(mesa.revelacion.activa)
-	assert_eq(mesa._lectura.text, Lectura().resultado(mesa.vista).formula)
+	assert_eq(mesa._lectura.text, Lectura().resultado(mesa.controlador.proyectar_vista()).formula)
 	_assert_cartas_en_reposo(mesa)
 
 func test_movimiento_reducido_muestra_el_resultado_al_instante() -> void:

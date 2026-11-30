@@ -95,9 +95,10 @@ func presentar(cartas: Array, llaves: Array, movimiento_reducido: bool, completa
 
 func _desplazar_al_final(revision: int) -> void:
 	# Los Containers necesitan ordenar sus hijos antes de conocer el rango final.
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if revision == _revision and not _dialogo_abierto.call():
+	var arbol := get_tree()
+	await arbol.process_frame
+	await arbol.process_frame
+	if is_inside_tree() and revision == _revision and not _dialogo_abierto.call():
 		scroll.scroll_horizontal = ceili(scroll.get_h_scroll_bar().max_value)
 
 ## Encaja la mano dentro de un rectángulo del lienzo, conservando el desplazamiento horizontal.

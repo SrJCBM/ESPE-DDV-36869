@@ -105,9 +105,11 @@ func test_f3_durante_la_mano_la_barra_lleva_el_estilo_de_la_mesa() -> void:
 func test_levantarse_con_p_tras_ganar_no_falla() -> void:
 	var juego = _mesa_del_custodio()
 	var mesa = juego.mesa
-	mesa.vista["terminado"] = true
-	mesa.vista["victoria"] = true
-	mesa.boton_iniciar_pedir.disabled = false
+	_cartas(juego, [[Palos.VELAS, 8], [Palos.LLAVES, 9]])
+	mesa.controlador.partida.meta = 1
+	assert_true(mesa.controlador.procesar_comando(IniciarMano.new()).aceptado)
+	assert_true(mesa.controlador.procesar_comando(Plantarse.new()).aceptado)
+	assert_true(mesa.controlador.proyectar_vista().victoria)
 	var tecla := InputEventKey.new()
 	tecla.keycode = KEY_P
 	tecla.physical_keycode = KEY_P

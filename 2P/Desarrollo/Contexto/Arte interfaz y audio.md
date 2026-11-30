@@ -1,0 +1,17 @@
+# Arte interfaz y audio
+
+[Volver al contexto](../CONTEXTO_PROYECTO.md)
+
+La dirección del juego usa grabado 2D, verde profundo, latón y marfil. Cada jefe tiene su propio motivo visual. Las cartas dejaron atrás las primeras propuestas genéricas. El retrato de Klein tomó como referencia una silueta de relojero joven de pelo oscuro y levita, con estilo ligado a las ilustraciones del casino. Sus expresiones y las del elenco usan fondos transparentes en la novela visual. Klein tiene ciclo de caminata por direcciones. Los demás aparecen como figuras de exploración con pies, proporciones y sombras ajustados al escenario. Ignacio se orientó al lenguaje gráfico de las Máscaras. [Dirección artística](../Diseno/DIRECCION_ARTISTICA.md) · [Inventario de arte](../Diseno/ILUSTRACIONES_PENDIENTES.md).
+
+La interfaz fue afinándose con las capturas del chat. **Pedir** y **Plantarse** pasaron a la derecha para liberar la mano. Los patrones se consultan bajo demanda y se resalta el más útil. El inventario usa fichas, sellos y objetos ilustrados. La tienda es una vitrina y la baraja ofrece detalle al enfocar. La portada alterna ilustraciones y lleva movimiento reducido. El dial de campanadas y los costes comunican acciones con iconos. En `121ee01`, los atajos se leen del mapa de entrada, el lienzo escala con Godot y se redujeron los textos repetidos de la mesa y la recompensa. [Hallazgos de legibilidad](Piloto%20y%20pr%C3%B3ximos%20cambios.md#qué-queda-por-verificar).
+
+## Revisión de interfaz de I7
+
+El aspecto de naipe físico y los acentos de Velas, Relojes, Llaves y Máscaras se comparten entre la mesa, el desglose y la recompensa. Los rótulos compactos muestran el ajuste o el intervalo en una insignia y el texto completo sigue disponible al enfocar la carta. Los sellos anticipan el progreso de los patrones, el dial muestra las campanadas restantes y el conteo relaciona cada suma con sus cartas y con el avance hacia la meta. La vitrina diferencia los servicios por su grabado. En recompensa, el foco permite consultar la carta y la elección explícita habilita la confirmación dorada. [Desglose y animación](../ITERACION_07.md#desglose-de-mano-resuelta--tapete-anotado) · [Revisión de las pantallas](../ITERACION_07.md#revisión-visual-de-las-pantallas).
+
+## Ilustraciones y audio
+
+La página **03 · Ilustraciones actuales** de Figma reúne 181 imágenes del proyecto Godot en ocho secciones con los nombres de archivo originales. Incluye arte usado en el juego y escenas preparadas para más adelante. Los retratos y sprites conservan el fondo transparente. [Catálogo en Figma](https://www.figma.com/design/FtJBoUubQ3lC4jlsZ9RxNq?node-id=68-3968).
+
+Los cuatro tapetes, el icono de campanada, los cuatro recuerdos y la CG de derrota se integraron con I6. I5 añadió cuatro ambientes de pasillo y cuatro temas de mesa en WAV, con fundidos y controles independientes. Los efectos, como el chasquido de porcelana y la campana, acompañan señales visibles. [Figma](../Diseno/FIGMA.md) · [Audio](../juego/audio/README.md) · [Piloto](Piloto%20y%20pr%C3%B3ximos%20cambios.md).

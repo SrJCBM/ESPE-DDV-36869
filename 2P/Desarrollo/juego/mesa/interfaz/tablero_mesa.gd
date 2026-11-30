@@ -1,0 +1,273 @@
+extends RefCounted
+## Construye el tablero y presenta los datos públicos del marcador y de la mano.
+
+const Piezas = preload("res://mesa/piezas_mesa.gd")
+const Lectura = preload("res://mesa/lectura_mesa.gd")
+const PlacaRegla = preload("res://mesa/placa_regla.gd")
+const FranjaPatrones := preload("res://mesa/interfaz/franja_patrones.gd")
+const ManoMesa := preload("res://mesa/interfaz/mano_mesa.gd")
+const ModalMesa := preload("res://mesa/interfaz/modal_mesa.gd")
+const HudCampana := preload("res://casino/interfaz/hud/hud_campana.gd")
+const DialCampanadas := preload("res://mesa/interfaz/dial_campanadas.gd")
+const BocadilloCrupier := preload("res://mesa/interfaz/bocadillo_crupier.gd")
+const C := preload("res://mesa/interfaz/composicion_mesa.gd")
+const ORO := Piezas.ORO
+const MARFIL := Piezas.MARFIL
+const MUTED := Piezas.MUTED
+const TINTA := Piezas.TINTA
+const BASE := Vector2(1440, 810)
+const LUGAR_BOCADILLO := Vector2(34, 132)
+const TAPETES := {
+	"custodio": "res://mesa/arte/tapete_custodio_i6.webp",
+	"recaudador": "res://mesa/arte/tapete_recaudador.webp",
+	"coleccionista": "res://mesa/arte/tapete_coleccionista.webp",
+	"dueno": "res://mesa/arte/tapete_dueno.webp",
+}
+
+var lienzo: Control
+var boton_reiniciar: Button
+var boton_ayuda: Button
+var boton_demostracion: Button
+var boton_lente: Button
+var hud: HudCampana
+var bocadillo: Control
+var subtitulo: Label
+var titulo_estado: Label
+var cercano: Label
+var tapete: TextureRect
+var umbral: Label
+var nota_umbral: Label
+var dial: DialCampanadas
+var contador: Label
+var presupuesto: Label
+var boleto: TextureRect
+var _meta: Label
+var puntos: Label
+var _progreso: ProgressBar
+var boton_desglose: Button
+var modal: ModalMesa
+var mano: ManoMesa
+var franja_fondo: Panel
+var franja_patrones: FranjaPatrones
+var boton_patrones: Button
+var lectura_titulo: Label
+var lectura: Label
+var explicacion: Label
+var mensaje: Label
+var boton_iniciar_pedir: Button
+var boton_plantarse: Button
+var _mazo: Label
+var placa_regla: PlacaRegla
+var regla_texto: Label
+var _transicion_progreso: Tween
+
+func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[StringName, Callable]) -> void:
+	var fondo := ColorRect.new()
+	fondo.color = Color("0b2119")
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(fondo)
+	lienzo = Control.new()
+	lienzo.name = "LienzoMesa"
+	lienzo.size = BASE
+	raiz.add_child(lienzo)
+	Piezas.imagen(lienzo, "res://mesa/arte/marco-casino.svg", Rect2(24, 24, 1391, 761))
+	# El título del juego queda solo en el menú de inicio; la esquina nombra la mesa.
+	subtitulo = Piezas.etiqueta(lienzo, "MESA I  /  EL PRIMER SELLO", Rect2(44, 41, 480, 22), 13, MUTED)
+	boton_reiniciar = Piezas.boton_texto(lienzo, "boton_reiniciar", Acciones.rotulo("REINICIAR", Acciones.REINICIAR), Rect2(1025, 32, 158, 38), acciones[&"solicitar_reinicio"])
+	boton_ayuda = Piezas.boton_texto(lienzo, "boton_ayuda", Acciones.rotulo("CÓMO JUGAR", Acciones.AYUDA), Rect2(1200, 32, 195, 38), acciones[&"mostrar_ayuda"])
+	boton_demostracion = Piezas.boton_texto(lienzo, "boton_demostracion", "DEMOSTRACIÓN GUIADA", Rect2(531, 66, 245, 30), acciones[&"solicitar_demostracion"])
+	boton_demostracion.tooltip_text = "Cargar una secuencia preparada para aprender las reglas. Reinicia el intento."
+	var retrato := "res://recursos/arte/custodio-grabado.png"
+	var nombre := "El Custodio"
+	if campana != null:
+		nombre = CampanaCasino.NOMBRES[campana.activa]
+		if campana.activa != "custodio": retrato = "res://casino/arte/personaje_%s.webp" % campana.activa
+		boton_demostracion.hide()
+		boton_reiniciar.hide()
+		Piezas.boton_texto(lienzo, "bolsa_campana", Acciones.rotulo("OBJETOS", Acciones.INVENTARIO), Rect2(1025, 32, 158, 38), acciones[&"ver_objetos"])
+		subtitulo.hide()
+		hud = HudCampana.new()
+		hud.position = Vector2(560, 30)
+		hud.size = Vector2(440, 40)
+		lienzo.add_child(hud)
+		boton_lente = Piezas.boton_texto(lienzo, "boton_lente", "LENTE", Rect2(510, 66, 340, 36), acciones[&"usar_lente"], 15)
+	Piezas.imagen(lienzo, retrato, Rect2(22, 124, 356, 534), true)
+	_construir_regla()
+	bocadillo = BocadilloCrupier.new()
+	bocadillo.position = LUGAR_BOCADILLO
+	lienzo.add_child(bocadillo)
+	Piezas.etiqueta(lienzo, nombre, C.NOMBRE, 46, MARFIL, true)
+	titulo_estado = Piezas.etiqueta(lienzo, "", C.ESTADO, 16, ORO)
+	cercano = Piezas.etiqueta(lienzo, "", C.CERCANO, 16, MARFIL)
+	cercano.name = "PatronCercano"
+	cercano.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var id_tapete := campana.activa if campana != null else "custodio"
+	tapete = Piezas.imagen(lienzo, TAPETES.get(id_tapete, TAPETES.custodio), C.TAPETE)
+	tapete.name = "Tapete"
+	umbral = Piezas.etiqueta(lienzo, "", Rect2(32, 660, 115, 112), 88, ORO, true)
+	Piezas.etiqueta(lienzo, "UMBRAL", Rect2(155, 671, 215, 28), 18, ORO)
+	nota_umbral = Piezas.etiqueta(lienzo, "", Rect2(155, 703, 215, 29), 20, MUTED)
+	dial = DialCampanadas.new(C.DIAL.size.x)
+	dial.position = C.DIAL.position
+	lienzo.add_child(dial)
+	contador = dial.cifra
+	presupuesto = dial.presupuesto
+	var rotulo_dial := Piezas.etiqueta(lienzo, "CAMPANADAS", C.ETIQUETA_DIAL, 17, ORO)
+	rotulo_dial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Boleto compacto alrededor de «acumulado / meta» y su barra.
+	boleto = Piezas.imagen(lienzo, "res://mesa/arte/boleto.svg", C.BOLETO)
+	boleto.name = "Boleto"
+	Piezas.etiqueta(lienzo, "ACUMULADO / META", C.BOLETO_TITULO, 12, TINTA)
+	_meta = Piezas.etiqueta(lienzo, "", C.BOLETO_TITULO, 12, TINTA)
+	_meta.hide()
+	puntos = Piezas.etiqueta(lienzo, "", C.BOLETO_PUNTOS, 38, TINTA, true)
+	_progreso = ProgressBar.new()
+	_progreso.position = C.BOLETO_BARRA.position
+	_progreso.show_percentage = false
+	_progreso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pista := StyleBoxFlat.new()
+	pista.bg_color = Color("9b8965")
+	pista.set_corner_radius_all(4)
+	_progreso.add_theme_stylebox_override("background", pista)
+	var avance := StyleBoxFlat.new()
+	avance.bg_color = Color("b07929")
+	avance.border_color = Color("f7cf75")
+	avance.border_width_top = 2
+	avance.set_corner_radius_all(4)
+	_progreso.add_theme_stylebox_override("fill", avance)
+	lienzo.add_child(_progreso)
+	_progreso.size = C.BOLETO_BARRA.size
+	boton_desglose = Piezas.boton_texto(lienzo, "boton_desglose", "▤   VER DESGLOSE", C.DESGLOSE, acciones[&"mostrar_desglose"], 16)
+	Piezas.estilo_modal(boton_desglose)
+	Piezas.relieve(boton_desglose)
+	boton_desglose.hide()
+	modal = ModalMesa.new()
+	mano = ManoMesa.new()
+	mano.configurar(func() -> bool: return modal.visible)
+	mano.carta_creada.connect(modal.suspender_si_abierto)
+	lienzo.add_child(mano)
+	mano.colocar(C.MANO, C.ALTO_CARTA)
+	franja_fondo = Panel.new()
+	franja_fondo.name = "FranjaPatrones"
+	franja_fondo.position = C.FRANJA.position
+	franja_fondo.size = C.FRANJA.size
+	franja_fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var oscuro := StyleBoxFlat.new()
+	oscuro.bg_color = Color(0.02, 0.07, 0.05, 0.72)
+	oscuro.set_corner_radius_all(4)
+	franja_fondo.add_theme_stylebox_override("panel", oscuro)
+	lienzo.add_child(franja_fondo)
+	franja_fondo.hide()
+	franja_patrones = FranjaPatrones.new()
+	lienzo.add_child(franja_patrones)
+	franja_patrones.boton_creado.connect(modal.suspender_si_abierto)
+	# T lleva el foco a los patrones y lo devuelve a la acción; no hay botón que los abra.
+	boton_patrones = Piezas.boton_texto(lienzo, "boton_patrones", Acciones.rotulo("PATRONES", Acciones.PATRONES), Rect2(990, 610, 150, 34), acciones[&"alternar_patrones"])
+	boton_patrones.hide()
+	lectura_titulo = Piezas.etiqueta(lienzo, "SIGUIENTE PASO", C.LECTURA_TITULO, 12, MUTED)
+	lectura_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lectura = Piezas.etiqueta(lienzo, "—", C.LECTURA, 36, MARFIL, true)
+	explicacion = Piezas.etiqueta(lienzo, "", C.EXPLICACION, 16, MUTED)
+	explicacion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensaje = Piezas.etiqueta(lienzo, "", C.DETALLE, 16, MUTED)
+	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Acciones apiladas a la derecha, bajo el boleto: solo la acción, su atajo y un coste real.
+	boton_iniciar_pedir = Piezas.boton_accion(lienzo, "boton_iniciar_pedir", C.PEDIR, true, acciones[&"iniciar_o_pedir"], Acciones.tecla(Acciones.PEDIR))
+	boton_plantarse = Piezas.boton_accion(lienzo, "boton_plantarse", C.PLANTARSE, false, acciones[&"plantarse"], Acciones.tecla(Acciones.PLANTARSE))
+	Piezas.texto_accion(boton_plantarse, "PLANTARSE", "")
+	_mazo = Piezas.etiqueta(lienzo, "", Rect2(40, 780, 350, 24), 12, MUTED)
+	_mazo.name = "Mazo"
+
+func configurar_franja(puede_resaltar: Callable) -> void:
+	franja_patrones.configurar(mano.fila, puede_resaltar)
+	franja_patrones.position = C.PATRONES.position
+	franja_patrones.size = C.PATRONES.size
+
+func presentar_marcador(vista: VistaPublicaMesa, reducido: bool) -> void:
+	var fase: String = vista.fase
+	if _transicion_progreso != null and _transicion_progreso.is_valid():
+		_transicion_progreso.kill()
+	_progreso.max_value = float(vista.meta)
+	var destino := float(vista.puntos)
+	if reducido or destino == 0:
+		_progreso.value = destino
+	else:
+		_transicion_progreso = lienzo.create_tween()
+		_transicion_progreso.tween_property(_progreso, "value", destino, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var texto_presupuesto := "ÚLTIMA MANO" if fase == "decision" and int(vista.campanadas) == 0 else "DE %s" % vista.presupuesto
+	dial.presentar(int(vista.campanadas), int(vista.presupuesto), int(vista.numero_mano), texto_presupuesto, reducido)
+	_meta.text = str(vista.meta)
+	puntos.text = "%s / %s" % [vista.puntos, vista.meta]
+	umbral.text = str(vista.umbral)
+	_mazo.text = "MAZO %s  ·  DESCARTE %s" % [vista.mazo, vista.descarte]
+	subtitulo.text = "MESA I  /  EL PRIMER SELLO" + ("  ·  DEMOSTRACIÓN" if vista.modo_demostracion else "")
+
+func presentar_acciones(vista: VistaPublicaMesa, campana: CampanaCasino, reducido: bool) -> void:
+	var acciones := vista.acciones
+	var fase: String = vista.fase
+	var terminada: bool = vista.terminado
+	boton_iniciar_pedir.disabled = not bool(acciones.iniciar or acciones.pedir)
+	boton_plantarse.disabled = not bool(acciones.plantarse)
+	if campana != null:
+		hud.presentar(campana, reducido)
+		boton_lente.text = "USAR LENTE DE HUMO (%s)" % campana.lentes
+		boton_lente.visible = campana.lentes > 0
+		boton_lente.disabled = fase != "decision" or int(vista.intervalo.ocultas) == 0
+	boton_reiniciar.disabled = not bool(acciones.reiniciar)
+	Piezas.texto_accion(boton_iniciar_pedir, "PEDIR" if fase == "decision" else "INICIAR MANO", ("−1 ficha" if vista.comision else "") if fase == "decision" else "−1 campanada")
+	boton_plantarse.visible = fase == "decision"
+	for boton in [boton_iniciar_pedir, boton_plantarse]:
+		boton.modulate.a = 0.65 if boton.disabled else 1.0
+	titulo_estado.text = "VICTORIA · EL PRIMER SELLO ES TUYO" if vista.victoria else ("DERROTA · FIN DEL INTENTO" if terminada else ("MANO %s" % vista.numero_mano if fase == "decision" else ""))
+	if campana != null and vista.victoria: titulo_estado.text = "VICTORIA · MESA SUPERADA"
+
+func fijar_progreso(acumulado: int) -> void:
+	if _transicion_progreso != null and _transicion_progreso.is_valid():
+		_transicion_progreso.kill()
+	_progreso.value = float(acumulado)
+
+func presentar_regla(vista: VistaPublicaMesa) -> void:
+	var regla: Dictionary = Lectura.regla(vista)
+	placa_regla.mostrar(str(regla.texto))
+	nota_umbral.text = regla.nota
+
+func presentar_lectura(vista: VistaPublicaMesa, cartas: Array, hay_resultado: bool) -> void:
+	var intervalo := vista.intervalo
+	boton_desglose.visible = hay_resultado
+	lectura.position = C.LECTURA.position
+	lectura.size = C.LECTURA.size
+	lectura_titulo.visible = not cartas.is_empty() and not boton_desglose.visible
+	lectura.visible = not cartas.is_empty()
+	explicacion.position = C.EXPLICACION.position
+	explicacion.size = C.EXPLICACION.size
+	explicacion.tooltip_text = ""
+	if boton_desglose.visible:
+		var resultado: Dictionary = Lectura.resultado(vista)
+		lectura.position = C.RESULTADO.position
+		lectura.size = C.RESULTADO.size
+		lectura.text = resultado.formula
+		lectura.add_theme_font_size_override("font_size", 34)
+		explicacion.position = C.RESULTADO_DETALLE.position
+		explicacion.size = C.RESULTADO_DETALLE.size
+		explicacion.text = resultado.detalle
+		explicacion.tooltip_text = resultado.completo
+	else:
+		lectura_titulo.text = "TOTAL POSIBLE" if intervalo.ocultas > 0 else ("SUMA EFECTIVA" if not cartas.is_empty() else "SIGUIENTE PASO")
+		# Intervalo y umbral juntos: se comparan sin buscar el umbral en otra esquina.
+		if not cartas.is_empty(): lectura_titulo.text += "\nUMBRAL %s" % vista.umbral
+		lectura.text = "%s–%s" % [intervalo.minimo, intervalo.maximo] if intervalo.ocultas > 0 else (str(intervalo.conocido) if not cartas.is_empty() else "—")
+		lectura.add_theme_font_size_override("font_size", 36)
+		explicacion.text = ""
+		if intervalo.ocultas > 0:
+			var conocidas := "%s + ?" % intervalo.conocido
+			if int(intervalo.ocultas) > 1:
+				conocidas += " × %s" % intervalo.ocultas
+			var ocultas: int = int(intervalo.ocultas)
+			explicacion.text = conocidas + "\n%s %s" % [ocultas, "oculta" if ocultas == 1 else "ocultas"]
+	explicacion.visible = not explicacion.text.is_empty()
+
+func _construir_regla() -> void:
+	placa_regla = PlacaRegla.new()
+	lienzo.add_child(placa_regla)
+	regla_texto = placa_regla.texto

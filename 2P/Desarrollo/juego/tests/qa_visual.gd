@@ -18,9 +18,18 @@ func _revisar() -> void:
 	var mesa: Control = principal.get_node("Mesa")
 	var controlador: ControladorMesa = mesa.controlador
 	var caso: String = opciones.get("vista", "inicio")
+	var animado := OS.get_cmdline_user_args().has("--animado")
 	if caso != "inicio":
 		controlador.cargar_demostracion()
 		if caso == "ultima-mano": controlador.partida.campanadas = 1
+		if caso == "desglose-patrones":
+			controlador.partida.mazo.assign([
+				FabricaCartas.crear_carta(Palos.MASCARAS, 1),
+				FabricaCartas.crear_carta(Palos.VELAS, 2),
+				FabricaCartas.crear_carta(Palos.RELOJES, 4),
+				FabricaCartas.crear_carta(Palos.RELOJES, 6),
+				FabricaCartas.crear_carta(Palos.RELOJES, 7),
+			])
 		if caso in ["dos-llaves", "resaltado-racha"]:
 			var orden: Array[CartaEnPartida] = []
 			var ids: Array = ["llaves_01", "velas_02", "velas_04", "velas_06"] if caso == "resaltado-racha" else ["llaves_04", "llaves_05"]
@@ -31,16 +40,16 @@ func _revisar() -> void:
 				if not orden.has(carta): orden.append(carta)
 			controlador.partida.mazo = orden
 		controlador.procesar_comando(IniciarMano.new())
-		if caso not in ["llave", "llave-confirmada", "dos-llaves", "mano-visible", "confirmacion"] and not caso.begins_with("ayuda"):
+		if caso not in ["llave", "llave-confirmada", "dos-llaves", "mano-visible", "confirmacion", "desglose-valida"] and not caso.begins_with("ayuda"):
 			controlador.procesar_comando(PedirCarta.new())
-		if caso == "cinco":
+		if caso in ["cinco", "desglose-patrones"]:
 			controlador.procesar_comando(PedirCarta.new())
 			controlador.procesar_comando(PedirCarta.new())
 		if caso == "resaltado-racha": controlador.procesar_comando(PedirCarta.new())
-		if caso in ["resolucion", "victoria", "derrota", "revelacion"]:
+		if caso in ["resolucion", "victoria", "derrota", "revelacion", "desglose-victoria"]:
 			if caso == "derrota": controlador.partida.campanadas = 0
 			controlador.procesar_comando(Plantarse.new())
-		if caso == "victoria":
+		if caso in ["victoria", "desglose-victoria"]:
 			controlador.procesar_comando(IniciarMano.new())
 			controlador.procesar_comando(PedirCarta.new())
 			controlador.procesar_comando(Plantarse.new())
@@ -48,10 +57,11 @@ func _revisar() -> void:
 			controlador.procesar_comando(PedirCarta.new())
 			controlador.procesar_comando(PedirCarta.new())
 			controlador.procesar_comando(Plantarse.new())
-		if caso == "quiebra-resuelta":
+		if caso in ["quiebra-resuelta", "desglose-quiebra", "desglose-derrota"]:
 			controlador.procesar_comando(Plantarse.new())
 			controlador.procesar_comando(IniciarMano.new())
 			controlador.procesar_comando(PedirCarta.new())
+			if caso == "desglose-derrota": controlador.partida.campanadas = 0
 			controlador.procesar_comando(Plantarse.new())
 		if caso == "llave": mesa.mostrar_devolucion()
 		if caso == "dos-llaves":
@@ -67,9 +77,13 @@ func _revisar() -> void:
 			mesa.mostrar_ayuda()
 			var pagina: int = {"ayuda": 0, "ayuda-palos": 1, "ayuda-puntos": 2, "ayuda-controles": 3}.get(caso, 0)
 			mesa.modal.contenido.get_node("Reglamento").ir_a_pagina(pagina)
-		if caso == "desglose":
+		if caso in ["desglose", "desglose-valida", "desglose-patrones"]:
 			controlador.procesar_comando(Plantarse.new())
+		if caso.begins_with("desglose"):
+			mesa.establecer_movimiento_reducido(not animado)
 			mesa.mostrar_desglose()
+			if caso == "desglose-patrones":
+				mesa.modal.contenido.get_node("CuentaDesglose/Patron_3").grab_focus()
 		if caso == "carta-oculta":
 			mesa.mostrar_carta(mesa.mano.fila.get_child(2)._vista)
 	for i in range(4): await process_frame
@@ -80,6 +94,8 @@ func _revisar() -> void:
 	if caso in ["resaltado-racha", "resaltado-ascenso"]:
 		mesa.franja_patrones.get_child(4 if caso == "resaltado-racha" else 2).grab_focus()
 		await process_frame
+	if animado:
+		await create_timer(1.9).timeout
 	await RenderingServer.frame_post_draw
 	var destino := "res://exportaciones/qa/%s_%s.png" % [caso, opciones.get("tamano", "1280x720")]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://exportaciones/qa"))

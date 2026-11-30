@@ -65,6 +65,33 @@ func test_esc_sigue_sin_carta_y_no_hay_leer_al_crupier() -> void:
 	assert_eq(juego.campana.baraja.size(), antes)
 	assert_false(juego.recompensa.visible)
 
+func test_la_recompensa_enlaza_solo_acciones_habilitadas() -> void:
+	var juego = _casino()
+	_vencer(juego)
+	var pantalla = juego.recompensa
+	var carta: Button = pantalla.cartas[0]
+	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_omitir)
+	pantalla._pulsar(0)
+	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_confirmar)
+	assert_eq(pantalla.boton_confirmar.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_omitir)
+	assert_eq(pantalla.boton_omitir.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_confirmar)
+
+func test_interactuar_sobre_una_carta_no_cierra_la_baraja() -> void:
+	var juego = _casino()
+	juego.inventario()
+	juego.ver_baraja()
+	var baraja = juego.vista_baraja
+	var evento := InputEventKey.new()
+	evento.physical_keycode = KEY_E
+	evento.pressed = true
+	assert_true(evento.is_action_pressed(Acciones.INTERACTUAR))
+	baraja.cartas[0].grab_focus()
+	baraja._unhandled_input(evento)
+	assert_true(baraja.visible)
+	baraja.boton_volver.grab_focus()
+	baraja._unhandled_input(evento)
+	assert_false(baraja.visible)
+
 func test_las_preguntas_al_crupier_quedan_para_la_revisita() -> void:
 	var juego = _casino()
 	_vencer(juego)
@@ -107,6 +134,27 @@ func test_solo_aparecen_los_objetos_que_se_llevan() -> void:
 	assert_eq(ids, ["moneda"], "Con la Moneda elegida, ninguna Lente «Agotada» que no se compró")
 	juego.mesa.cerrar_modal()
 
+func test_la_lente_sola_no_muestra_el_aviso_de_inventario_vacio() -> void:
+	var juego = _casino()
+	juego.campana.lentes = 1
+	_sentar(juego)
+	juego.mesa._ver_objetos()
+	var contenido: Control = juego.mesa.modal.contenido
+	assert_eq(contenido.find_children("Objeto_*", "", true, false).size(), 1)
+	assert_eq(contenido.find_children("*", "ScrollContainer", false, false).size(), 1)
+	assert_false(contenido.find_children("*", "Label", true, false).any(
+		func(etiqueta: Label) -> bool: return etiqueta.text.begins_with("Aún no tienes")))
+
+func test_al_ampliar_el_plano_se_ve_el_objetivo_de_campana() -> void:
+	var juego = _casino()
+	juego.entrar("vestibulo")
+	juego._alternar_mapa()
+	assert_true(juego.minimapa.ampliado)
+	assert_true(juego.minimapa.is_visible_in_tree())
+	assert_eq(juego.minimapa._objetivo(), "custodio")
+	assert_false(juego.indicador_objetivo.visible)
+	juego._alternar_mapa()
+
 func test_las_pertenencias_usan_las_mismas_tarjetas() -> void:
 	var juego = _casino()
 	juego.campana.amuletos.assign(["prudente"])
@@ -129,12 +177,12 @@ func test_la_pista_explica_la_regla_de_las_llaves_en_el_custodio() -> void:
 	var dos := base.duplicate(true)
 	dos.cartas = [{}, {}]
 	dos.llaves_disponibles = ["a", "b"]
-	assert_string_contains(Lectura.pista(dos), "una de tus dos Llaves iniciales")
+	assert_string_contains(Lectura.pista(VistaPublicaMesa.new(dos)), "una de tus dos Llaves iniciales")
 	var pedida := base.duplicate(true)
 	pedida.cartas = [{}, {}, {}]
 	pedida.llaves_disponibles = ["c"]
-	assert_string_contains(Lectura.pista(pedida), "solo esa puede cambiarse")
+	assert_string_contains(Lectura.pista(VistaPublicaMesa.new(pedida)), "solo esa puede cambiarse")
 	var otra_mesa := dos.duplicate(true)
 	otra_mesa.mesa = "recaudador"
 	otra_mesa.comision = false
-	assert_false(Lectura.pista(otra_mesa).contains("dos Llaves"), "Fuera del Custodio, la pista breve de siempre")
+	assert_false(Lectura.pista(VistaPublicaMesa.new(otra_mesa)).contains("dos Llaves"), "Fuera del Custodio, la pista breve de siempre")

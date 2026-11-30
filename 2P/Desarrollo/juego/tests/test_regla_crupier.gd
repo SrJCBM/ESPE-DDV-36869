@@ -54,21 +54,21 @@ func test_otras_mesas_no_anuncian_cambios_de_umbral() -> void:
 		assert_eq([v.umbral_anterior, v.umbral_siguiente], [-1, -1])
 
 func test_textos_de_regla_por_mesa() -> void:
-	assert_eq(Lectura.regla({"mesa": "custodio"}).texto, "", "El Custodio no tiene regla especial")
-	assert_eq(Lectura.regla({}).texto, "", "La mesa suelta de I1 tampoco")
-	assert_string_contains(Lectura.regla({"mesa": "recaudador", "saldo": 7}).texto, "1 ficha. Saldo: 7")
-	assert_string_contains(Lectura.regla({"mesa": "coleccionista", "retenidas": 2}).texto, "Retenidas: 2")
+	assert_eq(Lectura.regla(VistaPublicaMesa.new({"mesa": "custodio"})).texto, "", "El Custodio no tiene regla especial")
+	assert_eq(Lectura.regla(VistaPublicaMesa.new({})).texto, "", "La mesa suelta de I1 tampoco")
+	assert_string_contains(Lectura.regla(VistaPublicaMesa.new({"mesa": "recaudador", "saldo": 7})).texto, "1 ficha. Saldo: 7")
+	assert_string_contains(Lectura.regla(VistaPublicaMesa.new({"mesa": "coleccionista", "retenidas": 2})).texto, "Retenidas: 2")
 	var mano := {"mesa": "dueno", "fase": "decision", "umbral": 24, "umbral_anterior": 25, "umbral_siguiente": 23}
-	assert_eq(Lectura.regla(mano).texto, "El umbral bajó de 25 a 24. Si cierras esta mano sin Quiebra, bajará a 23.")
-	assert_eq(Lectura.regla(mano).nota, "Baja a 23 sin Quiebra.")
+	assert_eq(Lectura.regla(VistaPublicaMesa.new(mano)).texto, "El umbral bajó de 25 a 24. Si cierras esta mano sin Quiebra, bajará a 23.")
+	assert_eq(Lectura.regla(VistaPublicaMesa.new(mano)).nota, "Baja a 23 sin Quiebra.")
 	var tras_quiebra := {"mesa": "dueno", "fase": "decision", "umbral": 24, "umbral_anterior": 24, "umbral_siguiente": 23}
-	assert_string_contains(Lectura.regla(tras_quiebra).texto, "sigue en 24: tu última mano fue Quiebra")
+	assert_string_contains(Lectura.regla(VistaPublicaMesa.new(tras_quiebra)).texto, "sigue en 24: tu última mano fue Quiebra")
 	var entre_quiebra := {"mesa": "dueno", "fase": "preparado", "umbral": 24, "umbral_anterior": 24, "umbral_siguiente": 24}
-	assert_string_contains(Lectura.regla(entre_quiebra).texto, "La Quiebra no baja el umbral")
+	assert_string_contains(Lectura.regla(VistaPublicaMesa.new(entre_quiebra)).texto, "La Quiebra no baja el umbral")
 	var minimo := {"mesa": "dueno", "fase": "decision", "umbral": 17, "umbral_anterior": 17, "umbral_siguiente": 17}
-	assert_string_contains(Lectura.regla(minimo).texto, "mínimo: 17")
+	assert_string_contains(Lectura.regla(VistaPublicaMesa.new(minimo)).texto, "mínimo: 17")
 	var entre := {"mesa": "dueno", "fase": "preparado", "umbral": 25, "umbral_anterior": 25, "umbral_siguiente": 24}
-	assert_eq(Lectura.regla(entre).nota, "Próxima mano: 24.")
+	assert_eq(Lectura.regla(VistaPublicaMesa.new(entre)).nota, "Próxima mano: 24.")
 
 func test_placa_visible_en_el_dueno_y_oculta_en_el_custodio() -> void:
 	var custodio = _mesa(-1)

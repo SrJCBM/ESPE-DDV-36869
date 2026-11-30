@@ -36,6 +36,12 @@ func test_cada_ficha_muestra_imagen_nombre_y_precio_sin_abrirla() -> void:
 		assert_eq(ficha.precio.text, str(objeto.precio))
 		assert_eq(ficha.nombre.text, objeto.nombre)
 		assert_not_null(ficha.imagen.texture)
+	var iconos := {}
+	for id in ["eliminar", "subir", "bajar"]:
+		var textura: Texture2D = _ficha(juego, id).imagen.texture
+		if textura != null:
+			iconos[textura.resource_path] = true
+	assert_eq(iconos.size(), 3, "Cada servicio tiene un icono distinto")
 	assert_eq(juego.vitrina.saldo.cifra.text, "10")
 	assert_true(juego.visitante.bloqueado)
 	assert_false(juego.indicador_objetivo.visible)

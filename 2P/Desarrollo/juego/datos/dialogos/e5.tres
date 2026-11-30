@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "ignacio": {"nombre": "Ignacio", "retrato": "res://historia/retratos/ignacio_mascara_ojos_abiertos.webp"}}
+entradas = [{"ir": "inicio"}]
+intervenciones = {
+"inicio": {"personaje": "narrador", "texto": "Las oigo. Ahora sí entiendo lo que dicen. Son nombres. Cada una de las Máscaras dice el suyo, muy bajo, para que alguien lo recuerde.", "siguiente": "reflejo", "modo": "nvl", "fondo": "mascaras", "pagina_nueva": true, "musica": "silencio"},
+"reflejo": {"personaje": "narrador", "texto": "En la plata del candelabro veo a un viejo de sesenta años con mi chaleco y mi lupa.", "siguiente": [{"si": "historia:ignacio.destino=en_la_baraja", "ir": "voz"}, {"si": "historia:ignacio.destino=liberado", "ir": "paz"}, {"ir": "vitrina"}], "modo": "nvl", "fondo": "espejo", "musica": "silencio"},
+"voz": {"personaje": "narrador", "texto": "Una de las Máscaras dice mi nombre. Es la voz de Ignacio.", "modo": "nvl", "musica": "atenuar", "siguiente": "voz_ignacio"},
+"voz_ignacio": {"personaje": "ignacio", "texto": "No me juegues… o sí. Lo merezco. Juégame cuando me necesites, chico.", "musica": "atenuar"},
+"paz": {"personaje": "narrador", "texto": "Entre los susurros hay un hueco. Un silencio del tamaño de una voz. Es lo único que se parece a la paz en toda la Casa.", "modo": "nvl", "musica": "atenuar"},
+"vitrina": {"personaje": "narrador", "texto": "Ninguna dice su nombre. Él sigue detrás de un cristal, dos salas más atrás, llorando solo.", "modo": "nvl", "musica": "atenuar"}
+}
+fondos = {"espejo": {"ruta": "res://historia/ilustraciones/espejo_klein_60.webp", "movimiento": "desplazar"}, "mascaras": {"ruta": "res://historia/ilustraciones/cg_ignacio_mascara.webp", "movimiento": "desplazar"}}

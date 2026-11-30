@@ -8,7 +8,7 @@ const Piezas := preload("res://mesa/piezas_mesa.gd")
 var seleccionada := ""
 var _lienzo: Control
 var _mano: HBoxContainer
-var _vista: Dictionary = {}
+var _vista := VistaPublicaMesa.new()
 var _confirmacion: Label
 var _confirmar: Button
 
@@ -36,12 +36,12 @@ func configurar(lienzo: Control, mano: HBoxContainer, scroll: ScrollContainer) -
 	hide()
 	scroll.get_h_scroll_bar().value_changed.connect(func(_valor: float) -> void: _posicionar())
 
-func presentar(vista: Dictionary) -> void:
+func presentar(vista: VistaPublicaMesa) -> void:
 	cancelar(false)
 	_vista = vista
 
 func siguiente() -> void:
-	var disponibles: Array = _vista.get("llaves_disponibles", [])
+	var disponibles: Array = _vista.llaves_disponibles
 	if not disponibles.is_empty():
 		seleccionar(str(disponibles[(disponibles.find(seleccionada) + 1) % disponibles.size()]))
 
@@ -92,13 +92,14 @@ func carta_por_id(id: String) -> Control:
 	return null
 
 func _es_elegible(id: String) -> bool:
-	return _vista.get("acciones", {}).get("devolver", false) and _vista.get("llaves_disponibles", []).has(id)
+	return _vista.acciones.devolver and _vista.llaves_disponibles.has(id)
 
 func _ajustar_tras_layout(id: String) -> void:
 	# La fila y el scroll ordenan sus hijos antes de fijar la posición global.
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if seleccionada == id:
+	var arbol := get_tree()
+	await arbol.process_frame
+	await arbol.process_frame
+	if is_inside_tree() and seleccionada == id:
 		_posicionar()
 
 func _posicionar() -> void:

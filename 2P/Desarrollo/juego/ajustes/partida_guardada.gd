@@ -8,9 +8,24 @@ extends RefCounted
 const VERSION := 1
 
 static var ruta := "user://partida.json"
+static var _archivo_validado := ""
+static var _fecha_validada := -1
+static var _tamano_validado := -1
+static var _guardado_valido := false
 
 static func existe() -> bool:
-	return not cargar().is_empty()
+	var archivo := FileAccess.open(ruta, FileAccess.READ)
+	if archivo == null:
+		_archivo_validado = ""
+		return false
+	var fecha := FileAccess.get_modified_time(ruta)
+	var tamano := archivo.get_length()
+	if ruta != _archivo_validado or fecha != _fecha_validada or tamano != _tamano_validado:
+		_guardado_valido = not _decodificar(archivo.get_as_text()).is_empty()
+		_archivo_validado = ruta
+		_fecha_validada = fecha
+		_tamano_validado = tamano
+	return _guardado_valido
 
 ## Escribe primero un archivo temporal y lo renombra: si el juego se cierra a mitad de la
 ## escritura, la partida anterior sigue intacta.
@@ -23,15 +38,28 @@ static func guardar(datos: Dictionary) -> bool:
 		push_warning("No se pudo guardar la partida en %s" % ruta)
 		return false
 	archivo.store_string(JSON.stringify(copia, "\t"))
+	archivo.flush()
+	var error_escritura := archivo.get_error()
 	archivo.close()
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporal), ProjectSettings.globalize_path(ruta)) == OK
+	var origen := ProjectSettings.globalize_path(temporal)
+	var destino := ProjectSettings.globalize_path(ruta)
+	var error := error_escritura if error_escritura != OK else DirAccess.rename_absolute(origen, destino)
+	if error != OK:
+		DirAccess.remove_absolute(origen)
+		push_warning("No se pudo actualizar la partida en %s (%s)" % [ruta, error_string(error)])
+		return false
+	_archivo_validado = ""
+	return true
 
 ## Datos de la partida, o vacío si no hay archivo, está dañado o es de otra versión.
 static func cargar() -> Dictionary:
 	if not FileAccess.file_exists(ruta):
 		return {}
+	return _decodificar(FileAccess.get_file_as_string(ruta))
+
+static func _decodificar(texto: String) -> Dictionary:
 	var lector := JSON.new()
-	if lector.parse(FileAccess.get_file_as_string(ruta)) != OK:
+	if lector.parse(texto) != OK:
 		return {}
 	var datos = lector.data
 	if not datos is Dictionary or int(datos.get("version", -1)) != VERSION or not datos.get("campana") is Dictionary:
@@ -39,6 +67,7 @@ static func cargar() -> Dictionary:
 	return datos
 
 static func borrar() -> void:
+	_archivo_validado = ""
 	for archivo in [ruta, ruta + ".tmp"]:
 		if FileAccess.file_exists(archivo):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(archivo))

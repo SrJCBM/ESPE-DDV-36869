@@ -229,18 +229,193 @@ func test_desglose_102_usa_bonos_reales_y_devuelve_foco() -> void:
 	var controlador = _controlador_r11()
 	controlador.procesar_comando(Plantarse.new())
 	var mesa = _mesa()
+	mesa.establecer_movimiento_reducido(true)
 	mesa.presentar_vista(controlador.obtener_vista())
 	assert_true(mesa.boton_desglose.visible)
 	mesa.boton_desglose.grab_focus()
 	mesa.mostrar_desglose()
 	var texto: String = mesa.modal.contenido.get_node("DesgloseResultado").text
 	assert_string_contains(texto, "4 + 5 + 8 = 17")
-	assert_string_contains(texto, "Base: 1")
-	assert_string_contains(texto, "Punto exacto: +3")
-	assert_string_contains(texto, "Ascenso: +2")
-	assert_string_contains(texto, "17 × 6 = 102 PUNTOS")
+	var cuenta: Control = mesa.modal.contenido.get_node("CuentaDesglose")
+	assert_string_contains(cuenta.get_node("FuentesMultiplicador").text, "Base 1")
+	assert_eq(cuenta.get_node("Patron_0").text, "Punto exacto")
+	assert_eq(cuenta.get_node("Patron_0/Bono").text, "+3")
+	assert_eq(cuenta.get_node("Patron_1").text, "Ascenso")
+	assert_eq(cuenta.get_node("Patron_1/Bono").text, "+2")
+	assert_eq(mesa.modal.contenido.get_node("ResumenMano/ResultadoMano").text, "Punto exacto")
+	assert_eq(mesa.modal.contenido.get_node("ResumenMano/CausaResultado").text, "Igualaste el umbral de 17.")
+	assert_eq(mesa.modal.contenido.get_node("CuentaDesglose/AporteMano").text, "+102")
+	assert_eq(mesa.modal.contenido.get_node("CuentaDesglose/FormulaAporte").text, "17 × 6")
+	assert_eq(mesa.modal.contenido.get_node("CuentaDesglose/EstadoMeta").text, "Faltan 98 puntos")
+	assert_eq(mesa.get_viewport().gui_get_focus_owner(), mesa.modal.contenido.get_node("boton_cerrar_modal"))
 	mesa.cerrar_modal()
 	assert_eq(mesa.get_viewport().gui_get_focus_owner(), mesa.boton_desglose)
+
+func test_desglose_espacio_salta_el_conteo_y_completa_el_medidor_sin_cerrar() -> void:
+	var controlador = _controlador_r11()
+	controlador.procesar_comando(Plantarse.new())
+	var mesa = _mesa()
+	mesa.establecer_movimiento_reducido(false)
+	mesa.presentar_vista(controlador.obtener_vista())
+	mesa.boton_desglose.grab_focus()
+	mesa.mostrar_desglose()
+	var contenido: Control = mesa.modal.contenido
+	var panel: Control = contenido.get_node("CuentaDesglose")
+	var aporte: Label = panel.get_node("AporteMano")
+	var medidor: Control = panel.get_node("MedidorMeta")
+	var ganancia: Control = medidor.get_node("Aporte")
+	assert_eq(aporte.text, "…")
+	assert_eq(ganancia.size.x, 0.0)
+	assert_eq(mesa.get_viewport().gui_get_focus_owner(), contenido.get_node("SaltarConteo"))
+
+	var espacio := InputEventKey.new()
+	espacio.keycode = KEY_SPACE
+	espacio.pressed = true
+	get_viewport().push_input(espacio)
+	await get_tree().process_frame
+	espacio.pressed = false
+	get_viewport().push_input(espacio)
+	await get_tree().process_frame
+
+	assert_true(mesa.modal.visible, "Espacio completa el conteo sin cerrar la ventana")
+	assert_eq(aporte.text, "+102")
+	assert_almost_eq(ganancia.size.x, medidor.size.x * 102 / 200.0, 0.01)
+	assert_eq(aporte.scale, Vector2.ONE)
+	assert_false(contenido.has_node("SaltarConteo"))
+	assert_eq(mesa.get_viewport().gui_get_focus_owner(), contenido.get_node("boton_cerrar_modal"))
+	assert_eq(controlador.obtener_vista().puntos, 102)
+	mesa.cerrar_modal()
+
+func test_el_desglose_reserva_espacio_para_cinco_filas() -> void:
+	var contenido := Control.new()
+	add_child_autofree(contenido)
+	var vista := {"puntos": 100, "meta": 200, "ultima_mano": {
+		"patrones": EvaluadorMano.BONOS.keys(), "bonos": EvaluadorMano.BONOS}}
+	var patrones := preload("res://mesa/desglose_mano.gd").construir(contenido, VistaPublicaMesa.new(vista), null, true)
+	var acumulado: Label = contenido.get_node("CuentaDesglose/AcumuladoMeta")
+	var medidor: Control = contenido.get_node("CuentaDesglose/MedidorMeta")
+	assert_eq(patrones.size(), 5)
+	for boton in patrones:
+		assert_lt(boton.get_rect().end.y, acumulado.get_rect().position.y)
+		assert_false(boton.get_rect().intersects(medidor.get_rect()))
+
+func test_el_diez_y_la_insignia_caben_en_cartas_estrechas() -> void:
+	var carta = load("res://cartas/carta.tscn").instantiate()
+	add_child_autofree(carta)
+	carta.theme = preload("res://temas/mesa.tres")
+	for ancho: int in [65, 102, 126]:
+		carta.size = Vector2(ancho, 130)
+		carta.presentar({"palo": Palos.RELOJES, "valor": 10, "valor_efectivo": 9})
+		var fuente: Font = carta._valor.get_theme_font("font")
+		var tamano: int = carta._valor.get_theme_font_size("font_size")
+		assert_gte(carta._valor.size.x, fuente.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x)
+		assert_false(carta._valor.get_rect().intersects(carta._insignia.get_rect()))
+
+func test_el_indice_inferior_se_lee_aparte_del_palo_y_del_efecto() -> void:
+	var carta = load("res://cartas/carta.tscn").instantiate()
+	add_child_autofree(carta)
+	carta.theme = preload("res://temas/mesa.tres")
+	carta.size = Vector2(100, 144)
+	carta.presentar({"palo": Palos.RELOJES, "valor": 10, "valor_efectivo": 9})
+	var indice: Label = carta._segunda_esquina
+	assert_true(indice.visible)
+	assert_eq(indice.text, "10")
+	assert_true(indice.get_theme_stylebox("normal") is StyleBoxFlat)
+	assert_false(indice.get_rect().intersects(carta._palo.get_rect()))
+	assert_false(indice.get_rect().intersects(carta._efecto.get_rect()))
+	carta.presentar({"palo": Palos.MASCARAS, "valor": 10, "oculta": true})
+	assert_eq(indice.text, "?")
+
+func test_desglose_muestra_los_cuatro_patrones_simultaneos_sin_recortes() -> void:
+	var controlador := ControladorMesa.new()
+	add_child_autofree(controlador)
+	controlador.partida.mazo.assign([
+		FabricaCartas.crear_carta(Palos.MASCARAS, 1),
+		FabricaCartas.crear_carta(Palos.VELAS, 2),
+		FabricaCartas.crear_carta(Palos.RELOJES, 4),
+		FabricaCartas.crear_carta(Palos.RELOJES, 6),
+		FabricaCartas.crear_carta(Palos.RELOJES, 7),
+	])
+	assert_true(controlador.procesar_comando(IniciarMano.new()).aceptado)
+	for i in range(3):
+		assert_true(controlador.procesar_comando(PedirCarta.new()).aceptado)
+	assert_true(controlador.procesar_comando(Plantarse.new()).aceptado)
+
+	var mesa = _mesa()
+	mesa.establecer_movimiento_reducido(true)
+	mesa.presentar_vista(controlador.obtener_vista())
+	mesa.mostrar_desglose()
+	await get_tree().process_frame
+
+	var cuenta: Control = mesa.modal.contenido.get_node("CuentaDesglose")
+	assert_eq(cuenta.get_node("TotalPatrones").text, "Patrones aplicados · 4")
+	var nombres := ["Punto exacto", "Ascenso", "Mano larga", "Racha"]
+	for i in range(nombres.size()):
+		var boton: Button = cuenta.get_node("Patron_%s" % i)
+		assert_eq(boton.text, nombres[i])
+		assert_eq(boton.get_node("Bono").text, "+3" if i == 0 else "+2")
+		assert_true(cuenta.get_global_rect().encloses(boton.get_global_rect()))
+	assert_eq(cuenta.get_node("AporteMano").text, "+187")
+	assert_eq(cuenta.get_node("FormulaAporte").text, "17 × 11")
+
+	var cartas: GridContainer = mesa.modal.contenido.get_node("TapeteDesglose/CentroCartas/CartasResueltas")
+	cuenta.get_node("Patron_3").grab_focus()
+	for i in range(cartas.get_child_count()):
+		assert_eq(cartas.get_child(i).get_node("MarcaPatron").visible, i >= 2)
+	cuenta.get_node("Patron_1").grab_focus()
+	for carta in cartas.get_children():
+		assert_true(carta.get_node("MarcaPatron").visible, "Ascenso usa toda la mano")
+	mesa.cerrar_modal()
+
+func test_desglose_mano_larga_prioriza_valores_efectivos_y_mantiene_racha_junta() -> void:
+	var controlador := ControladorMesa.new()
+	add_child_autofree(controlador)
+	controlador.partida.mazo.assign([
+		FabricaCartas.crear_carta(Palos.VELAS, 1),
+		FabricaCartas.crear_carta(Palos.LLAVES, 1),
+		FabricaCartas.crear_carta(Palos.MASCARAS, 1),
+		FabricaCartas.crear_carta(Palos.VELAS, 2),
+		FabricaCartas.crear_carta(Palos.LLAVES, 2),
+		FabricaCartas.crear_carta(Palos.LLAVES, 3),
+		FabricaCartas.crear_carta(Palos.RELOJES, 1),
+		FabricaCartas.crear_carta(Palos.RELOJES, 2),
+		FabricaCartas.crear_carta(Palos.RELOJES, 4),
+	])
+	assert_true(controlador.procesar_comando(IniciarMano.new()).aceptado)
+	for _i in range(7):
+		assert_true(controlador.procesar_comando(PedirCarta.new()).aceptado)
+	assert_true(controlador.procesar_comando(Plantarse.new()).aceptado)
+
+	var mesa = _mesa()
+	mesa.establecer_movimiento_reducido(true)
+	var vista: Dictionary = controlador.obtener_vista()
+	mesa.presentar_vista(vista)
+	mesa.mostrar_desglose()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var cartas: GridContainer = mesa.modal.contenido.get_node("TapeteDesglose/CentroCartas/CartasResueltas")
+	assert_eq(cartas.get_child_count(), 9)
+	assert_eq(cartas.columns, 5)
+	var ultimo = cartas.get_child(8)
+	assert_eq(ultimo._valor.text, "3")
+	assert_eq(ultimo._efecto.text, "Impreso 4")
+	assert_eq(vista.cartas[8].valor, 4, "El desglose solo cambia la presentación")
+	assert_eq(cartas.get_child(6).position.y, ultimo.position.y, "La Racha queda en una fila")
+	assert_eq(cartas.get_child(7).position.y, ultimo.position.y, "La Racha queda en una fila")
+	assert_lt(cartas.get_child(7).position.x, ultimo.position.x, "Se mantiene el orden de robo")
+
+	mesa.modal.contenido.get_node("CuentaDesglose/Patron_1").grab_focus()
+	var primera = cartas.get_child(0)
+	assert_eq(primera.modulate.a, 1.0, "Los valores de las otras cartas conservan su contraste")
+	assert_almost_eq(primera._arte.modulate.a, 0.45, 0.001)
+	assert_eq(ultimo._arte.modulate.a, 1.0)
+	assert_true(ultimo.get_node("MarcaPatron").visible)
+	await get_tree().process_frame
+	var hilo: Line2D = mesa.modal.contenido.get_node("TapeteDesglose/HiloRacha")
+	assert_eq(hilo.get_point_count(), 3)
+	assert_eq(hilo.get_point_position(0).y, hilo.get_point_position(2).y)
+	mesa.cerrar_modal()
 
 func test_desglose_quiebra_muestra_solo_resultado_revelado_y_cero_puntos() -> void:
 	var controlador = _controlador_r11()
@@ -258,10 +433,12 @@ func test_desglose_quiebra_muestra_solo_resultado_revelado_y_cero_puntos() -> vo
 	mesa.mostrar_desglose()
 	var texto: String = mesa.modal.contenido.get_node("DesgloseResultado").text
 	assert_string_contains(texto, "6 + 6 + 10 = 22")
-	assert_string_contains(texto, "QUIEBRA")
-	assert_string_contains(texto, "RESULTADO: 0 PUNTOS")
+	assert_eq(mesa.modal.contenido.get_node("ResumenMano/ResultadoMano").text, "Quiebra")
+	assert_eq(mesa.modal.contenido.get_node("ResumenMano/CausaResultado").text, "22 supera el umbral de 17 por 5.")
+	assert_eq(mesa.modal.contenido.get_node("CuentaDesglose/AporteMano").text, "0")
+	assert_eq(mesa.modal.contenido.get_node("CuentaDesglose/FormulaAporte").text, "Sin multiplicador")
 	assert_false(texto.contains("?"))
-	assert_false(texto.contains("Punto exacto: +3"))
+	assert_false(mesa.modal.contenido.has_node("CuentaDesglose/Patron_0"))
 	for carta in mesa.vista.cartas:
 		assert_false(carta.oculta)
 	mesa.cerrar_modal()

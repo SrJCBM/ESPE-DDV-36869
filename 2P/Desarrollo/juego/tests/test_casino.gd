@@ -111,9 +111,9 @@ func test_usar_lente_publica_una_vista_sin_aceptar_comandos_reentrantes() -> voi
 	var m := control(c)
 	reparto(m, ["llaves", "mascaras", "velas"], [3, 4, 5])
 	assert_true(m.procesar_comando(IniciarMano.new()).aceptado)
-	var recibidas: Array[Dictionary] = []
+	var recibidas: Array[VistaPublicaMesa] = []
 	var aceptados: Array[bool] = []
-	m.vista_actualizada.connect(func(vista: Dictionary) -> void:
+	m.vista_actualizada.connect(func(vista: VistaPublicaMesa) -> void:
 		recibidas.append(vista)
 		aceptados.append(m.procesar_comando(PedirCarta.new()).aceptado), CONNECT_ONE_SHOT)
 	assert_true(m.usar_lente())
@@ -258,7 +258,7 @@ func test_colision_del_mostrador_y_derrota_sin_premio() -> void:
 	assert_false(juego.campana.puerta_abierta("recaudador"))
 	assert_eq(juego.campana.saldo,10)
 	var historia: Control = juego.historia
-	for i in range(5):
+	for i in range(6):
 		historia.completar()
 		historia.avanzar()
 	historia.elegir(0)
@@ -266,6 +266,17 @@ func test_colision_del_mostrador_y_derrota_sin_premio() -> void:
 	assert_eq(juego.sala,"entrada")
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+func _recorrer_interludios(juego: Control) -> void:
+	for _paso in range(35):
+		if not juego.cinematica.activa:
+			return
+		juego.historia.completar()
+		if juego.historia.botones.is_empty():
+			juego.historia.avanzar()
+		else:
+			juego.historia.elegir(0)
+	fail_test("La cadena de cinemáticas no terminó")
 
 func test_campana_completa_con_baraja_normal_y_recompensas_unicas() -> void:
 	var juego = load("res://casino/casino.tscn").instantiate()
@@ -286,6 +297,7 @@ func test_campana_completa_con_baraja_normal_y_recompensas_unicas() -> void:
 		juego.visitante.position = PlanoGaleria.punto(pasillo, mesa_actual) + (Vector2(0,12) if PlanoGaleria.norte(pasillo, mesa_actual) else Vector2(-12,0))
 		juego.interactuar(juego.cercano())
 		assert_eq(juego.sala,CampanaCasino.MESAS[nivel])
+		_recorrer_interludios(juego)
 		juego.visitante.position = Vector2(640,536)
 		juego.interactuar(juego.cercano())
 		assert_true(juego.dialogo.visible, "El crupier habla en la escena de novela visual")
@@ -309,7 +321,10 @@ func test_campana_completa_con_baraja_normal_y_recompensas_unicas() -> void:
 		else: juego.libro.lista.get_child(-1).pressed.emit()
 	juego.visitante.position=Vector2(640,194)
 	juego.interactuar(juego.cercano())
-	assert_eq(juego.libro.primero.text,"Comenzar otro viaje")
+	assert_eq(juego.libro.primero.text, "Escuchar al Dueño")
+	juego.libro.primero.pressed.emit()
+	_recorrer_interludios(juego)
+	assert_eq(juego.libro.primero.text, "Comenzar otro viaje")
 	juego.libro.primero.pressed.emit()
 	assert_eq(juego.sala,"entrada")
 	assert_eq(juego.campana.superadas,0)

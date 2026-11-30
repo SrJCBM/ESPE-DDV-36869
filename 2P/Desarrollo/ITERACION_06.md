@@ -1,5 +1,7 @@
 # Iteración 06 · Lectura y presencia narrativa
 
+[Contexto del proyecto](CONTEXTO_PROYECTO.md)
+
 **Objetivo.** Que el jugador reconozca desde la portada que entra a una novela visual y pueda explorar, comprar y jugar una mano con la información necesaria para cada decisión. La campaña jugable de [I5](ITERACION_05.md) es la base.
 
 ## Entregas
@@ -12,7 +14,7 @@
 | I6-04 | Composición y lectura de la mesa | Implementada | Cada jefe tiene su propio tapete. Durante la mano, las cartas crecen y el patrón cercano se lee junto a la mano. T consulta patrones. Si se elige una Llave, Esc cancela esa elección. El coste tiene icono de ficha o campana. |
 | I6-05 | Inventario, baraja, vitrina y recompensa | Implementada | Los sellos, las fichas y los objetos se ven en el inventario. La baraja muestra el detalle al enfocar y desplaza las filas largas. La vitrina conserva el precio y explica el bloqueo. En la recompensa se puede elegir una carta, leer al crupier u omitir. |
 | I6-06 | Encuentros de exploración | Implementada | E abre las conversaciones de Amparo, Tobías y Benavides al acercarse. Su retrato cambia al conseguir los primeros dos sellos. Con tres sellos, la interacción pasa a examinar la figura de porcelana. |
-| I6-07 | Prueba del recorrido y la lectura | Pendiente de piloto | Tres personas se orientan desde una partida nueva, resuelven una Máscara y explican qué cambiaría una compra. Ver [piloto](#piloto-de-i6-07). |
+| I6-07 | Prueba del recorrido y la lectura | Cerrado · 3/3 sesiones | Los tres participantes llegaron al Custodio, ganaron el primer sello y encontraron la tienda. Se registraron dudas sobre la Máscara y los objetos. Ver [piloto](#piloto-de-i6-07). |
 | I6-08 | Superposiciones y encuadre | Implementada y verificada · rama `kenned/i6-correcciones` | El panel compartido mide título y párrafo antes de colocar cartas y botones, y crece si hace falta. «Nuevo intento» en la derrota. El coste de la mesa va en su propia línea. La toma de Ignacio ya no muestra la cara recortada. Ver [avance de I6-08](#avance-de-i6-08). |
 | I6-09 | Escala y anclaje de sprites | Implementada y verificada · rama `kenned/i6-mesa` | Las figuras se apoyan por la base de su parte visible, guardan escala con Klein y llevan sombra de contacto. El piano y el banco de Benavides quedan contra un muro, la mesa de jugadores en un lateral y el vano del este dentro de su nicho. Las huellas de colisión siguen a cada figura. |
 | I6-10 | Reacciones de los crupieres durante la mano | Implementada | Los cuatro jefes comentan acciones y resultados según la vista pública. Opciones permite deshabilitarlos durante la mesa. Ver [avance de I6-10](#avance-de-i6-10). |
@@ -117,9 +119,30 @@ La derrota usa la última vista de la mesa para la frase del crupier. El juego f
 
 ## Piloto de I6-07
 
-Cada participante empieza con una partida nueva. Se le pide llegar a la primera mesa, resolver una mano con una Máscara, localizar la tienda después de conseguir el sello y explicar qué cambiaría una compra en su próxima mano. Se registra el primer punto de duda, si usa el plano o la ayuda, y cómo interpreta el coste y el efecto del objeto. Los resultados de las tres sesiones se añadirán aquí. El mismo recorrido cubre la orientación que quedó pendiente en I4.
+Cada participante empieza con una partida nueva. Se le pide llegar a la primera mesa, resolver una mano con una Máscara, localizar la tienda después de conseguir el sello y explicar qué cambiaría una compra en su próxima mano. Se registra el primer punto de duda, si usa el plano o la ayuda, y cómo interpreta el coste y el efecto del objeto. El mismo recorrido cubre la orientación que quedó pendiente en I4.
 
 La [guía del piloto](Diseno/PILOTO_I6_07.md) reúne el guion que se lee a cada participante, las cinco tareas con su límite de tiempo y su pista mínima, la hoja de registro y el resumen de las tres sesiones. La versión de prueba se exporta a `juego/exportaciones/piloto_i6_07/` desde `main`, ya con las correcciones de la auditoría. Ahí mismo, `tests/qa_piloto_i6_07.gd` genera una partida de respaldo con el primer sello, por si alguien no gana al Custodio en el tiempo de la sesión.
+
+### Resultados registrados el 30 de noviembre de 2026
+
+El piloto se cerró con **3 de 3 fichas respondidas**. Los tres participantes se sentaron con el Custodio, ganaron el primer sello y localizaron la tienda con el Plano. Los tres explicaron al final cuándo se revela una Máscara y usaron Ayuda durante esa tarea. Uno reportó dificultad para interpretar el intervalo. Dos identificaron la condición de activación de la Corona, con dudas sobre la unidad del bono. La tercera ficha confundió la Llave con una función de la Lente.
+
+Las fichas recogen las experiencias de los participantes. Quedan sin confirmar la revisión exacta usada y la ausencia de pistas externas. La comprobación técnica con mando físico sigue abierta. [Tabla por participante y hallazgos](Diseno/PILOTO_I6_07.md#resumen-de-las-tres-sesiones).
+
+### Comprobaciones previas del 28 de noviembre de 2026
+
+**Revisión.** `121ee015cff1c99bd76fe91daa969dbac1fe8bb9` en `main`, Godot 4.7.2 estable, Windows. La exportación local quedó en `juego/exportaciones/piloto_i6_07/121ee01/`. El ejecutable arrancó a 1024 × 576 y el respaldo generado se verificó en el pasillo del Custodio con 1 sello y 20 fichas.
+
+| Comprobación | Resultado |
+| --- | --- |
+| GUT | Dos corridas completas sobre `121ee01`: **370/370** en cada una, con 39 scripts y 3273 aserciones por corrida. |
+| Baraja inicial a 1024 × 576 | Los encabezados de fila se distinguen mejor que los rótulos repetidos del palo en cada carta. En cada carta compacta, el palo usa 9 y el efecto 8 en el lienzo de 1440 × 810. A 1024 × 576 equivalen a unos 6,4 y 5,7 px. «Cuenta como N» cabe en la carta, pero cuesta leerlo al tamaño de la ventana. [Captura inicial](juego/exportaciones/qa/piloto_i6_07/121ee01/baraja_inicial_1024x576.png). |
+| Máscaras ocultas y nota larga a 1024 × 576 | En la captura de diagnóstico, «OCULTA · 1–10» cabe y resulta pequeño. La nota de ejemplo «RACHA ×2 · GANADA · AJUSTE +1» mide 120 unidades en un rótulo de 90 y se recorta. Al enfocar la carta, el panel de detalle muestra la nota completa. [Captura de diagnóstico](juego/exportaciones/qa/piloto_i6_07/121ee01/baraja_efectos_1024x576.png). |
+| Mando físico | Windows enumeró un DualSense por Bluetooth. Godot devolvió una lista de mandos vacía durante la comprobación de precondiciones. Los cinco pasos de la [prueba física](Diseno/PILOTO_I6_07.md#comprobación-técnica-con-mando-físico) quedan pendientes. |
+
+En las sesiones, observar si se consulta el panel de detalle y si cuesta leer el efecto o el intervalo. Para un ajuste de interfaz, probar un rótulo de efecto más grande con texto breve y conservar la nota completa en el detalle. El balance de objetos y mesas se trata en I7.
+
+**Estado en el corte técnico del 28 de noviembre.** El registro de sesiones todavía mostraba **0 de 3**.
 
 ## Correcciones de la auditoría
 

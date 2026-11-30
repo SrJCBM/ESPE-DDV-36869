@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "recaudador": {"nombre": "El Recaudador", "retrato": "res://historia/retratos/recaudador_neutral.webp", "expresiones": "res://historia/retratos/recaudador_%s.webp"}}
+entradas = [{"ir": "inicio"}]
+permite_omitir = false
+intervenciones = {
+"inicio": {"personaje": "recaudador", "texto": "Hay una irregularidad que puedo corregir. Su página arrastra la deuda de Ferrer. La del cadete Lara, en cambio, está casi vacía.", "siguiente": "oferta", "expresion": "mirada", "fondo": "sala"},
+"oferta": {"personaje": "recaudador", "texto": "Si usted firma aquí, la deuda pasa a su página. Él se enfría hoy mismo. Usted queda limpio y le abono cinco fichas por las molestias.", "decision": "moral", "musica": "atenuar", "opciones": [{"texto": "Firmo.", "ir": "firma", "solicitud": "decision:m1:firmar"}, {"texto": "No voy a vender a nadie.", "ir": "rechazo", "solicitud": "decision:m1:rechazar"}, {"texto": "¿Usted firmaría?", "ir": "pregunta"}]},
+"firma": {"personaje": "recaudador", "texto": "Saldado.", "siguiente": "crujido", "expresion": "tachando"},
+"crujido": {"personaje": "narrador", "texto": "En el pasillo, algo cruje como una taza que se agrieta. No me giro.", "modo": "nvl", "sonido": "porcelana"},
+"rechazo": {"personaje": "recaudador", "texto": "Anotado. Su maestro no tuvo ese escrúpulo. Es un dato, no un juicio."},
+"pregunta": {"personaje": "recaudador", "texto": "Firmé muchas veces. Una niña se heló en mi portal y escribí «saldado». Es la palabra más cómoda del idioma.", "siguiente": "oferta"}
+}
+fondos = {"sala": {"ruta": "res://casino/arte/recaudador.webp"}}

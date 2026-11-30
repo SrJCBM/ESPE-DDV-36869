@@ -21,6 +21,7 @@ const SEPARACION := 44.0
 const CONTENIDO := Rect2(500, 92, 820, 640)
 
 signal resuelta(indice: int)
+signal naipe_volteado
 
 var cartas: Array[Button] = []
 var boton_confirmar: Button
@@ -202,12 +203,16 @@ func _boton(texto: String, posicion: Vector2, medida: Vector2, primario: bool) -
 	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	boton.add_theme_font_override("font", Libro.SANS)
 	boton.add_theme_font_size_override("font_size", Tipografia.MINIMA)
-	var color := Color("efe2c4") if primario else Color("17342a")
+	var color := Color("ebcc8a") if primario else Color("123026")
 	var texto_color := Color("1a120b") if primario else Libro.PAPEL
 	var normal := Libro.caja(color, Color("8a6f3e") if primario else Color("645c44"))
 	var foco := Libro.caja(color.lightened(0.08), Libro.PAPEL if not primario else Color("1a120b"))
 	foco.set_border_width_all(2)
-	var apagado := Libro.caja(Color("2a2f29"), Color("3d4a3c"))
+	normal.set_corner_radius_all(7)
+	normal.border_width_bottom = 3 if primario else 1
+	foco.set_corner_radius_all(7)
+	var apagado := Libro.caja(Color("28362e"), Color("566253"))
+	apagado.set_corner_radius_all(7)
 	boton.add_theme_stylebox_override("normal", normal)
 	boton.add_theme_stylebox_override("hover", foco)
 	boton.add_theme_stylebox_override("focus", foco)
@@ -260,7 +265,6 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 		var vecino_der := cartas[i + 1] if i < cartas.size() - 1 else cartas[i]
 		cartas[i].focus_neighbor_left = vecino_izq.get_path()
 		cartas[i].focus_neighbor_right = vecino_der.get_path()
-		cartas[i].focus_neighbor_bottom = boton_confirmar.get_path()
 	boton_confirmar.focus_neighbor_top = cartas[0].get_path() if not cartas.is_empty() else NodePath()
 	boton_omitir.focus_neighbor_top = cartas[-1].get_path() if not cartas.is_empty() else NodePath()
 	_actualizar_seleccion()
@@ -289,7 +293,10 @@ func _datos_carta(opcion: Dictionary) -> Dictionary:
 func _revelar() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	if movimiento_reducido or cartas.is_empty():
+	if cartas.is_empty():
+		return
+	if movimiento_reducido:
+		naipe_volteado.emit()
 		return
 	_tween = create_tween()
 	for i in range(cartas.size()):
@@ -305,8 +312,11 @@ func revelar_ya() -> void:
 		_voltear(i)
 
 func _voltear(indice: int) -> void:
+	var estaba_oculta: bool = bool(cartas[indice]._vista.get("oculta", false))
 	cartas[indice].presentar(_datos_carta(_opciones[indice]))
 	_rotular(cartas[indice], indice)
+	if estaba_oculta:
+		naipe_volteado.emit()
 
 ## La carta escribe su propia ayuda al presentarse; aquí se sustituye por la de la recompensa.
 func _rotular(carta: Button, indice: int) -> void:
@@ -337,6 +347,17 @@ func _actualizar_seleccion() -> void:
 		cartas[i].establecer_seleccionada(i == elegida)
 		cartas[i].modulate = Color.WHITE if elegida < 0 or i == elegida else Color(0.72, 0.72, 0.72)
 	boton_confirmar.disabled = elegida < 0
+	var puede_confirmar := not boton_confirmar.disabled
+	var debajo := boton_confirmar if puede_confirmar else boton_omitir
+	for carta in cartas:
+		carta.focus_neighbor_bottom = carta.get_path_to(debajo)
+	boton_confirmar.focus_neighbor_left = boton_confirmar.get_path_to(boton_confirmar)
+	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(boton_omitir)
+	boton_omitir.focus_neighbor_left = boton_omitir.get_path_to(debajo)
+	boton_omitir.focus_neighbor_right = boton_omitir.get_path_to(boton_omitir)
+	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else ("AÑADIR A LA BARAJA  ·  %s" % Acciones.tecla(Acciones.ACEPTAR))
+	if elegida >= 0:
+		boton_confirmar.focus_neighbor_top = cartas[elegida].get_path()
 	_marca_elegida.visible = elegida >= 0
 	if elegida >= 0:
 		var carta := cartas[elegida]
@@ -372,7 +393,8 @@ func _mostrar(indice: int) -> void:
 		var barra: ProgressBar = _barras[p]
 		barra.value = float(nuevo) / mayor
 		var relleno: StyleBoxFlat = barra.get_theme_stylebox("fill")
-		relleno.bg_color = Libro.ORO if p == palo else Color("6f7564")
+		var acento: Color = preload("res://cartas/carta_ui.gd").ACENTOS[p]
+		relleno.bg_color = acento.lightened(0.2) if p == palo else acento.darkened(0.19)
 		var cifra: Label = _cifras[p]
 		cifra.text = str(actual) if p != palo else "%s→%s" % [actual, nuevo]
 		cifra.add_theme_color_override("font_color", Libro.ORO if p == palo else Libro.PAPEL)

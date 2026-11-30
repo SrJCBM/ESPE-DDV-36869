@@ -2,8 +2,8 @@ extends Control
 ## Presentación compartida de las conversaciones (I4-06, ampliada en I5-10).
 ##
 ## - ADV: retrato, cuadro inferior con nombre e intervención y respuestas encima del cuadro.
-## - NVL: narración sin placa en la franja inferior, un párrafo por clic, con la ilustración
-##   a la vista (como en Fate).
+## - NVL: narración sobre una ilustración velada. Los párrafos se acumulan en una página
+##   desplazable hasta que el guion solicita una página nueva.
 ## - Tarjeta: un título centrado (capítulos del prólogo).
 ## Cada intervención puede cambiar el fondo; un fondo sin archivo se dibuja como ilustración
 ## pendiente con su id y su descripción, hasta que se guarde el archivo.
@@ -26,6 +26,7 @@ extends Control
 
 signal solicitud(id: String)
 signal sonido(id: String)
+signal musica_cambiada(marca: String)
 signal cerrado
 ## «Saltar» en una historia: quien la abrió decide qué valores toman sus elecciones.
 signal saltado
@@ -40,8 +41,9 @@ const CAJA := Rect2(140, 600, 1160, 180)
 const CARA := 88.0
 const CARA_ARRIBA := 34.0
 const RETRATO := Rect2(150, 112, 376, 488)
-## Narración NVL: franja inferior, sobre la ilustración.
-const PAGINA := Rect2(210, 612, 1020, 150)
+## Área de lectura NVL dentro del marco a pantalla completa.
+const PAGINA := Rect2(200, 94, 1040, 608)
+const PAUSAS := {",": 0.09, ";": 0.15, "—": 0.14, "…": 0.29, ".": 0.19}
 const FUNDIDO_FONDO := 0.6
 const LADOS := {"izquierda": 330.0, "centro": 720.0, "derecha": 1110.0}
 const ALTO_FIGURA := 510.0
@@ -90,13 +92,14 @@ var pendiente: Panel
 var escena: Control
 var vineta: TextureRect
 var destello: ColorRect
-var franja: TextureRect
 ## Personajes en escena: id → TextureRect.
 var presentes := {}
 var escenario: Control
 var cara: TextureRect
 var _movimiento: Tween
 var _sacudida: Tween
+var _fundido: Tween
+var _brillo: Tween
 var boton_saltar: Button
 ## Id del fondo visible, o vacío.
 var fondo_actual := ""
@@ -106,9 +109,21 @@ var _caja: Panel
 var _placa: Panel
 var _anexo: Control
 var _opciones: Array = []
-var _escritos := 0.0
+var _escritos := 0
 var _desde := 0
 var _texto_pendiente: Label
+var _pagina_desplazable: ScrollContainer
+var _velo_decision: ColorRect
+var _decision_dramatica := false
+var _tiempo_escritura := 0.0
+var _pausa_escritura := 0.0
+var _pulso_indicacion: Tween
+var _pulso_retrato: Tween
+var _figura_animada: TextureRect
+var _entrada_retrato: Tween
+var salto_total_habilitado := true
+var _hablante := ""
+var musica_dramatica := "normal"
 
 func _ready() -> void:
 	name = "DialogoNovela"
@@ -150,15 +165,6 @@ func _ready() -> void:
 	_sombra.size = BASE
 	_sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sombra)
-	franja = TextureRect.new()
-	franja.texture = _textura_franja()
-	franja.position = Vector2(0, BASE.y - 300)
-	franja.size = Vector2(BASE.x, 300)
-	franja.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	franja.stretch_mode = TextureRect.STRETCH_SCALE
-	franja.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	franja.hide()
-	add_child(franja)
 	_marco_nvl = Panel.new()
 	_marco_nvl.position = Vector2(20, 20)
 	_marco_nvl.size = BASE - Vector2(40, 40)
@@ -181,12 +187,22 @@ func _ready() -> void:
 	retrato.size = RETRATO.size
 	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(retrato)
+	_velo_decision = ColorRect.new()
+	_velo_decision.size = BASE
+	_velo_decision.color = Color(0.01, 0.025, 0.02, 0.62)
+	_velo_decision.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_velo_decision.hide()
+	add_child(_velo_decision)
 	_caja = Panel.new()
 	_caja.position = CAJA.position
 	_caja.size = CAJA.size
 	_caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caja.add_theme_stylebox_override("panel", Libro.caja(Color(0.025, 0.065, 0.052, opacidad), Color("92754c")))
+	_caja.add_theme_stylebox_override("panel", Libro.caja(Color(0.043, 0.105, 0.082, opacidad), Color("a68a56")))
 	add_child(_caja)
+	var filigrana := preload("res://mesa/marco_casa.gd").new()
+	filigrana.filetes = false
+	filigrana.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_caja.add_child(filigrana)
 	_placa = Panel.new()
 	_placa.position = CAJA.position + Vector2(30, -24)
 	_placa.size = Vector2(280, 46)
@@ -201,6 +217,12 @@ func _ready() -> void:
 	campana.size = Vector2(24, 24)
 	campana.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_placa.add_child(campana)
+	var separador := ColorRect.new()
+	separador.position = Vector2(16, 42)
+	separador.size = Vector2(248, 1)
+	separador.color = Color("aa8c58")
+	separador.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_placa.add_child(separador)
 	nombre = Libro.rotulo("", 27, Libro.PAPEL, true)
 	nombre.position = _placa.position + Vector2(48, 4)
 	nombre.size = Vector2(219, 38)
@@ -222,23 +244,29 @@ func _ready() -> void:
 	texto_nvl = Libro.rotulo("", 24, Libro.PAPEL)
 	texto_nvl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto_nvl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	texto_nvl.position = PAGINA.position
-	texto_nvl.size = PAGINA.size
 	texto_nvl.add_theme_constant_override("line_spacing", 6)
 	texto_nvl.hide()
-	add_child(texto_nvl)
-	indicacion = Libro.rotulo("%s · continuar" % Acciones.tecla(Acciones.INTERACTUAR), 16, MUTED)
+	_pagina_desplazable = ScrollContainer.new()
+	_pagina_desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pagina_desplazable.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_pagina_desplazable)
+	texto_nvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pagina_desplazable.add_child(texto_nvl)
+	_pagina_desplazable.get_v_scroll_bar().changed.connect(_seguir_pagina_nvl)
+	indicacion = Libro.rotulo("◆", 19, Libro.ORO)
 	indicacion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	indicacion.position = CAJA.end - Vector2(236, 34)
 	indicacion.size = Vector2(210, 22)
+	indicacion.accessibility_name = "Continuar"
 	add_child(indicacion)
 	respuestas = VBoxContainer.new()
 	respuestas.add_theme_constant_override("separation", 8)
 	respuestas.position = Vector2(CAJA.end.x - 520, CAJA.position.y - 20)
 	respuestas.size = Vector2(520, 0)
 	add_child(respuestas)
+	respuestas.resized.connect(_colocar_respuestas)
 	boton_saltar = Button.new()
-	boton_saltar.text = "Saltar ▸"
+	boton_saltar.text = "Saltar escena"
 	boton_saltar.focus_mode = Control.FOCUS_NONE
 	boton_saltar.position = Vector2(BASE.x - 170, 24)
 	boton_saltar.size = Vector2(130, 40)
@@ -256,11 +284,14 @@ func _ready() -> void:
 	boton_historial = _boton_barra("Historial", abrir_historial)
 	boton_auto = _boton_barra("Auto", alternar_auto)
 	boton_auto.toggle_mode = true
-	boton_adelantar = _boton_barra("Saltar", alternar_salto)
+	boton_adelantar = _boton_barra("Adelantar", alternar_salto)
 	boton_adelantar.toggle_mode = true
 	_crear_historial()
 	_aplicar_modo()
 	hide()
+	visibility_changed.connect(func() -> void:
+		if not visible: _limpiar_animaciones()
+	)
 
 func _capa_fondo() -> TextureRect:
 	var capa := TextureRect.new()
@@ -286,20 +317,6 @@ static func _textura_vineta() -> GradientTexture2D:
 	textura.fill_to = Vector2(1.05, 1.05)
 	textura.width = 256
 	textura.height = 144
-	return textura
-
-## Degradado bajo la narración, para leer sobre cualquier ilustración.
-static func _textura_franja() -> GradientTexture2D:
-	var gradiente := Gradient.new()
-	gradiente.set_color(0, Color(0.01, 0.03, 0.02, 0))
-	gradiente.set_color(1, Color(0.01, 0.03, 0.02, 0.92))
-	gradiente.add_point(0.45, Color(0.01, 0.03, 0.02, 0.7))
-	var textura := GradientTexture2D.new()
-	textura.gradient = gradiente
-	textura.fill_from = Vector2(0, 0)
-	textura.fill_to = Vector2(0, 1)
-	textura.width = 4
-	textura.height = 128
 	return textura
 
 func _boton_barra(texto_boton: String, accion: Callable) -> Button:
@@ -356,7 +373,7 @@ func configurar(ajustes: Dictionary) -> void:
 	if texto == null:
 		return
 	texto.add_theme_font_size_override("font_size", roundi(22 * escala_texto))
-	_caja.add_theme_stylebox_override("panel", Libro.caja(Color(0.025, 0.065, 0.052, opacidad), Color("92754c")))
+	_caja.add_theme_stylebox_override("panel", Libro.caja(Color(0.043, 0.105, 0.082, opacidad), Color("a68a56")))
 	_aplicar_modo()
 	if visible:
 		_ajustar_texto()
@@ -381,7 +398,8 @@ func abrir(datos: Conversacion, condicion: Callable, movimiento_reducido := fals
 	destello.color.a = 0.0
 	escena.position = Vector2.ZERO
 	texto_nvl.text = ""
-	boton_saltar.visible = permitir_saltar
+	_hablante = ""
+	boton_saltar.visible = salto_total_habilitado and permitir_saltar
 	barra.visible = barra_lectura
 	auto = false
 	saltando = false
@@ -419,6 +437,9 @@ func _mostrar(id: String) -> void:
 	actual = id
 	var linea := conversacion.intervencion(id)
 	var nuevo_modo := str(linea.get("modo", "adv"))
+	var continuar_pagina: bool = modo == "nvl" and nuevo_modo == "nvl" and not linea.get("pagina_nueva", false)
+	_decision_dramatica = linea.get("decision", "") in ["moral", "ruta"]
+	musica_dramatica = str(linea.get("musica", "normal"))
 	_poner_fondo(str(linea.get("fondo", fondo_actual)))
 	for cambio: Dictionary in linea.get("escena", []):
 		_cambiar_escenario(cambio)
@@ -428,19 +449,31 @@ func _mostrar(id: String) -> void:
 	if modo == "adv":
 		var ruta := conversacion.retrato(id)
 		var quien := str(linea.get("personaje", ""))
+		var retrato_anterior := retrato.texture
 		if presentes.is_empty():
 			retrato.texture = load(ruta) if not ruta.is_empty() and ResourceLoader.exists(ruta) else null
 		else:
 			# Con personajes en escena, el retrato grande cede su sitio a la cara en el cuadro.
 			retrato.texture = null
 		_encuadrar_retrato()
+		if retrato.texture != null and (retrato_anterior != retrato.texture or _hablante != quien):
+			_animar_retrato(retrato, retrato_anterior == null)
 		# I6-08: si quien habla ya está de cuerpo entero en escena, su figura y la placa con su
 		# nombre lo identifican; la cara pequeña solo aparece para quien habla fuera de escena.
 		_mostrar_cara(ruta if not presentes.is_empty() and not presentes.has(quien) else "")
 		if presentes.has(quien) and linea.has("expresion"):
 			var nueva := conversacion.imagen(quien, str(linea.expresion))
 			if ResourceLoader.exists(nueva):
-				presentes[quien].texture = load(nueva)
+				var figura: TextureRect = presentes[quien]
+				var imagen: Texture2D = load(nueva)
+				var cambio_expresion := figura.texture != imagen
+				if cambio_expresion:
+					figura.texture = imagen
+				if cambio_expresion or _hablante != quien:
+					_animar_retrato(figura)
+		elif presentes.has(quien) and _hablante != quien:
+			_animar_retrato(presentes[quien])
+		_hablante = quien
 		nombre.text = _formato(conversacion.nombre(id))
 		_placa.visible = not nombre.text.is_empty()
 		texto.text = frase
@@ -448,16 +481,24 @@ func _mostrar(id: String) -> void:
 	else:
 		retrato.texture = null
 		_mostrar_cara("")
-		texto_nvl.text = frase
-		_desde = 0
+		var anterior := texto_nvl.text + "\n\n" if continuar_pagina and not texto_nvl.text.is_empty() else ""
+		texto_nvl.text = anterior + frase
+		_desde = anterior.length()
+		if not continuar_pagina:
+			_pagina_desplazable.scroll_vertical = 0
 	_ajustar_texto()
 	_resaltar(str(linea.get("personaje", "")) if modo == "adv" else "")
 	_opciones = conversacion.opciones(id, evaluar)
 	_quitar_respuestas()
 	indicacion.hide()
-	_escritos = float(_desde)
+	_parar(_pulso_indicacion)
+	_pulso_indicacion = null
+	_tiempo_escritura = 0.0
+	_pausa_escritura = 0.0
+	_escritos = _desde
 	_espera = 0.0
 	_activa().visible_characters = _desde
+	musica_cambiada.emit(musica_dramatica)
 	_anotar(nombre.text if modo == "adv" else "", frase)
 	if not str(linea.get("sonido", "")).is_empty():
 		sonido.emit(str(linea.sonido))
@@ -483,26 +524,28 @@ func _aplicar_modo() -> void:
 	_placa.visible = adv
 	nombre.visible = adv
 	texto.visible = adv
+	_pagina_desplazable.visible = not adv
 	texto_nvl.visible = not adv
 	if is_instance_valid(_anexo):
 		_anexo.visible = adv
-	franja.visible = modo == "nvl"
-	_marco_nvl.visible = franja.visible
+	_marco_nvl.visible = modo == "nvl"
 	# La narración y las tarjetas dejan ver la ilustración entera.
 	if escenario != null:
 		escenario.visible = adv
-	_sombra.color = Color(0.01, 0.03, 0.02, 0.45 if adv else (0.12 if modo == "nvl" else 0.6))
+	_sombra.color = Color(0.01, 0.03, 0.02, 0.45 if adv else (0.70 if modo == "nvl" else 0.6))
 	if modo == "tarjeta":
-		texto_nvl.position = Vector2(220, 200)
-		texto_nvl.size = Vector2(1000, 400)
+		_pagina_desplazable.position = Vector2(220, 200)
+		_pagina_desplazable.size = Vector2(1000, 400)
+		texto_nvl.custom_minimum_size.y = 400
 		texto_nvl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		texto_nvl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		texto_nvl.add_theme_font_override("font", Libro.SERIF)
 		texto_nvl.add_theme_font_size_override("font_size", 44)
 		texto_nvl.add_theme_color_override("font_color", Libro.ORO)
 	else:
-		texto_nvl.position = PAGINA.position
-		texto_nvl.size = PAGINA.size
+		_pagina_desplazable.position = PAGINA.position
+		_pagina_desplazable.size = PAGINA.size
+		texto_nvl.custom_minimum_size.y = 0
 		texto_nvl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		texto_nvl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		# La narración usa la letra de época; el cuadro ADV conserva la de lectura rápida.
@@ -518,36 +561,31 @@ func _aplicar_modo() -> void:
 
 ## Reserva el pie para los controles y conserva el tamaño elegido en Opciones.
 func _ajustar_texto() -> void:
-	if modo == "tarjeta":
+	if modo != "adv":
 		return
-	var adv := modo == "adv"
-	var etiqueta := _activa()
-	var origen := CAJA.position.y + 38 if adv else PAGINA.position.y
+	var origen := CAJA.position.y + 38
 	var limite := barra.position.y - 8
-	var visibles := etiqueta.visible_characters
-	etiqueta.visible_characters = -1
-	var alto := float(etiqueta.get_line_count() * etiqueta.get_line_height())
-	etiqueta.visible_characters = visibles
+	var visibles := texto.visible_characters
+	texto.visible_characters = -1
+	var alto := float(texto.get_line_count() * texto.get_line_height())
+	texto.visible_characters = visibles
 	var extra := maxf(0.0, alto - (limite - origen))
-	etiqueta.position.y = origen - extra
-	etiqueta.size.y = limite - etiqueta.position.y
-	if adv:
-		_caja.position.y = CAJA.position.y - extra
-		_caja.size.y = CAJA.size.y + extra
-		_placa.position.y = _caja.position.y - 24
-		nombre.position.y = _placa.position.y + 4
-		cara.position.y = _caja.position.y + CARA_ARRIBA
-		retrato.position.y = _caja.position.y - retrato.size.y
-		if is_instance_valid(_anexo):
-			_anexo.position.y = _caja.position.y - 78
-	else:
-		franja.position.y = BASE.y - 300 - extra
-		franja.size.y = 300 + extra
+	texto.position.y = origen - extra
+	texto.size.y = limite - texto.position.y
+	_caja.position.y = CAJA.position.y - extra
+	_caja.size.y = CAJA.size.y + extra
+	_placa.position.y = _caja.position.y - 24
+	nombre.position.y = _placa.position.y + 4
+	cara.position.y = _caja.position.y + CARA_ARRIBA
+	retrato.position.y = _caja.position.y - retrato.size.y
+	if is_instance_valid(_anexo):
+		_anexo.position.y = _caja.position.y - 78
 
 ## Cambia el fondo si la intervención trae otro. Sin archivo, dibuja la ilustración pendiente.
 func _poner_fondo(id: String) -> void:
 	if id == fondo_actual:
 		return
+	_parar(_fundido)
 	fondo_actual = id
 	var datos := conversacion.fondo(id) if not id.is_empty() else {}
 	var ruta := str(datos.get("ruta", ""))
@@ -569,12 +607,11 @@ func _poner_fondo(id: String) -> void:
 	pendiente.visible = not con_imagen and not id.is_empty()
 	_texto_pendiente.text = "Ilustración pendiente · %s\n%s" % [id, str(datos.get("descripcion", ""))]
 	if fundir:
+		_fundido = create_tween().set_parallel()
 		for capa: CanvasItem in [fondo, pendiente]:
 			capa.modulate.a = 0.0
-			create_tween().tween_property(capa, "modulate:a", 1.0, FUNDIDO_FONDO)
-		var ocultar := create_tween()
-		ocultar.tween_interval(FUNDIDO_FONDO)
-		ocultar.tween_callback(fondo_previo.hide)
+			_fundido.tween_property(capa, "modulate:a", 1.0, FUNDIDO_FONDO)
+		_fundido.chain().tween_callback(fondo_previo.hide)
 	else:
 		fondo.modulate.a = 1.0
 		pendiente.modulate.a = 1.0
@@ -607,14 +644,16 @@ func aplicar_efecto(efecto: String) -> void:
 				_sacudida.tween_property(escena, "position", desvio, 0.04)
 			_sacudida.tween_property(escena, "position", Vector2.ZERO, 0.05)
 		"destello":
+			_parar(_brillo)
 			destello.color.a = 0.85
-			create_tween().tween_property(destello, "color:a", 0.0, 0.55)
+			_brillo = create_tween()
+			_brillo.tween_property(destello, "color:a", 0.0, 0.55)
 
 ## Un personaje entra en una posición o sale ("todos" vacía el escenario).
 func _cambiar_escenario(cambio: Dictionary) -> void:
 	if cambio.has("sale"):
-		var quien := str(cambio.sale)
-		for id: String in (presentes.keys() if quien == "todos" else [quien]):
+		var saliente := str(cambio.sale)
+		for id: String in (presentes.keys() if saliente == "todos" else [saliente]):
 			_retirar(id)
 		return
 	var quien := str(cambio.get("entra", ""))
@@ -630,35 +669,78 @@ func _cambiar_escenario(cambio: Dictionary) -> void:
 		figura.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		escenario.add_child(figura)
 		presentes[quien] = figura
-	figura.texture = load(ruta)
+	var nueva_textura: Texture2D = load(ruta)
+	var cambio_expresion := not nueva and figura.texture != nueva_textura
+	figura.texture = nueva_textura
 	var medida := figura.texture.get_size() * (ALTO_FIGURA / figura.texture.get_height())
 	figura.size = medida
 	var destino := Vector2(float(LADOS.get(str(cambio.get("lado", "centro")), 720.0)) - medida.x * 0.5, CAJA.position.y + 10 - medida.y)
 	if nueva and not reducido and is_inside_tree():
 		figura.position = destino + Vector2(0, 24)
 		figura.modulate.a = 0.0
-		var entrada := create_tween().set_parallel()
+		var entrada := figura.create_tween().set_parallel()
+		figura.set_meta("transicion", entrada)
 		entrada.tween_property(figura, "position", destino, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		entrada.tween_property(figura, "modulate:a", 1.0, 0.35)
 	else:
+		_parar(figura.get_meta("transicion") if figura.has_meta("transicion") else null)
 		figura.position = destino
+		figura.modulate.a = 1.0
+	if cambio_expresion:
+		_animar_retrato(figura)
 
 func _retirar(id: String) -> void:
 	var figura: TextureRect = presentes.get(id)
 	if figura == null:
 		return
 	presentes.erase(id)
+	_parar(figura.get_meta("transicion") if figura.has_meta("transicion") else null)
 	if reducido or not is_inside_tree():
 		figura.queue_free()
 		return
-	var salida := create_tween()
+	var salida := figura.create_tween()
+	figura.set_meta("transicion", salida)
 	salida.tween_property(figura, "modulate:a", 0.0, 0.3)
 	salida.tween_callback(figura.queue_free)
 
 func _vaciar_escenario() -> void:
-	for figura in presentes.values():
+	for figura in escenario.get_children():
+		_parar(figura.get_meta("transicion") if figura.has_meta("transicion") else null)
+		escenario.remove_child(figura)
 		figura.queue_free()
 	presentes.clear()
+
+func _animar_retrato(figura: TextureRect, entrada := false) -> void:
+	_parar(_pulso_retrato)
+	if is_instance_valid(_figura_animada):
+		_figura_animada.scale = Vector2.ONE
+	if reducido:
+		return
+	_figura_animada = figura
+	figura.pivot_offset = Vector2(figura.size.x * 0.5, figura.size.y)
+	if entrada:
+		_parar(_entrada_retrato)
+		var destino := figura.position.x
+		figura.position.x -= 14
+		_entrada_retrato = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_entrada_retrato.tween_property(figura, "position:x", destino, 0.25)
+	_pulso_retrato = create_tween().set_trans(Tween.TRANS_SINE)
+	_pulso_retrato.tween_property(figura, "scale", Vector2(1.014, 1.02), 0.14)
+	_pulso_retrato.tween_property(figura, "scale", Vector2.ONE, 0.24)
+
+func _limpiar_animaciones() -> void:
+	_parar(_pulso_indicacion)
+	_parar(_entrada_retrato)
+	_parar(_pulso_retrato)
+	retrato.scale = Vector2.ONE
+	_parar(_fundido)
+	_parar(_movimiento)
+	_parar(_sacudida)
+	_parar(_brillo)
+	_vaciar_escenario()
+	fondo_previo.hide()
+	destello.color.a = 0.0
+	escena.position = Vector2.ZERO
 
 ## Ilumina al que habla y atenúa al resto; con narración, todos quedan a media luz.
 func _resaltar(quien: String) -> void:
@@ -708,22 +790,32 @@ func completar() -> void:
 	_activa().visible_characters = -1
 	# Con movimiento reducido la línea ya se completó al mostrarse: no se repiten las respuestas.
 	_quitar_respuestas()
+	if modo == "nvl":
+		_desplazar_pagina.call_deferred(actual)
 	if _opciones.is_empty():
-		var tecla := Acciones.tecla(Acciones.INTERACTUAR)
-		indicacion.text = "%s · %s" % [tecla, "continuar" if not conversacion.siguiente(actual, evaluar).is_empty() else "cerrar"]
+		indicacion.accessibility_name = "Continuar" if not conversacion.siguiente(actual, evaluar).is_empty() else "Cerrar"
+		indicacion.modulate.a = 1.0
 		indicacion.show()
+		if not reducido and (_pulso_indicacion == null or not _pulso_indicacion.is_valid()):
+			_pulso_indicacion = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			_pulso_indicacion.tween_property(indicacion, "modulate:a", 0.43, 0.55)
+			_pulso_indicacion.tween_property(indicacion, "modulate:a", 1.0, 0.55)
 		return
 	var junto_a_personajes := not presentes.is_empty()
-	var ancho := 420.0 if junto_a_personajes else 520.0
+	var centradas := _decision_dramatica or modo == "nvl"
+	var ancho := 760.0 if _decision_dramatica else (420.0 if junto_a_personajes else 520.0)
+	_velo_decision.visible = _decision_dramatica
+	respuestas.add_theme_constant_override("separation", 14 if _decision_dramatica else 8)
 	for indice in _opciones.size():
 		var boton := Button.new()
 		boton.text = _formato(str(_opciones[indice].get("texto", "")))
-		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		boton.custom_minimum_size = Vector2(ancho, 44)
+		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER if _decision_dramatica else HORIZONTAL_ALIGNMENT_LEFT
+		boton.custom_minimum_size = Vector2(ancho, 66 if _decision_dramatica else 44)
 		boton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var extra: Dictionary = describir.call(_opciones[indice]) if describir.is_valid() else {}
-		if not str(extra.get("detalle", "")).is_empty():
-			# Nombre y efecto en una línea cada uno, con el icono del objeto a la izquierda.
+		var tiene_detalle := not str(extra.get("detalle", "")).is_empty()
+		if tiene_detalle:
+			# El efecto empieza en una línea propia y puede ocupar varias líneas.
 			boton.text += "\n" + str(extra.detalle)
 			boton.custom_minimum_size.y = 66
 		if ResourceLoader.exists(str(extra.get("icono", ""))):
@@ -732,24 +824,50 @@ func completar() -> void:
 			boton.add_theme_constant_override("icon_max_width", 50)
 			boton.add_theme_constant_override("h_separation", 12)
 		boton.add_theme_font_override("font", Libro.SANS)
-		boton.add_theme_font_size_override("font_size", 18)
+		boton.add_theme_font_size_override("font_size", roundi((23 if _decision_dramatica else 18) * escala_texto))
 		boton.add_theme_color_override("font_color", Libro.PAPEL)
-		boton.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
-		boton.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
-		boton.add_theme_stylebox_override("focus", Libro.caja(Color("2c493b"), Libro.PAPEL))
+		if _decision_dramatica:
+			boton.add_theme_stylebox_override("normal", Libro.caja(Color("211812"), Color("a17c48")))
+			boton.add_theme_stylebox_override("hover", Libro.caja(Color("3d2b1a"), Libro.ORO))
+			boton.add_theme_stylebox_override("focus", Libro.caja(Color("3d2b1a"), Libro.ORO))
+		else:
+			boton.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
+			boton.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
+			boton.add_theme_stylebox_override("focus", Libro.caja(Color("2c493b"), Libro.PAPEL))
+		if tiene_detalle:
+			for estado in [&"normal", &"hover", &"focus"]:
+				var estilo := boton.get_theme_stylebox(estado)
+				estilo.content_margin_top = 12
+				estilo.content_margin_bottom = 12
 		boton.pressed.connect(elegir.bind(indice))
 		respuestas.add_child(boton)
 		botones.append(boton)
-	respuestas.reset_size()
+	respuestas.size = Vector2(ancho, 0)
+	respuestas.position.x = (BASE.x - ancho) * 0.5 if centradas or junto_a_personajes else CAJA.end.x - ancho
 	_colocar_respuestas()
-	respuestas.position.x = (BASE.x - ancho) * 0.5 if junto_a_personajes else CAJA.end.x - ancho
 	botones[0].grab_focus()
 
 func _colocar_respuestas() -> void:
-	var tope := _caja.position.y - 34 if modo == "adv" else texto_nvl.position.y - 30
-	respuestas.position.y = tope - respuestas.size.y
+	if botones.is_empty():
+		return
+	var alto := maxf(respuestas.size.y, respuestas.get_combined_minimum_size().y)
+	var tope := _caja.position.y - 24
+	if _decision_dramatica or modo == "nvl":
+		respuestas.position.y = minf((BASE.y - alto) * 0.5, tope - alto) if modo == "adv" else (BASE.y - alto) * 0.5
+	else:
+		respuestas.position.y = tope - alto - 10
+
+func _seguir_pagina_nvl() -> void:
+	if visible and modo == "nvl" and _desde > 0:
+		_desplazar_pagina.call_deferred(actual)
+
+func _desplazar_pagina(linea: String) -> void:
+	if visible and modo == "nvl" and actual == linea:
+		var desplazamiento := _pagina_desplazable.get_v_scroll_bar()
+		_pagina_desplazable.scroll_vertical = ceili(desplazamiento.max_value - desplazamiento.page)
 
 func _quitar_respuestas() -> void:
+	_velo_decision.hide()
 	for boton in botones:
 		respuestas.remove_child(boton)
 		boton.queue_free()
@@ -773,16 +891,25 @@ func _process(delta: float) -> void:
 	if not escribiendo():
 		if auto and _opciones.is_empty():
 			_espera += delta
-			if _espera >= espera_auto + _activa().text.length() * 0.012:
+			if _espera >= espera_auto + (_activa().text.length() - _desde) * 0.012:
 				avanzar()
 		return
 	if velocidad <= 0.0:
 		completar()
 		return
 	var etiqueta := _activa()
-	_escritos += delta * velocidad
-	etiqueta.visible_characters = int(_escritos)
-	if etiqueta.visible_characters >= etiqueta.get_total_character_count():
+	_tiempo_escritura += delta
+	var total := etiqueta.get_total_character_count()
+	var paso := 1.0 / velocidad
+	while _escritos < total and _tiempo_escritura >= paso + _pausa_escritura:
+		_tiempo_escritura -= paso + _pausa_escritura
+		var signo := etiqueta.text[_escritos]
+		_escritos += 1
+		_pausa_escritura = float(PAUSAS.get(signo, 0.0))
+		if signo == "." and _escritos < total and etiqueta.text[_escritos] == ".":
+			_pausa_escritura = 0.0
+	etiqueta.visible_characters = _escritos
+	if _escritos >= total:
 		completar()
 
 ## Clic, Enter o E: completa la línea, pasa a la siguiente o cierra. Con respuestas, espera.
@@ -802,6 +929,8 @@ func elegir(indice: int) -> void:
 	if indice < 0 or indice >= _opciones.size() or escribiendo():
 		return
 	var opcion: Dictionary = _opciones[indice]
+	if _decision_dramatica:
+		sonido.emit("decision")
 	if not str(opcion.get("solicitud", "")).is_empty():
 		solicitud.emit(str(opcion.solicitud))
 	var destino := str(opcion.get("ir", ""))
@@ -852,7 +981,7 @@ func cerrar() -> void:
 
 ## Deja la historia sin terminarla. Solo con `permitir_saltar`.
 func saltar() -> void:
-	if not visible or not permitir_saltar:
+	if not visible or not permitir_saltar or not salto_total_habilitado:
 		return
 	hide()
 	saltado.emit()
@@ -860,7 +989,7 @@ func saltar() -> void:
 func _gui_input(evento: InputEvent) -> void:
 	if not evento is InputEventMouseButton or not evento.pressed:
 		return
-	if evento.button_index == MOUSE_BUTTON_WHEEL_UP and barra.visible and not panel_historial.visible:
+	if evento.button_index == MOUSE_BUTTON_WHEEL_UP and modo != "nvl" and barra.visible and not panel_historial.visible:
 		abrir_historial()
 		accept_event()
 	elif evento.button_index == MOUSE_BUTTON_LEFT and not panel_historial.visible:

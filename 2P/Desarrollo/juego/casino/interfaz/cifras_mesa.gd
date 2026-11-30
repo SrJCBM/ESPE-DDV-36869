@@ -4,14 +4,14 @@ extends HBoxContainer
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 
-func _init(regla: ReglaMesa = null) -> void:
+func _init(regla: ReglaMesa = null, campanadas := -1) -> void:
 	name = "CifrasMesa"
 	add_theme_constant_override("separation", 34)
 	if regla == null:
 		return
 	_cifra(regla.umbral, "UMBRAL")
 	_cifra(regla.meta, "META")
-	_cifra(regla.campanadas, "CAMPANADAS")
+	_cifra(campanadas if campanadas >= 0 else regla.campanadas, "CAMPANADAS")
 
 func _cifra(valor: int, etiqueta: String) -> void:
 	var bloque := VBoxContainer.new()

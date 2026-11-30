@@ -22,7 +22,7 @@ El primer documento contiene muchas diapositivas como imágenes; se revisaron vi
 | Motor lógico | Evaluador, comandos, estados y reglas de crupier | Valida acciones y calcula costes, patrones, puntuación y cierre |
 | Datos estáticos | Resources de cartas, objetos y condiciones de mesa | Definiciones compartidas que se tratan como inmutables durante el juego |
 | Datos temporales | `EstadoPartida` y `CampanaCasino` | La partida guarda mano, mazo, descarte, cartas retenidas y cierre de manos. La campaña guarda fichas, sellos, baraja e inventario |
-| Datos persistentes | `AjustesJuego` con `ConfigFile` en `user://ajustes.cfg` | Guarda movimiento reducido y niveles de volumen. La campaña se reinicia al cerrar |
+| Datos persistentes | `AjustesJuego` y `PartidaGuardada` | Conservan preferencias y datos de campaña entre encuentros. El adaptador de sesión restaura también la ubicación. |
 | Interfaz | Control, Containers, Theme y escenas de cartas | Presenta una vista autorizada y emite solicitudes; no modifica reglas |
 | Red, en el siguiente incremento | Adaptador de comandos y vistas | Anfitrión valida; cada cliente recibe la información que le corresponda |
 
@@ -44,6 +44,19 @@ flowchart LR
 ```
 
 La vista que recibe la UI excluye el orden futuro del mazo y los valores de Máscaras todavía ocultos. El estado interno conserva esos datos para resolver; la UI no los recibe para después esconderlos.
+
+## Separación de coordinadores en I7
+
+| Componente | Responsabilidad |
+| --- | --- |
+| `casino.gd` | Conecta las pantallas y coordina exploración, conversaciones, encuentros y cierre de campaña. |
+| `entrada_casino_ui.gd` y `pila_pantallas.gd` | Resuelven la intención según la pantalla superior y recuperan el foco de pausa o baraja mediante referencias débiles. |
+| `sesion_guardada_casino.gd` y `encuentro_casino.gd` | Restauran los datos de campaña y posición, y preparan la mesa de un encuentro. La campaña conserva sus reglas de acceso y progreso. |
+| `presentacion_exploracion.gd` y `flujo_cinematica.gd` | Presentan el plano, el objetivo y la pista, y gestionan la continuación de la cinemática activa. |
+| `eventos_novela.gd`, `dialogo_novela.gd` y `audio_casino.gd` | Seleccionan los interludios, presentan las intervenciones y aplican las indicaciones sonoras del guion. `CampanaCasino` valida y guarda los efectos de las decisiones. |
+| `mesa_ui.gd` | Conecta señales, comanda acciones, coordina el foco y decide cuándo presentar una transición o consulta. |
+| `tablero_mesa.gd` y `consultas_mesa.gd` | Construyen los controles de mesa y muestran la proyección pública, el reglamento, la ampliación de carta y el desglose. |
+| `vista_publica_mesa.gd` | Define el contrato que emite `vista_actualizada`. Los valores de una Máscara oculta son nulos y su puntuación queda fuera de la proyección hasta que sea pública. Los adaptadores entregan copias para consumidores del formato de diccionario. |
 
 ## Patrones de clase y decisiones
 

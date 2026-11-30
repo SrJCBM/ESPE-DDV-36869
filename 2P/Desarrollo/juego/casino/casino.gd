@@ -6,7 +6,6 @@ extends Control
 const Visitante := preload("res://casino/exploracion/visitante.gd")
 const SalaExplorable := preload("res://casino/exploracion/sala_explorable.gd")
 const Libro := preload("res://casino/interfaz/libro.gd")
-const Mesa := preload("res://mesa/mesa.tscn")
 const VitrinaGabinete := preload("res://casino/interfaz/vitrina/vitrina_gabinete.gd")
 const PantallaRecompensa := preload("res://casino/interfaz/recompensa/pantalla_recompensa.gd")
 const IndicadorObjetivo := preload("res://casino/interfaz/indicador_objetivo.gd")
@@ -19,6 +18,13 @@ const VistaBaraja := preload("res://casino/interfaz/baraja/vista_baraja.gd")
 const InventarioCampana := preload("res://casino/interfaz/inventario_campana.gd")
 const Cinematica := preload("res://casino/dialogos/cinematica.gd")
 ## Lienzo de diseño; el proyecto lo escala a la ventana (Proyecto › Pantalla › Estirar).
+const SesionGuardada := preload("res://casino/sesion_guardada_casino.gd")
+const EnrutadorEntrada := preload("res://casino/entrada_casino_ui.gd")
+const PresentacionExploracion := preload("res://casino/exploracion/presentacion_exploracion.gd")
+const FlujoCinematica := preload("res://casino/dialogos/flujo_cinematica.gd")
+const EventosNovela := preload("res://casino/dialogos/eventos_novela.gd")
+const EncuentroCasino := preload("res://casino/encuentro_casino.gd")
+
 const BASE := Vector2(1440, 810)
 
 var campana := CampanaCasino.new()
@@ -34,6 +40,7 @@ var velo := ColorRect.new()
 var titulo: Label
 var hud := HudCampana.new()
 var pista: Label
+var _transiciones := preload("res://casino/interfaz/transiciones_exploracion.gd").new()
 var exploracion := SalaExplorable.new(decorado, capa_superior)
 var mesa: MesaUI
 var audio := AudioCasino.new()
@@ -49,15 +56,12 @@ var cinematica := Cinematica.new()
 var historia: Control:
 	get: return cinematica.dialogo
 ## Lo que sigue al terminar la cinemática en curso.
-var _tras_cinematica := Callable()
+var _flujo_cinematica := FlujoCinematica.new()
+var _presentacion_exploracion := PresentacionExploracion.new()
 var menu := MenuCasino.new()
 var vista_baraja := VistaBaraja.new()
 ## Qué pantalla está encima; la única que recibe la entrada.
 var pantallas := PilaPantallas.new()
-## Control enfocado antes de abrir «Ver baraja»; se devuelve al cerrarla.
-var _foco_baraja = null
-## Control enfocado antes de pausar; se devuelve al reanudar.
-var _foco_previo = null
 ## Guardado automático de la campaña (I5). Solo se activa cuando el casino es la escena
 ## principal, para que las pruebas que montan el casino no toquen la partida de quien juega.
 var guardado_activo := false
@@ -94,8 +98,18 @@ func _ready() -> void:
 	hud.position = Vector2(982, 6)
 	hud.size = Vector2(376, 40)
 	pagina.add_child(hud)
-	pista = Libro.rotulo("", 18, Libro.PAPEL)
-	pista.position = Vector2(80, 774)
+	pista = Libro.rotulo("", 19, Color("f7deb0"))
+	pista.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var cartel := Libro.caja(Color("182b22"), Libro.ORO)
+	cartel.set_corner_radius_all(7)
+	cartel.border_width_bottom = 2
+	cartel.shadow_color = Color(0, 0, 0, 0.48)
+	cartel.shadow_size = 3
+	pista.add_theme_stylebox_override("normal", cartel)
+	pista.hide()
+	_transiciones.configurar(pista, BASE)
+	pagina.add_child(_transiciones)
 	pagina.add_child(pista)
 	indicador_objetivo.name = "IndicadorObjetivo"
 	pagina.add_child(indicador_objetivo)
@@ -103,9 +117,11 @@ func _ready() -> void:
 	pagina.add_child(minimapa)
 	pagina.add_child(dialogo)
 	dialogo.solicitud.connect(_solicitud)
-	dialogo.cerrado.connect(_cerrar)
+	dialogo.cerrado.connect(_al_cerrar_dialogo)
 	dialogo.formatear = _formatear
 	dialogo.sonido.connect(_sonar)
+	dialogo.musica_cambiada.connect(_musica_del_guion)
+	dialogo.visibility_changed.connect(_actualizar_mezcla_dialogo)
 	velo.size = BASE
 	velo.color = Color(0.015, 0.035, 0.026, 0.66)
 	pagina.add_child(velo)
@@ -114,14 +130,16 @@ func _ready() -> void:
 	vitrina.cerrada.connect(_cerrar)
 	pagina.add_child(recompensa)
 	recompensa.resuelta.connect(_resolver_recompensa)
+	recompensa.naipe_volteado.connect(func() -> void: audio.reproducir(&"naipe"))
 	pagina.add_child(globo)
 	pagina.add_child(cinematica)
 	historia.formatear = _formatear
+	historia.musica_cambiada.connect(_musica_del_guion)
 	cinematica.solicitud.connect(_solicitud)
 	cinematica.sonido.connect(_sonar)
 	cinematica.terminada.connect(_fin_cinematica)
 	vitrina.compra_realizada.connect(func(_id: String) -> void:
-		audio.reproducir(&"interfaz")
+		audio.reproducir(&"compra", 1.25)
 		_refrescar())
 	velo.hide()
 	libro.hide()
@@ -141,6 +159,14 @@ func _ready() -> void:
 	menu.ver_baraja.connect(ver_baraja)
 	add_child(vista_baraja)
 	vista_baraja.cerrada.connect(_baraja_cerrada)
+	_presentacion_exploracion.indicador_objetivo = indicador_objetivo
+	_presentacion_exploracion.minimapa = minimapa
+	_presentacion_exploracion.pista = pista
+	_presentacion_exploracion.pantallas = pantallas
+	_presentacion_exploracion.visitante = visitante
+	_presentacion_exploracion.exploracion = exploracion
+	_presentacion_exploracion.mundo = mundo
+	_presentacion_exploracion.transiciones = _transiciones
 	_registrar_pantallas()
 	_configurar_lectura()
 	entrar("entrada")
@@ -176,7 +202,7 @@ func pausar() -> void:
 	if menu.visible:
 		return
 	guardar() # Conserva también la posición exacta del visitante.
-	_foco_previo = get_viewport().gui_get_focus_owner()
+	pantallas.recordar_foco(&"pausa", get_viewport().gui_get_focus_owner())
 	menu.abrir("pausa")
 	_congelar(true)
 	audio.reproducir(&"interfaz")
@@ -186,22 +212,11 @@ func _reanudar() -> void:
 	_congelar(false)
 	_restaurar_foco()
 
-## Devuelve el foco al control que lo tenía; si ya no está, a una acción válida de la mesa.
 func _restaurar_foco() -> void:
-	var previo = _foco_previo
-	_foco_previo = null
-	if _enfocable(previo):
-		previo.grab_focus()
-	elif is_instance_valid(mesa):
-		for accion: Control in [mesa.boton_iniciar_pedir, mesa.boton_plantarse, mesa.boton_ayuda]:
-			if _enfocable(accion):
-				accion.grab_focus()
-				return
-
-static func _enfocable(control) -> bool:
-	if not is_instance_valid(control) or not control is Control or not control.is_visible_in_tree() or control.focus_mode == Control.FOCUS_NONE:
-		return false
-	return not (control is BaseButton and control.disabled)
+	var acciones: Array[Control] = []
+	if is_instance_valid(mesa):
+		acciones.assign([mesa.boton_iniciar_pedir, mesa.boton_plantarse, mesa.boton_ayuda])
+	pantallas.restaurar_foco(&"pausa", acciones)
 
 func _congelar(congelado: bool) -> void:
 	var modo := Node.PROCESS_MODE_DISABLED if congelado else Node.PROCESS_MODE_INHERIT
@@ -244,29 +259,19 @@ func _continuar_desde_menu() -> void:
 
 ## Guarda el intento si se puede: con invitación, sin derrota y fuera de una mesa.
 func guardar() -> void:
-	if not guardado_activo or not campana.recibida or campana.derrota or is_instance_valid(mesa) or not campana.activa.is_empty():
-		return
-	PartidaGuardada.guardar({
-		"campana": campana.a_datos(), "sala": sala,
-		"posicion": [visitante.position.x, visitante.position.y],
-	})
+	if guardado_activo and not is_instance_valid(mesa):
+		SesionGuardada.guardar(campana, sala, visitante.position)
 
 ## Carga la partida guardada. false si no hay ninguna válida.
 func continuar() -> bool:
-	var datos := PartidaGuardada.cargar()
-	if datos.is_empty():
+	var sesion := SesionGuardada.cargar()
+	if sesion == null:
 		return false
-	campana = CampanaCasino.desde_datos(datos.campana)
+	campana = sesion.campana
 	_cerrar()
-	var destino := str(datos.get("sala", "vestibulo"))
-	if not CampanaCasino.NOMBRES.has(destino) or not campana.puerta_abierta(destino):
-		destino = "vestibulo"
-	entrar(destino)
-	var posicion = datos.get("posicion", [])
-	if destino == str(datos.get("sala", "")) and posicion is Array and posicion.size() == 2:
-		var punto := Vector2(float(posicion[0]), float(posicion[1]))
-		if PlanoSalas.limites(destino).has_point(punto):
-			visitante.position = punto
+	entrar(sesion.sala)
+	if sesion.posicion is Vector2:
+		visitante.position = sesion.posicion
 	if campana.hay_recompensa():
 		_mostrar_recompensa(0, _linea_crupier("victoria"))
 	return true
@@ -278,6 +283,8 @@ func _notification(que: int) -> void:
 func _cambiar_movimiento(reducido: bool) -> void:
 	if is_instance_valid(mesa):
 		mesa.establecer_movimiento_reducido(reducido)
+	if reducido:
+		_transiciones.reducir()
 	_refrescar()
 
 func entrar(destino: String, origen := "") -> void:
@@ -297,73 +304,35 @@ func cercano() -> Dictionary:
 ## Objetivo, minimapa y pista de la sala. Se recalcula cuando el visitante se mueve o cuando
 ## una pantalla se abre o se cierra, nunca en cada fotograma.
 func actualizar_exploracion() -> void:
-	indicador_objetivo.presentar(campana.objetivo(), not pantallas.alguna([&"mapa"]))
-	var libre := not pantallas.alguna([&"mapa", &"velo", &"baraja"])
-	minimapa.visible = libre
-	if not libre:
-		return
-	minimapa.presentar(sala, visitante.position, exploracion.puntos)
-	if minimapa.ampliado:
-		return
-	var elegido := cercano()
-	exploracion.marcar(elegido)
-	pista.text = _pista(elegido)
+	_presentacion_exploracion.presentar(sala, campana)
 
-## La indicación de la puerta se limita al control; el requisito se lee al interactuar.
 func _pista(elegido: Dictionary) -> String:
-	if elegido.is_empty():
-		return ""
-	var tecla := Acciones.tecla(Acciones.INTERACTUAR)
-	if elegido.tipo == "puerta":
-		var cerrada: bool = (elegido.destino == "entrada" and campana.recibida) or not campana.puerta_abierta(elegido.destino)
-		return "%s · %s" % [tecla, "Examinar la puerta" if cerrada else "Entrar"]
-	if elegido.tipo == "visitante" and (campana.superadas >= 3 or (elegido.destino == "tobias" and campana.cumple("historia:tobias.estado=cobrado"))):
-		return "%s · Examinar la figura" % tecla
-	return "%s · %s" % [tecla, elegido.accion]
+	return PresentacionExploracion.texto_pista(elegido, campana)
 
 ## Solo actúa la pantalla de arriba. Las que tienen su propia entrada (menú, mesa, vitrina,
 ## diálogo…) la resuelven antes, porque son hijas de este nodo; si la pausa llega aquí, pausa.
 func _unhandled_input(evento: InputEvent) -> void:
-	if not Acciones.es_pulsacion(evento):
-		return
-	var arriba := pantallas.superior()
-	if arriba in [&"menu", &"baraja", &"recompensa"]:
-		return
-	if arriba == &"mapa":
-		if evento.is_action_pressed(Acciones.MAPA) or evento.is_action_pressed(Acciones.VOLVER):
-			_alternar_mapa()
-		get_viewport().set_input_as_handled()
-		return
-	if evento.is_action_pressed(Acciones.PAUSA) and arriba != &"libro":
-		pausar()
-		get_viewport().set_input_as_handled()
-		return
-	if arriba == &"libro":
-		if evento.is_action_pressed(Acciones.VOLVER) or (evento.is_action_pressed(Acciones.INVENTARIO) and libro.cierre == _cerrar):
-			if libro.cierre.is_valid(): libro.cierre.call()
-		elif evento.is_action_pressed(Acciones.INTERACTUAR) and libro.lista.get_child_count() == 1:
-			libro.primero.pressed.emit()
-		else:
-			return
-	elif arriba not in [&"", &"velo"]:
-		return
-	elif evento.is_action_pressed(Acciones.MAPA):
-		_alternar_mapa()
-	elif evento.is_action_pressed(Acciones.INTERACTUAR):
-		var punto := cercano()
-		if not punto.is_empty(): interactuar(punto)
-	elif evento.is_action_pressed(Acciones.INVENTARIO):
-		inventario()
-	elif evento.is_action_pressed(Acciones.SONIDO):
-		_sonido()
-	else:
+	var intencion := EnrutadorEntrada.resolver(evento, pantallas.superior(), libro, _cerrar)
+	if intencion == &"":
 		return
 	get_viewport().set_input_as_handled()
+	match intencion:
+		&"pausa": pausar()
+		Acciones.MAPA: _alternar_mapa()
+		Acciones.INVENTARIO: inventario()
+		Acciones.SONIDO: _sonido()
+		Acciones.INTERACTUAR:
+			var punto := cercano()
+			if not punto.is_empty(): interactuar(punto)
+		&"cerrar_libro":
+			if libro.cierre.is_valid(): libro.cierre.call()
+		&"aceptar_libro":
+			libro.primero.pressed.emit()
 
 func _alternar_mapa() -> void:
 	minimapa.ampliado = not minimapa.ampliado
 	visitante.bloqueado = minimapa.ampliado
-	pista.text = ""
+	_transiciones.mostrar_pista(false, AjustesJuego.movimiento_reducido())
 	pantallas.avisar()
 
 func interactuar(p: Dictionary) -> void:
@@ -376,17 +345,56 @@ func interactuar(p: Dictionary) -> void:
 		"salida":
 			if campana.superadas == 4:
 				audio.reproducir(&"puerta")
-				_abrir("El primer amanecer", "El cerrojo cede. Por primera vez oyes pájaros en lugar de campanas. Has salido de la casa.", "", Callable())
-				libro.opcion("Comenzar otro viaje", _nuevo_intento)
+				if EventosNovela.visto(campana, "m4"):
+					_mostrar_final()
+				else:
+					_abrir("El primer amanecer", "El portón se abre. Antes de cruzarlo, el Dueño empuja un montón de fichas hacia ti.", "", _cerrar)
+					libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _mostrar_final))
 			else: _aviso_puerta("La verja del alba", "Falta vencer al Dueño de la Casa.")
 		"puerta":
 			if p.destino == "entrada" and campana.recibida:
 				_aviso_puerta("La puerta de la calle", "Donde estaba la puerta solo queda su contorno grabado en el mármol. No hay picaporte.")
 			elif campana.puerta_abierta(p.destino):
 				audio.reproducir(&"puerta")
-				entrar(p.destino, sala)
+				var origen := sala
+				entrar(p.destino, origen)
+				_transiciones.cruzar(AjustesJuego.movimiento_reducido())
+				_eventos_del_umbral(origen)
 			else:
 				_aviso_puerta(CampanaCasino.NOMBRES[p.destino], PlanoGaleria.requisito(p.destino))
+
+func _eventos_del_umbral(origen: String) -> void:
+	var id := EventosNovela.al_cruzar(campana, origen, sala)
+	if not id.is_empty():
+		_reproducir_evento(id, _eventos_del_umbral.bind(origen))
+
+func _reproducir_evento(id: String, despues: Callable) -> void:
+	reproducir_cinematica(EventosNovela.ESCENAS[id], _evento_terminado.bind(id, despues))
+
+func _evento_terminado(id: String, despues: Callable) -> void:
+	campana.atender("historia:i7." + id)
+	guardar()
+	if despues.is_valid():
+		despues.call()
+
+func _mostrar_final() -> void:
+	var finales := {"propias": "El amanecer devuelto", "todas": "El amanecer robado",
+		"ninguna": "El primer amanecer", "ocupar": "La medianoche eterna"}
+	var final_id: String = campana.historia.get("decision.m4", "ninguna")
+	_abrir(finales.get(final_id, "El primer amanecer"), "Fin del intento.", "", _cerrar)
+	libro.opcion("Comenzar otro viaje", _nuevo_intento)
+
+func _al_cerrar_dialogo() -> void:
+	var ofrece_garantia := sala == "recaudador" and dialogo.conversacion == GuionCasino.CRUPIERES["recaudador"]
+	_cerrar()
+	if ofrece_garantia and not is_instance_valid(mesa):
+		_ofrecer_garantia()
+
+func _ofrecer_garantia(despues := Callable()) -> bool:
+	if campana.superadas != 1 or not _condicion("historia:lore.garantia") or campana.historia.has("decision.m1"):
+		return false
+	_reproducir_evento("m1", despues)
+	return true
 
 ## Abre una conversación en el diálogo de la sala; el visitante queda quieto mientras dure.
 func _conversar(conversacion: Conversacion, describir := Callable(), barra_lectura := true) -> bool:
@@ -394,6 +402,12 @@ func _conversar(conversacion: Conversacion, describir := Callable(), barra_lectu
 	return visitante.bloqueado
 
 func _hablar_visitante(id: String) -> void:
+	if id == "tobias" and campana.cumple("historia:tobias.estado=cobrado"):
+		_aviso_puerta("Tobías", "Un cadete de porcelana mira la puerta del Custodio. En su mejilla, alguien escribió «saldado».")
+		return
+	if id == "benavides" and campana.cumple("historia:benavides.estado=cedio_su_año"):
+		_aviso_puerta("Benavides", "El notario de porcelana sigue sentado en el banco. Tiene los ojos cerrados.")
+		return
 	var encuentro := GuionCasino.visitante(id, campana.superadas)
 	if encuentro != null and not dialogo.visible and not cinematica.activa:
 		_conversar(encuentro)
@@ -411,14 +425,15 @@ func _recepcion() -> void:
 ## Una elección del diálogo pide un cambio; la campaña comprueba si corresponde.
 func _solicitud(id: String) -> void:
 	if id == "tomar_asiento":
-		_jugar()
+		if sala != "recaudador" or not _ofrecer_garantia(_jugar):
+			_jugar()
 		return
 	if id == "ver_recuerdo":
 		if GuionCasino.RECUERDOS.has(sala) and _condicion("mesa_superada"):
 			reproducir_cinematica(GuionCasino.RECUERDOS[sala], _volver_del_recuerdo.bind(sala))
 		return
 	if campana.atender(id):
-		if not id.begins_with("historia:"):
+		if not id.begins_with("historia:") and not id.begins_with("decision:"):
 			audio.reproducir(&"sello")
 		_refrescar()
 
@@ -443,6 +458,14 @@ func _configurar_lectura() -> void:
 func _sonar(id: String) -> void:
 	audio.reproducir(StringName(id))
 
+func _musica_del_guion(_marca: String) -> void:
+	_actualizar_mezcla_dialogo()
+
+func _actualizar_mezcla_dialogo() -> void:
+	audio.atenuar_para_dialogo(dialogo.visible or cinematica.activa)
+	var activo := historia if historia.visible else dialogo
+	audio.marcar_musica_guion(activo.musica_dramatica if activo.visible else "normal")
+
 ## Examinar una nota: escena de novela visual con la ilustración del objeto y su descripción.
 func examinar() -> void:
 	var escena := NotasCasino.escena(sala, campana)
@@ -461,16 +484,14 @@ func reproducir_cinematica(conversacion: Conversacion, despues := Callable()) ->
 		return
 	_cerrar()
 	visitante.bloqueado = true
-	_tras_cinematica = despues
-	if not cinematica.reproducir(conversacion, _condicion, AjustesJuego.movimiento_reducido()):
+	if not _flujo_cinematica.iniciar(cinematica, conversacion, _condicion, despues):
 		visitante.bloqueado = false
+	_actualizar_mezcla_dialogo()
 
 func _fin_cinematica(_completa: bool) -> void:
 	_cerrar()
-	var despues := _tras_cinematica
-	_tras_cinematica = Callable()
-	if despues.is_valid():
-		despues.call()
+	_flujo_cinematica.continuar()
+	_actualizar_mezcla_dialogo()
 
 func _volver_del_recuerdo(jefe: String) -> void:
 	if sala == jefe:
@@ -484,13 +505,16 @@ func _entregar() -> void:
 ## tres cifras de la mesa encima del cuadro y «Tomar asiento», «Preguntar…» o «Volver».
 ## Tras vencerlo, la revisita y sus preguntas.
 func _presentar_jefe() -> void:
-	if dialogo.visible:
+	if dialogo.visible or cinematica.activa:
+		return
+	if sala == "recaudador" and _ofrecer_garantia():
 		return
 	visitante.bloqueado = true
 	if not _conversar(GuionCasino.CRUPIERES[sala]):
 		return
 	if not _condicion("mesa_superada"):
-		dialogo.poner_anexo(CifrasMesa.new(CampanaCasino.MESAS_CAMPANA.de(sala)))
+		var regla := CampanaCasino.MESAS_CAMPANA.de(sala)
+		dialogo.poner_anexo(CifrasMesa.new(regla, campana.campanadas_de_regla(sala)))
 
 func _jugar() -> void:
 	guardar() # Si el juego se cierra en la mesa, se continúa frente al crupier.
@@ -498,11 +522,7 @@ func _jugar() -> void:
 	_cerrar()
 	visitante.bloqueado = true
 	pagina.hide()
-	mesa = Mesa.instantiate() as MesaUI
-	mesa.campana = campana
-	mesa.comentarios = AjustesJuego.comentarios_crupieres()
-	mesa.consejos = AjustesJuego.consejos()
-	mesa.salir_de_mesa.connect(_levantarse, CONNECT_ONE_SHOT)
+	mesa = EncuentroCasino.crear(campana, _levantarse)
 	add_child(mesa)
 	mesa.activar_audio(audio)
 	audio.seleccionar_espacio(sala, true)
@@ -520,9 +540,7 @@ func _quitar_mesa() -> void:
 
 func _levantarse(victoria: bool, exactos: int) -> void:
 	var premio := campana.cerrar(victoria, exactos)
-	var ultima_mesa: Image
-	if not victoria and DisplayServer.get_name() != "headless":
-		ultima_mesa = get_viewport().get_texture().get_image()
+	var ultima_mesa := EncuentroCasino.captura_derrota(victoria, get_viewport())
 	_quitar_mesa()
 	visitante.bloqueado = false
 	audio.seleccionar_espacio(sala)
@@ -535,6 +553,7 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		else:
 			_aviso("Mesa superada", "%s\n\n+%s fichas · %s" % [dicho, premio, ruta])
 	else:
+		audio.reproducir(&"derrota", 0.72)
 		if guardado_activo:
 			PartidaGuardada.borrar()
 		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _nuevo_intento)
@@ -620,16 +639,13 @@ func inventario() -> void:
 func ver_baraja() -> void:
 	if not campana.recibida or vista_baraja.visible:
 		return
-	_foco_baraja = get_viewport().gui_get_focus_owner()
+	pantallas.recordar_foco(&"baraja", get_viewport().gui_get_focus_owner())
 	move_child(vista_baraja, -1)
 	vista_baraja.abrir(datos_baraja())
 	audio.reproducir(&"naipe")
 
 func _baraja_cerrada() -> void:
-	var previo = _foco_baraja
-	_foco_baraja = null
-	if _enfocable(previo):
-		previo.grab_focus()
+	pantallas.restaurar_foco(&"baraja")
 
 ## Proyección pública de la baraja; durante una mano, sin delatar las Máscaras.
 func datos_baraja() -> Dictionary:

@@ -12,7 +12,7 @@ const Lectura := preload("res://mesa/lectura_mesa.gd")
 const Piezas := preload("res://mesa/piezas_mesa.gd")
 var _mano: HBoxContainer
 var _puede_resaltar: Callable
-var _vista: Dictionary = {}
+var _vista := VistaPublicaMesa.new()
 ## Desde la revisión de pantallas la franja está siempre abierta mientras hay cartas en la mesa.
 var abierta := false
 var _raton := -1
@@ -27,9 +27,9 @@ func configurar(mano: HBoxContainer, puede_resaltar: Callable) -> void:
 	add_theme_constant_override("separation", 6)
 	hide()
 
-func presentar(vista: Dictionary) -> void:
+func presentar(vista: VistaPublicaMesa) -> void:
 	_vista = vista
-	var patrones: Array = vista.get("patrones_visibles", [])
+	var patrones := vista.patrones_visibles
 	ocultar_por_seleccion(false)
 	for indice in range(patrones.size()):
 		var boton: Button = get_child(indice) if indice < get_child_count() else _crear_boton(indice)
@@ -43,7 +43,7 @@ func presentar(vista: Dictionary) -> void:
 
 ## Se mantiene visible al elegir una Llave para que la mesa no salte; solo deja de resaltar.
 func ocultar_por_seleccion(_ocultar: bool) -> void:
-	visible = abierta and not _vista.get("cartas", []).is_empty() and not _vista.get("patrones_visibles", []).is_empty()
+	visible = abierta and not _vista.cartas.is_empty() and not _vista.patrones_visibles.is_empty()
 
 ## Si el foco está en uno de los patrones.
 func tiene_foco() -> bool:
@@ -58,7 +58,7 @@ func limpiar() -> void:
 func _crear_boton(indice: int) -> Button:
 	var boton := Button.new()
 	# 5 × 131 + 4 × 6 = 679: los cinco caben en los 680 de la franja.
-	boton.custom_minimum_size = Vector2(131, 43)
+	boton.custom_minimum_size = Vector2(131, 50)
 	boton.add_theme_font_size_override("font_size", Tipografia.MINIMA)
 	boton.clip_text = true
 	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -67,28 +67,55 @@ func _crear_boton(indice: int) -> Button:
 	boton.mouse_exited.connect(_senalar.bind(indice, false, true))
 	boton.focus_entered.connect(_senalar.bind(indice, true, false))
 	boton.focus_exited.connect(_senalar.bind(indice, false, false))
+	var puntos := Control.new()
+	puntos.name = "PuntosProgreso"
+	puntos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boton.add_child(puntos)
+	puntos.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	puntos.draw.connect(func() -> void:
+		var total := int(puntos.get_meta("total", 0))
+		var llenos := int(puntos.get_meta("llenos", 0))
+		for i in range(total):
+			var x := (puntos.size.x - (total - 1) * 7) * 0.5 + i * 7
+			puntos.draw_circle(Vector2(x, -3), 1.7, Piezas.ORO if i < llenos else Color("53675b"), true, -1, true)
+	)
 	add_child(boton)
 	boton_creado.emit(boton)
 	return boton
 
-func _estilizar(boton: Button, datos: Dictionary) -> void:
+func _estilizar(boton: Button, datos: VistaPublicaMesa.Patron) -> void:
 	boton.text = "%s +%s\n%s" % [datos.nombre, datos.bono, Lectura.progreso(datos)]
 	boton.tooltip_text = "%s +%s: %s. %s" % [datos.nombre, datos.bono, datos.detalle, datos.explicacion]
 	if datos.condicionado:
 		boton.tooltip_text += " Bono condicionado a no quebrar."
 	var aplicado := _aplicado(datos.nombre)
 	var color := Piezas.MUTED
-	if aplicado or (datos.estado == "activo" and not datos.condicionado and _vista.get("fase", "") == "decision"):
+	if aplicado or (datos.estado == "activo" and not datos.condicionado and _vista.fase == "decision"):
 		color = Piezas.ORO
 	elif datos.estado == "pendiente" or datos.condicionado:
 		color = Piezas.MARFIL
 	boton.add_theme_color_override("font_color", color)
 	boton.add_theme_color_override("font_focus_color", color)
+	var pasos := Lectura.progreso(datos).get_slice(" ", 0)
+	var progreso := pasos.split("/")
+	var puntos: Control = boton.get_node("PuntosProgreso")
+	puntos.set_meta("total", clampi(int(progreso[1]), 0, 5) if progreso.size() == 2 else 0)
+	puntos.set_meta("llenos", int(progreso[0]) if progreso.size() == 2 else 0)
+	puntos.queue_redraw()
+	var cerca: bool = datos.estado == "progreso" and (
+		datos.detalle == "Faltan 1" or (progreso.size() == 2 and int(progreso[1]) - int(progreso[0]) == 1))
+	var logrado: bool = aplicado or (datos.estado == "activo" and _vista.fase == "decision")
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color.TRANSPARENT
-	estilo.bg_color = Color(0.83, 0.71, 0.47, 0.16) if aplicado else Color.TRANSPARENT
-	estilo.border_color = color if datos.estado == "activo" or aplicado else Color("526043")
-	estilo.border_width_bottom = 2 if datos.estado == "activo" or aplicado else 1
+	estilo.set_corner_radius_all(18)
+	estilo.bg_color = Color("50412b") if logrado else (Color("263b2e") if cerca else Color("152a22"))
+	estilo.border_color = Piezas.ORO if logrado or cerca else Color("4b624f")
+	estilo.set_border_width_all(1)
+	estilo.border_width_bottom = 3 if logrado else 1
+	var foco := estilo.duplicate() as StyleBoxFlat
+	foco.bg_color = Color.TRANSPARENT
+	foco.set_border_width_all(2)
+	foco.border_color = Piezas.MARFIL
+	boton.add_theme_stylebox_override("focus", foco)
 	boton.set_meta("aplicado", aplicado)
 	boton.add_theme_stylebox_override("normal", estilo)
 	var hover := estilo.duplicate() as StyleBoxFlat
@@ -100,10 +127,10 @@ func _estilizar(boton: Button, datos: Dictionary) -> void:
 
 ## Tras resolver una mano válida, los patrones que puntuaron quedan destacados.
 func _aplicado(nombre: String) -> bool:
-	if _vista.get("fase", "") == "decision":
+	if _vista.fase == "decision":
 		return false
-	var mano: Dictionary = _vista.get("ultima_mano", {})
-	return not mano.get("quiebra", true) and mano.get("patrones", []).has(nombre)
+	var mano := _vista.ultima_mano
+	return mano != null and not mano.quiebra and mano.patrones.has(nombre)
 
 func _senalar(indice: int, entra: bool, raton: bool) -> void:
 	if entra and not _puede_resaltar.call():
@@ -125,7 +152,7 @@ func _refrescar() -> void:
 		var resaltar: bool = detalle.indices.has(i)
 		_mano.get_child(i).resaltar_patron(resaltar, indice >= 0 and not resaltar)
 	var texto: String = detalle.texto
-	var filas: Array = _vista.get("patrones_visibles", [])
+	var filas := _vista.patrones_visibles
 	if indice >= 0 and indice < filas.size() and not texto.is_empty():
 		# Nombre y bono en el único espacio de detalle; el indicador solo lleva símbolo y estado.
 		texto = "+%s · %s · %s" % [filas[indice].bono, texto, Lectura.progreso(filas[indice])]

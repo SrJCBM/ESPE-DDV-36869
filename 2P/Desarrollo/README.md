@@ -49,13 +49,15 @@ Los comandos de pruebas y exportación están en [juego/README.md](juego/README.
 
 ## Documentos y materiales
 
+- [Continuar el proyecto desde Obsidian o un chat nuevo](CONTEXTO_PROYECTO.md).
 - [Documento de diseño 2.5](Diseno/Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx).
 - [Iteración 01 y criterios R01–R20](ITERACION_01.md).
 - [Iteración 02: campaña y revisión con Damián](ITERACION_02.md).
 - [Iteración 03: pulido, balance y deuda técnica](ITERACION_03.md), con el estado de cada mejora.
 - [Iteración 04 · Interfaz y recorrido del casino](ITERACION_04.md): vitrina, corredor, HUD, mesa, diálogos y menús. Cerrada en código; falta el piloto.
 - [Iteración 05 · Pasillos de los jefes](ITERACION_05.md). Recorrido completo, objeto inicial, ampliación de la baraja y diálogos posvictoria.
-- [Iteración 06 · Lectura y presencia narrativa](ITERACION_06.md). Tapetes de los cuatro jefes, pantallas de consulta, visitantes, reacciones y derrota ilustrada. Queda el piloto de tres personas.
+- [Iteración 06 · Lectura y presencia narrativa](ITERACION_06.md). Tapetes de los cuatro jefes, pantallas de consulta, visitantes, reacciones y derrota ilustrada. Piloto cerrado con tres sesiones. Queda la prueba técnica con mando físico.
+- [Iteración 07 · Balance de campaña, interfaz y arquitectura](ITERACION_07.md). Objetos, curva de dificultad, lectura de mesa y separación del código.
 - [Balance de la campaña y del Recaudador](BALANCE_CAMPANA.md).
 - [Revisión técnica y pendientes de cierre](Archivo/I1/REVISION_I1.md).
 - [Plan general](PLAN_DE_TRABAJO.md), [arquitectura](ARQUITECTURA_Y_PATRONES.md) y [entorno](ENTORNO_Y_HERRAMIENTAS.md).

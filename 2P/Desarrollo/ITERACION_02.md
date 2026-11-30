@@ -1,5 +1,7 @@
 # Iteración 02 · La casa de los tres sellos
 
+[Contexto del proyecto](CONTEXTO_PROYECTO.md)
+
 **Versión 0.2.0 · 18 de noviembre de 2026.** Campaña jugable con ayuda por mesa, objetivo de exploración y personajes ampliados. La revisión con un jugador se completó y sus hallazgos pasan a la [iteración 3](ITERACION_03.md).
 
 El visitante recorre el casino aprobado en clase, prepara su baraja entre encuentros y sale al amanecer si supera las cuatro mesas. La campaña dura un intento y el progreso se conserva durante la sesión. La prioridad siguiente es revisar orientación y balance con el equipo. La red queda para un incremento posterior.

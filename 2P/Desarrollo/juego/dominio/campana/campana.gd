@@ -85,6 +85,8 @@ func cumple(condicion: String) -> bool:
 ## operación; una segunda confirmación no entrega nada. «entregar_invitacion» entrega solo
 ## la baraja y las fichas (pruebas y capturas).
 func atender(solicitud: String) -> bool:
+	if solicitud.begins_with("decision:"):
+		return _decidir(solicitud.trim_prefix("decision:"))
 	if solicitud.begins_with("historia:"):
 		var par := solicitud.trim_prefix("historia:").split("=", true, 1)
 		if par[0].is_empty():
@@ -103,6 +105,53 @@ func atender(solicitud: String) -> bool:
 		else: amuletos.append(id)
 		return true
 	return false
+
+func ruta_sombra() -> bool:
+	return int(historia.get("moral.sombra", "0")) >= 2
+
+func campanadas_de_regla(sala: String) -> int:
+	var regla := MESAS_CAMPANA.de(sala)
+	var anio_cedido: bool = sala == "coleccionista" and historia.get("decision.m2") == "aceptar"
+	return regla.campanadas + int(anio_cedido)
+
+func _decidir(solicitud: String) -> bool:
+	var partes := solicitud.split(":", false)
+	if partes.size() != 2 or not recibida or derrota or not activa.is_empty():
+		return false
+	var decision := partes[0]
+	var opcion := partes[1]
+	var clave := "decision." + decision
+	var opciones := {"m1": ["firmar", "rechazar"], "m2": ["aceptar", "acompanar", "irse"],
+		"m3": ["liberado", "en_la_baraja", "vitrina"], "m4": ["propias", "todas", "ninguna", "ocupar"]}
+	if historia.has(clave) or not opcion in opciones.get(decision, []):
+		return false
+	if superadas != int(decision.right(1)) or (decision == "m4" and opcion == "ocupar" and not ruta_sombra()):
+		return false
+	var sombra := false
+	match decision:
+		"m1":
+			if opcion == "firmar":
+				historia["tobias.estado"] = "cobrado"
+				ingresar(5)
+				sombra = true
+		"m2":
+			if opcion == "aceptar":
+				historia["benavides.estado"] = "cedio_su_año"
+				sombra = true
+		"m3":
+			historia["ignacio.destino"] = opcion
+			if opcion == "en_la_baraja":
+				var carta := FabricaCartas.crear_carta(Palos.MASCARAS, 10)
+				baraja.append(carta)
+				ganadas[carta.id_instancia] = true
+			sombra = opcion != "liberado"
+		"m4":
+			historia["final.fichas"] = opcion
+			sombra = opcion == "todas"
+	historia[clave] = opcion
+	if sombra:
+		historia["moral.sombra"] = str(int(historia.get("moral.sombra", "0")) + 1)
+	return true
 
 ## Estado del intento como datos simples, para la partida guardada (I5). Solo se guarda
 ## entre encuentros: la mesa en curso (`activa`) y la derrota no forman parte de los datos.
@@ -165,10 +214,14 @@ func proyeccion_baraja(en_mano: bool) -> Dictionary:
 		if not oculta and carta.definicion.rasgo == CartaEnPartida.RASGO_RACHA_DOBLE: notas.append("RACHA ×2")
 		if ganadas.has(id): notas.append("GANADA")
 		if ajuste != 0: notas.append("AJUSTE %+d" % ajuste)
+		var valor: Variant = null
+		var efectivo: Variant = null
+		if not oculta:
+			valor = carta.definicion.valor_impreso
+			efectivo = carta.valor_efectivo()
 		cartas.append({
 			"palo": carta.definicion.palo, "oculta": oculta,
-			"valor": null if oculta else carta.definicion.valor_impreso as Variant,
-			"valor_efectivo": null if oculta else carta.valor_efectivo() as Variant,
+			"valor": valor, "valor_efectivo": efectivo,
 			"rasgo": "" if oculta else carta.definicion.rasgo, "nota": " · ".join(notas),
 			"ganada": ganadas.has(id), "ajuste": ajuste,
 		})
@@ -236,7 +289,8 @@ func impedimento(id: String, carta: CartaEnPartida = null) -> String:
 	var producto := TIENDA.buscar(id)
 	if producto == null or not recibida or derrota or not activa.is_empty() or hay_recompensa(): return "Compra no disponible."
 	if saldo < producto.precio: return "Fichas insuficientes."
-	if producto.maximo_llevado > 0 and lentes >= producto.maximo_llevado: return "Ya llevas %s, el máximo." % producto.maximo_llevado
+	var cantidad := lentes if id == "lente" else amuletos.count(id)
+	if producto.maximo_llevado > 0 and cantidad >= producto.maximo_llevado: return "Ya llevas %s, el máximo." % producto.maximo_llevado
 	if amuletos.has(id): return "Ya llevas este amuleto."
 	if id in ["eliminar", "subir", "bajar"]:
 		if not baraja.has(carta): return "Selecciona una carta de tu baraja."

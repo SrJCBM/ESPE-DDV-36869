@@ -1,5 +1,7 @@
 # Iteración 05 · Pasillos de los jefes
 
+[Contexto del proyecto](CONTEXTO_PROYECTO.md)
+
 **Estado general.** Las once tareas están implementadas. Los recuerdos de los jefes, la validación de balance y la entrega de audio están en la copia de trabajo. La campaña sigue pendiente de observación con tres jugadores en el piloto de I6. [Documento de diseño 2.5](Diseno/Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx).
 
 **Objetivo:** que el avance por la campaña se recorra. Cada sello abre una puerta física hacia el pasillo del jefe siguiente, y cada pasillo anuncia con su arte y su sonido a quién se va a enfrentar el jugador.

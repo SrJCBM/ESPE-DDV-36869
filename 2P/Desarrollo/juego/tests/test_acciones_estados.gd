@@ -240,7 +240,7 @@ func test_R17_sin_cartas_pedir_rechaza_y_plantarse_sigue_disponible() -> void:
 func test_R18_reiniciar_restaurar_sin_duplicar_eventos() -> void:
 	var c := _crear()
 	var eventos: Array = []
-	c.vista_actualizada.connect(func(vista: Dictionary): eventos.append(vista))
+	c.vista_actualizada.connect(func(vista: VistaPublicaMesa): eventos.append(vista))
 	for i in range(5): c.reiniciar(23)
 	assert_eq(eventos.size(), 5)
 	if not _iniciar(c): return
@@ -269,7 +269,7 @@ func test_evento_unico_por_accion_y_rechazos_sin_evento() -> void:
 	c.cargar_demostracion()
 	var vistas: Array = []
 	var finales: Array = []
-	c.vista_actualizada.connect(func(v: Dictionary): vistas.append(v))
+	c.vista_actualizada.connect(func(v: VistaPublicaMesa): vistas.append(v))
 	c.encuentro_finalizado.connect(func(v: bool): finales.append(v))
 	_rechazo_sin_cambio(c, PedirCarta.new())
 	assert_eq(vistas.size(), 0)
@@ -286,7 +286,7 @@ func test_senal_no_reintroduce_comandos_durante_aceptacion() -> void:
 	var c := _crear()
 	c.cargar_demostracion()
 	var reentrantes: Array = []
-	c.vista_actualizada.connect(func(_v: Dictionary): reentrantes.append(c.procesar_comando(PedirCarta.new()).aceptado))
+	c.vista_actualizada.connect(func(_v: VistaPublicaMesa): reentrantes.append(c.procesar_comando(PedirCarta.new()).aceptado))
 	if not _iniciar(c): return
 	assert_eq(reentrantes, [false])
 	assert_eq(c.partida.campanadas, 9)
@@ -295,7 +295,7 @@ func test_reset_y_demo_no_aceptan_comandos_durante_su_notificacion() -> void:
 	for metodo in ["reiniciar", "cargar_demostracion"]:
 		var c := _crear()
 		var anidadas: Array = []
-		c.vista_actualizada.connect(func(v: Dictionary):
+		c.vista_actualizada.connect(func(v: VistaPublicaMesa):
 			if v.numero_mano == 0:
 				anidadas.append(c.procesar_comando(IniciarMano.new()).aceptado)
 		)
@@ -307,7 +307,7 @@ func test_reset_y_demo_no_aceptan_comandos_durante_su_notificacion() -> void:
 func test_reset_reentrante_no_duplica_notificaciones() -> void:
 	var c := _crear()
 	var notificaciones: Array = []
-	c.vista_actualizada.connect(func(v: Dictionary):
+	c.vista_actualizada.connect(func(v: VistaPublicaMesa):
 		notificaciones.append(v)
 		if notificaciones.size() == 1:
 			c.reiniciar(99)

@@ -11,7 +11,7 @@ var nombre: Label
 var precio: Label
 var marca_bloqueo: Label
 
-func configurar(objeto: ObjetoTienda, arte: Texture2D, glifo := "") -> void:
+func configurar(objeto: ObjetoTienda, arte: Texture2D) -> void:
 	id = objeto.id
 	name = "Ficha_%s" % id
 	custom_minimum_size = Vector2(168, 196)
@@ -34,14 +34,7 @@ func configurar(objeto: ObjetoTienda, arte: Texture2D, glifo := "") -> void:
 	imagen.size = Vector2(140, 112)
 	imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(imagen)
-	if not glifo.is_empty():
-		var signo := Libro.rotulo(glifo, 40, Libro.PAPEL)
-		signo.position = Vector2(14, 34)
-		signo.size = Vector2(140, 60)
-		signo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		signo.add_theme_constant_override("outline_size", 8)
-		signo.add_theme_color_override("font_outline_color", Color("1a120b"))
-		add_child(signo)
+
 	nombre = Libro.rotulo(objeto.nombre, 17, Libro.PAPEL, true)
 	nombre.position = Vector2(8, 124)
 	nombre.size = Vector2(152, 40)

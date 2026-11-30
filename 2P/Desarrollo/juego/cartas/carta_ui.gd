@@ -10,6 +10,12 @@ const ARTE := {
 	Palos.MASCARAS: preload("res://cartas/arte/carta-mascaras-grabado.png"),
 }
 const DURACION_SACUDIDA := 0.42
+const ACENTOS := {
+	Palos.VELAS: Color("f5a666"), Palos.RELOJES: Color("91d6db"),
+	Palos.LLAVES: Color("e7c975"), Palos.MASCARAS: Color("d1a0bc"),
+}
+static var _tinta_arte: ShaderMaterial
+static var _tinta_velas: ShaderMaterial
 const NOMBRES := {Palos.VELAS: "VELAS", Palos.LLAVES: "LLAVES", Palos.RELOJES: "RELOJES", Palos.MASCARAS: "MÁSCARAS"}
 var _vista: Dictionary = {}
 var _valor: Label
@@ -18,12 +24,16 @@ var _efecto: Label
 var _arte: TextureRect
 var _visual: Control
 var _animacion: Tween
+var _animando_jugada := false
 var _movimiento_reducido := false
 var _devolucion_disponible := false
 var _seleccionada := false
 var _patron_resaltado := false
 var _marco: Panel
 var _fondo: StyleBoxFlat
+var _filigrana: Control
+var _segunda_esquina: Label
+var _insignia: Label
 
 func _ready() -> void:
 	clip_contents = false
@@ -35,7 +45,10 @@ func _ready() -> void:
 	fondo.bg_color = Color("172d23")
 	fondo.set_border_width_all(1)
 	fondo.border_color = Color("d5b578")
-	fondo.set_corner_radius_all(3)
+	fondo.set_corner_radius_all(7)
+	fondo.shadow_color = Color(0, 0, 0, 0.46)
+	fondo.shadow_size = 5
+	fondo.shadow_offset = Vector2(0, 3)
 	var marco := Panel.new()
 	_marco = marco
 	_fondo = fondo
@@ -43,6 +56,10 @@ func _ready() -> void:
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marco.add_theme_stylebox_override("panel", fondo)
 	_visual.add_child(marco)
+	_filigrana = Control.new()
+	_filigrana.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_filigrana.draw.connect(_dibujar_filigrana)
+	_visual.add_child(_filigrana)
 	for estado in ["normal", "hover", "pressed", "disabled"]:
 		add_theme_stylebox_override(estado, StyleBoxEmpty.new())
 	_arte = TextureRect.new()
@@ -52,6 +69,20 @@ func _ready() -> void:
 	_visual.add_child(_arte)
 	_valor = _etiqueta(34, Color("f1e4c9"))
 	_valor.theme_type_variation = &"DisplayLabel"
+	_valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_segunda_esquina = _etiqueta(21, Color("f1e4c9"))
+	_segunda_esquina.theme_type_variation = &"BoldLabel"
+	var placa_indice := StyleBoxFlat.new()
+	placa_indice.bg_color = Color("0b1b15")
+	placa_indice.set_corner_radius_all(4)
+	_segunda_esquina.add_theme_stylebox_override("normal", placa_indice)
+	_insignia = _etiqueta(16, Color("f6e8cd"))
+	var placa := StyleBoxFlat.new()
+	placa.bg_color = Color("11241d")
+	placa.border_color = Color("a98b56")
+	placa.set_border_width_all(1)
+	placa.set_corner_radius_all(7)
+	_insignia.add_theme_stylebox_override("normal", placa)
 	_palo = _etiqueta(14, Color("d5b578"))
 	_efecto = _etiqueta(13, Color("b9c4a8"))
 	resized.connect(_colocar)
@@ -96,34 +127,101 @@ func _colocar() -> void:
 		return
 	_visual.size = size
 	_visual.pivot_offset = size * 0.5
-	if size.x < 100:
-		_valor.add_theme_font_size_override("font_size", 24)
-		_palo.add_theme_font_size_override("font_size", 9)
-		_efecto.add_theme_font_size_override("font_size", 8)
-		_arte.position = Vector2(5, 32)
-		_arte.size = Vector2(size.x - 10, size.y - 66)
-		_valor.position = Vector2(3, 0)
-		_valor.size = Vector2(size.x - 6, 32)
-		_palo.position = Vector2(3, size.y - 33)
-		_palo.size = Vector2(size.x - 6, 17)
-		_efecto.position = Vector2(3, size.y - 17)
-		_efecto.size = Vector2(size.x - 6, 15)
-		return
-	_arte.position = Vector2(8, 46)
-	_arte.size = Vector2(size.x - 16, size.y - 103)
-	_valor.position = Vector2(8, 0)
-	_valor.size = Vector2(size.x - 16, 46)
-	_palo.position = Vector2(8, size.y - 52)
-	_palo.size = Vector2(size.x - 16, 26)
-	_efecto.position = Vector2(8, size.y - 29)
-	_efecto.size = Vector2(size.x - 16, 22)
+	var compacta := size.x < 100
+	var margen := 7.0 if compacta else 11.0
+	var cabecera := 27.0 if compacta else 40.0
+	var hueco := 0.0 if compacta else 41.0
+	var tamano_valor := 24 if compacta else 34
+	_valor.add_theme_font_size_override("font_size", tamano_valor)
+	_palo.add_theme_font_size_override("font_size", 12 if compacta else 15)
+	var alto_palo := maxf(17.0 if compacta else 20.0, _palo.get_minimum_size().y)
+	var pie := 29.0 if compacta else 34.0 + alto_palo
+	_efecto.add_theme_font_size_override("font_size", 10 if compacta else 14)
+	_arte.position = Vector2(margen, cabecera)
+	_arte.size = Vector2(size.x - margen * 2, maxf(1, size.y - cabecera - pie))
+	_valor.position = Vector2(margen, 3)
+	var ancho_valor := ceilf(_valor.get_theme_font("font").get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, tamano_valor).x) + 2.0
+	_valor.size = Vector2(minf(ancho_valor, size.x - 2.0 * margen), cabecera)
+	_segunda_esquina.position = Vector2(size.x - 39, size.y - 32)
+	_segunda_esquina.size = Vector2(32, 25)
+	_segunda_esquina.visible = not compacta
+	_palo.position = Vector2(4, size.y - pie)
+	_palo.size = Vector2(size.x - 8, alto_palo)
+	_efecto.position = Vector2(4, size.y - 16 if compacta else size.y - 27)
+	_efecto.size = Vector2(size.x - 8 - hueco, 14 if compacta else 18)
+	_filigrana.size = size
+	_filigrana.queue_redraw()
+	_actualizar_insignia()
+
+func _dibujar_filigrana() -> void:
+	var borde := _fondo.border_color
+	var interior := Rect2(Vector2(4, 4), size - Vector2(8, 8))
+	_filigrana.draw_rect(interior, Color(borde, 0.32), false)
+	for i in range(1, 32):
+		var x := 7.0 + fposmod(i * 17.9, maxf(size.x - 15, 1))
+		var y := 9.0 + fposmod(i * 23.3, maxf(size.y - 19, 1))
+		_filigrana.draw_line(Vector2(x, y), Vector2(x + 4, y + 0.6), Color(borde, 0.14), 1)
+	for esquina in [Vector2(6, 6), Vector2(size.x - 6, 6), Vector2(6, size.y - 6), size - Vector2(6, 6)]:
+		if _segunda_esquina.visible and esquina == size - Vector2(6, 6):
+			continue
+		var direccion := Vector2(1 if esquina.x < size.x * 0.5 else -1, 1 if esquina.y < size.y * 0.5 else -1)
+		_filigrana.draw_arc(esquina + direccion * 3, 3, 0, TAU, 12, Color(borde, 0.72), 1, true)
+
+static func _material_arte(es_vela: bool) -> ShaderMaterial:
+	if _tinta_arte == null:
+		var shader := Shader.new()
+		shader.code = """shader_type canvas_item;
+uniform bool fundir_vela = false;
+
+void fragment() {
+	vec4 tinta = texture(TEXTURE, UV);
+	float luz = max(max(tinta.r, tinta.g), tinta.b);
+	float opacidad = mix(0.12, 1.0, smoothstep(0.035, 0.25, luz));
+	if (fundir_vela) {
+		float borde = smoothstep(0.63, 1.0, length((UV - vec2(0.5)) * 2.0));
+		float brillo = smoothstep(0.28, 0.65, luz);
+		opacidad = smoothstep(0.08, 0.38, luz) * mix(1.0 - borde, 1.0, brillo);
+	}
+	COLOR.a *= opacidad;
+}"""
+		_tinta_arte = ShaderMaterial.new()
+		_tinta_arte.shader = shader
+		_tinta_velas = ShaderMaterial.new()
+		_tinta_velas.shader = shader
+		_tinta_velas.set_shader_parameter("fundir_vela", true)
+	return _tinta_velas if es_vela else _tinta_arte
+
+func _actualizar_insignia() -> void:
+	var delta := 0
+	if _vista.get("valor_efectivo") != null and _vista.get("valor") != null:
+		delta = int(_vista.valor_efectivo) - int(_vista.valor)
+	var insignia := ""
+	if _vista.get("oculta", false):
+		insignia = "1–10"
+	elif delta != 0 and str(_vista.get("nota", "")).is_empty():
+		insignia = "%+d" % delta
+	_insignia.text = insignia
+	_insignia.visible = not insignia.is_empty() and not _devolucion_disponible
+	var margen := 7.0 if size.x < 100 else 11.0
+	var ancho := ceilf(_insignia.get_theme_font("font").get_string_size(insignia,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, _insignia.get_theme_font_size("font_size")).x) + 10.0
+	var junto_al_valor := size.x - margen - ancho >= _valor.position.x + _valor.size.x + 4.0
+	if junto_al_valor:
+		_insignia.position = Vector2(size.x - margen - ancho, 6)
+	else:
+		_insignia.position = Vector2(size.x - margen - ancho, _valor.position.y + _valor.size.y + 4.0)
+	_insignia.size = Vector2(ancho, 20 if size.x < 100 else 23)
+	_efecto.visible = not (_insignia.visible and (size.x < 130 or not junto_al_valor))
 
 func _actualizar() -> void:
 	var palo: String = _vista.get("palo", Palos.MASCARAS)
 	var oculta: bool = _vista.get("oculta", false)
 	_arte.texture = ARTE.get(palo, ARTE[Palos.MASCARAS])
+	_arte.material = _material_arte(palo == Palos.VELAS)
 	_valor.text = "?" if oculta else str(_vista.get("valor", "—"))
 	_palo.text = NOMBRES.get(palo, palo.to_upper())
+	_segunda_esquina.text = _valor.text
+	establecer_acento(ACENTOS.get(palo, ACENTOS[Palos.MASCARAS]))
 	if oculta:
 		_efecto.text = "OCULTA · 1–10"
 	else:
@@ -135,6 +233,7 @@ func _actualizar() -> void:
 		_efecto.text = str(_vista.nota)
 	if _devolucion_disponible:
 		_efecto.text = "LLAVE ELEGIDA" if _seleccionada else Acciones.rotulo("Cambiar", Acciones.DEVOLVER_LLAVE)
+	_actualizar_insignia()
 	tooltip_text = "%s. %s. %s. Activar para ampliar." % [NOMBRES.get(palo, palo), "Valor oculto" if oculta else "Valor %s" % _valor.text, _efecto.text]
 	if oculta:
 		tooltip_text = "%s. Valor oculto entre 1 y 10; se revela al plantarse. Activar para ampliar." % NOMBRES.get(palo, palo)
@@ -157,6 +256,13 @@ func establecer_seleccionada(seleccionada: bool) -> void:
 	_actualizar()
 	_actualizar_enfasis()
 
+func establecer_acento(color: Color) -> void:
+	_fondo.border_color = color
+	_fondo.bg_color = Color("13241e").lerp(color, 0.13)
+	_palo.add_theme_color_override("font_color", color)
+	_filigrana.queue_redraw()
+	_actualizar_borde()
+
 func resaltar_patron(resaltar: bool, atenuar: bool = false) -> void:
 	_patron_resaltado = resaltar
 	set_meta("patron_resaltado", resaltar)
@@ -166,7 +272,7 @@ func resaltar_patron(resaltar: bool, atenuar: bool = false) -> void:
 
 func _actualizar_borde() -> void:
 	var borde := _fondo.duplicate() as StyleBoxFlat
-	borde.border_color = Color("f1e4c9") if _seleccionada else Color("d5b578")
+	borde.border_color = Color("f1e4c9") if _seleccionada else _fondo.border_color
 	borde.set_border_width_all(3 if _seleccionada else (2 if _patron_resaltado else 1))
 	_marco.add_theme_stylebox_override("panel", borde)
 
@@ -178,6 +284,7 @@ func establecer_movimiento_reducido(reducido: bool) -> void:
 func _cancelar_animacion() -> void:
 	if _animacion != null and _animacion.is_valid():
 		_animacion.kill()
+	_animando_jugada = false
 	_visual.position = Vector2.ZERO
 	_visual.scale = Vector2.ONE
 	_visual.rotation = 0.0
@@ -194,9 +301,11 @@ func animar_entrada(retraso: float = 0.0) -> void:
 	_animacion.tween_property(_visual, "modulate:a", 1.0, 0.20).set_delay(retraso)
 
 func _actualizar_enfasis() -> void:
-	_cancelar_animacion()
 	var activo := has_focus() or is_hovered() or _seleccionada
 	z_index = 1 if activo else 0
+	if _animando_jugada:
+		return
+	_cancelar_animacion()
 	if _movimiento_reducido or not activo:
 		return
 	_animacion = create_tween().set_parallel(true)
@@ -208,6 +317,7 @@ func sacudir(intensidad: float = 0.8) -> void:
 	if _movimiento_reducido or not is_instance_valid(_visual):
 		return
 	_cancelar_animacion()
+	_animando_jugada = true
 	_animacion = create_tween()
 	_animacion.tween_method(_aplicar_sacudida.bind(intensidad, randf() * TAU), 1.0, 0.0, DURACION_SACUDIDA)
 	_animacion.tween_callback(_volver_a_reposo)
@@ -222,21 +332,31 @@ func _aplicar_sacudida(trauma: float, intensidad: float, fase: float) -> void:
 	_visual.modulate = Color(1.0, 1.0 - 0.28 * trauma, 1.0 - 0.32 * trauma)
 
 ## Punto exacto: la carta salta y se asienta con rebote.
-func celebrar(retraso: float = 0.0) -> void:
+func celebrar(retraso: float = 0.0, altura: float = 16.0, factor: float = 1.06) -> void:
 	if _movimiento_reducido or not is_instance_valid(_visual):
 		return
 	_cancelar_animacion()
+	_animando_jugada = true
 	_animacion = create_tween()
 	if retraso > 0.0:
 		_animacion.tween_interval(retraso)
-	_animacion.tween_property(_visual, "position:y", -16.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE * 1.06, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "position:y", -altura, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE * factor, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_animacion.tween_property(_visual, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_animacion.tween_callback(_volver_a_reposo)
+	_animacion.tween_callback(_volver_a_reposo)
+
+func terminar_celebracion() -> void:
+	if _animando_jugada:
+		_cancelar_animacion()
+		_actualizar_enfasis()
 
 func _volver_a_reposo() -> void:
 	_visual.position = Vector2.ZERO
 	_visual.scale = Vector2.ONE
 	_visual.rotation = 0.0
 	_visual.modulate = Color.WHITE
+	_animando_jugada = false
+	_animacion = null
+	_actualizar_enfasis()
