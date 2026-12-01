@@ -7,6 +7,8 @@ const Libro := preload("res://casino/interfaz/libro.gd")
 signal compra_confirmada
 
 var titulo: Label
+## I7-11: cómo se activa y qué cifra cambia («Automático · multiplicador»).
+var modo: Label
 var efecto: Label
 var aviso: Label
 var resto: Label
@@ -21,6 +23,10 @@ func _init() -> void:
 	titulo = Libro.rotulo("", 30, Libro.PAPEL, true)
 	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	contenedor.add_child(titulo)
+	modo = Libro.rotulo("", 17, Libro.ORO, true)
+	modo.name = "Modo"
+	modo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	contenedor.add_child(modo)
 	efecto = Libro.rotulo("", 18, Libro.PAPEL)
 	efecto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	efecto.custom_minimum_size.x = 320
@@ -47,6 +53,8 @@ func _init() -> void:
 
 func vaciar() -> void:
 	titulo.text = "Elige una pieza"
+	modo.text = ""
+	modo.hide()
 	efecto.text = ""
 	aviso.text = ""
 	resto.text = ""
@@ -55,6 +63,8 @@ func vaciar() -> void:
 ## motivo vacío: se puede comprar. saldo_tras < 0 cuando falta saldo.
 func presentar(objeto: ObjetoTienda, detalle: String, motivo: String, saldo: int, confirmable: bool) -> void:
 	titulo.text = objeto.nombre
+	modo.text = objeto.modo().to_upper()
+	modo.visible = not modo.text.is_empty()
 	efecto.text = detalle
 	aviso.text = motivo
 	var tras := saldo - objeto.precio

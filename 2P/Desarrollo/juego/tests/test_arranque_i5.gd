@@ -84,7 +84,8 @@ func test_la_oferta_muestra_icono_nombre_y_efecto_del_catalogo() -> void:
 		var boton: Button = juego.dialogo.botones[indice]
 		assert_not_null(boton.icon, producto.nombre)
 		assert_string_contains(boton.text, producto.nombre)
-		assert_string_contains(boton.text, producto.descripcion)
+		assert_string_contains(boton.text, producto.efecto())
+		assert_string_contains(boton.text, producto.modo(), "Dice si actúa solo o se usa")
 	assert_null(juego.dialogo.botones[3].icon)
 
 func test_se_elige_con_teclado() -> void:

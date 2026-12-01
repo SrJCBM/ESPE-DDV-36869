@@ -185,7 +185,24 @@ func _registrar_pantallas() -> void:
 	pantallas.registrar(&"velo", func() -> bool: return velo.visible, velo)
 	pantallas.registrar(&"mapa", func() -> bool: return minimapa.ampliado)
 	pantallas.cambiada.connect(actualizar_exploracion)
+	pantallas.cambiada.connect(_limitar_foco)
 	cinematica.terminada.connect(func(_completa: bool) -> void: pantallas.avisar())
+
+## I7-05: solo la pantalla de arriba admite el foco. Sin esto, la cruceta salía de la pausa hacia
+## las cartas de la mesa. Las capas sin control propio (mesa, mapa) dejan todo como estaba.
+func _limitar_foco() -> void:
+	# La capa abierta que se dibuja más arriba: «Ver baraja» desde la pausa queda sobre el menú.
+	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo]
+	var capa: Control = null
+	for i in range(get_child_count() - 1, -1, -1):
+		var hijo := get_child(i)
+		if hijo in capas and (hijo as Control).visible:
+			capa = hijo
+			break
+	for hijo in get_children():
+		if hijo is Control:
+			var libre: bool = capa == null or hijo == capa or hijo.is_ancestor_of(capa)
+			hijo.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if libre else Control.FOCUS_BEHAVIOR_DISABLED
 
 ## El menú de inicio solo aparece al arrancar el juego, no cuando las pruebas montan el casino.
 func _inicio_si_principal() -> void:

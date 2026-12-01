@@ -804,6 +804,11 @@ func completar() -> void:
 	var junto_a_personajes := not presentes.is_empty()
 	var centradas := _decision_dramatica or modo == "nvl"
 	var ancho := 760.0 if _decision_dramatica else (420.0 if junto_a_personajes else 520.0)
+	# Cierre de I7: las opciones con efecto (la oferta inicial) se ensanchan con el texto grande
+	# para no salirse por arriba de la pantalla al 140 %.
+	var con_detalle := describir.is_valid() and _opciones.any(func(o: Dictionary) -> bool: return not describir.call(o).is_empty())
+	if con_detalle and not _decision_dramatica:
+		ancho = minf(ancho * maxf(1.0, escala_texto), BASE.x - 2 * 48.0)
 	_velo_decision.visible = _decision_dramatica
 	respuestas.add_theme_constant_override("separation", 14 if _decision_dramatica else 8)
 	for indice in _opciones.size():

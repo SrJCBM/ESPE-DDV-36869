@@ -8,7 +8,7 @@ const TEXTOS := {
 	"umbral": "Acércate al Umbral sin pasarte.",
 	"pedir": "{pedir}: otra carta. {plantarse}: plantarte y cobrar.",
 	"llave": "Puedes cambiar una Llave antes de pedir.",
-	"mascara": "Las Máscaras se descubren al plantarte.",
+	"mascara": "Máscara oculta: vale 1–10. Se revela al plantarte.",
 	"quiebra": "Te pasaste: esta mano vale 0.",
 	"patron": "¡Patrón! Multiplica tus puntos.",
 	"campanadas": "Cada mano gasta una campanada.",
@@ -40,11 +40,12 @@ static func en_mesa(previa: Dictionary, nueva: Dictionary, vistos: Array) -> Str
 		elif not (ultima.get("patrones", []) as Array).is_empty():
 			candidatos.append("patron")
 	if fase == "decision":
+		# I7-11: la primera Máscara se explica en cuanto aparece, antes que los botones.
+		if int(nueva.get("intervalo", {}).get("ocultas", 0)) > 0:
+			candidatos.append("mascara")
 		candidatos.append("pedir")
 		if not (nueva.get("llaves_disponibles", []) as Array).is_empty():
 			candidatos.append("llave")
-		if int(nueva.get("intervalo", {}).get("ocultas", 0)) > 0:
-			candidatos.append("mascara")
 	if int(nueva.get("campanadas", 99)) == 2:
 		candidatos.append("campanadas")
 	if fase == "preparado" and (nueva.get("cartas", []) as Array).is_empty():

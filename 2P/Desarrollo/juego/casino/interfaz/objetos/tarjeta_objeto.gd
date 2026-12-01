@@ -103,8 +103,10 @@ func configurar(datos: Dictionary, ancho := 412.0) -> void:
 			marcas.append(marca)
 		cifra_usos = Libro.rotulo(str(usos) if datos.get("cantidad", false) else "%s / %s" % [usos, maximo], 16, Libro.PAPEL)
 		pie.add_child(cifra_usos)
+	# La placa ya dice si es automático o se usa; el modo completo queda para el lector de pantalla.
 	tooltip_text = "%s · %s" % [nombre.text, efecto.text]
-	accessibility_name = tooltip_text + ("" if maximo == 0 else ". %s: %s de %s" % [str(datos.get("rotulo", "Usos")).capitalize(), usos, maximo])
+	var modo := str(datos.get("modo", ""))
+	accessibility_name = tooltip_text + ("" if modo.is_empty() else ". " + modo) + ("" if maximo == 0 else ". %s: %s de %s" % [str(datos.get("rotulo", "Usos")).capitalize(), usos, maximo])
 
 ## Marcas encendidas (para pruebas).
 func usos_encendidos() -> int:
@@ -119,17 +121,20 @@ static func inventario(campana: CampanaCasino, usos_mesa = null) -> Array[Dictio
 		var producto := CampanaCasino.TIENDA.buscar(amuleto)
 		if producto == null:
 			continue
-		var datos := {"id": amuleto, "nombre": producto.nombre, "descripcion": producto.descripcion}
+		var datos := {"id": amuleto, "nombre": producto.nombre, "descripcion": producto.efecto(), "modo": producto.modo()}
 		if producto.usos_por_mesa > 0:
 			datos.maximo = producto.usos_por_mesa
 			datos.usos = int(usos_mesa.get(amuleto, producto.usos_por_mesa)) if en_mesa else producto.usos_por_mesa
 			datos.rotulo = "EN ESTA MESA" if en_mesa else "POR MESA"
-		else:
-			datos.nota = "Pasiva"
+		datos.nota = _nota(producto)
 		lista.append(datos)
 	# Solo si se lleva alguna: una Lente que no se compró no debe aparecer como «Agotada».
 	if campana.lentes > 0:
 		var lente := CampanaCasino.TIENDA.buscar("lente")
-		lista.append({"id": "lente", "nombre": lente.nombre, "descripcion": lente.descripcion,
-			"maximo": campana.lentes, "usos": campana.lentes, "rotulo": "LLEVAS", "cantidad": true})
+		lista.append({"id": "lente", "nombre": lente.nombre, "descripcion": lente.efecto(), "modo": lente.modo(),
+			"nota": _nota(lente), "maximo": campana.lentes, "usos": campana.lentes, "rotulo": "LLEVAS", "cantidad": true})
 	return lista
+
+## Placa de la tarjeta (I7-11): si el objeto actúa solo o hay que usarlo.
+static func _nota(producto: ObjetoTienda) -> String:
+	return "Usar" if producto.activacion == "manual" else "Automático"

@@ -14,6 +14,10 @@ const ACCIONES := {
 	"sonido": [[KEY_V], []],
 	"reiniciar": [[KEY_R], []],
 	"pausa": [[KEY_ESCAPE], [JOY_BUTTON_START]],
+	# I7-05: las acciones de interfaz de Godot no traen botón de mando. Sin esto, A no pulsaba
+	# el botón enfocado y B no volvía atrás. Se conservan sus teclas predeterminadas.
+	"ui_accept": [[KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A]],
+	"ui_cancel": [[KEY_ESCAPE], [JOY_BUTTON_B]],
 }
 ## Movimiento: se conservan las teclas y se añaden la cruceta y el stick izquierdo.
 const MOVIMIENTO := {

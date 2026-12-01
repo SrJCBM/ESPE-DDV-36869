@@ -250,6 +250,8 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 		var ultima := nueva_vista.ultima_mano
 		if ultima.quiebra: audio.reproducir(&"quiebra")
 		elif nueva_vista.victoria or "Punto exacto" in ultima.patrones: audio.reproducir(&"sello")
+		# I7-11: un objeto que actúa solo suena aparte, para notar que funcionó.
+		if not Lectura.objetos_activados(ultima).is_empty(): audio.reproducir(&"reliquia", 1.35)
 	var puntos_previos := _vista.puntos
 	var vista_previa := _vista.a_diccionario()
 	var datos_nuevos := nueva_vista.a_diccionario()
@@ -288,7 +290,9 @@ func _mostrar_consejo(previa: Dictionary, nueva: Dictionary) -> void:
 	match id:
 		"umbral": objetivo = Rect2(32, 664, 340, 100)
 		"pedir": objetivo = _rect_en_lienzo(boton_iniciar_pedir).merge(_rect_en_lienzo(boton_plantarse))
-		"llave", "mascara": objetivo = C.MANO
+		"llave": objetivo = C.MANO
+		# Señala el total posible y su explicación, que es de lo que habla.
+		"mascara": objetivo = C.LECTURA_TITULO.merge(C.EXPLICACION)
 		"quiebra": objetivo = C.RESULTADO
 		"patron": objetivo = _rect_en_lienzo(franja_patrones)
 		"campanadas": objetivo = _rect_en_lienzo(dial)

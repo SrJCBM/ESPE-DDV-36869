@@ -15,10 +15,19 @@ static func resultado(vista: VistaPublicaMesa) -> Dictionary:
 	var bonos: Dictionary = mano.bonos
 	for nombre in mano.patrones:
 		partes.append("%s +%s" % ["Exacto" if nombre == "Punto exacto" else nombre, int(bonos.get(nombre, 0))])
-	if mano.corona > 0: partes.append("Corona +2")
+	partes.append_array(objetos_activados(mano))
 	var completo := "%s × %s = %s" % [total, mano.multiplicador, mano.puntos]
 	return {"formula": "+%s puntos" % mano.puntos,
 		"detalle": " · ".join(partes), "completo": completo}
+
+## I7-11: qué objetos actuaron solos en la mano resuelta, para que se note que funcionaron.
+static func objetos_activados(mano: VistaPublicaMesa.Resultado) -> PackedStringArray:
+	var partes := PackedStringArray()
+	if mano == null: return partes
+	if mano.corona > 0: partes.append("Corona +%s mult." % mano.corona)
+	if mano.prudente > 0: partes.append("Sello +%s campanada" % mano.prudente)
+	if mano.moneda > 0: partes.append("Moneda +%s fichas" % mano.moneda)
+	return partes
 
 ## Regla del crupier aplicada a la mano en curso, para leerla sin abrir la ayuda.
 ## texto: placa bajo el retrato (vacía si la mesa no tiene regla especial). nota: línea junto al umbral.
@@ -62,8 +71,12 @@ static func pista(vista: VistaPublicaMesa) -> String:
 		var manos: int = int(resumen.manos)
 		var validas: int = int(resumen.validas)
 		var quiebras: int = int(resumen.quiebras)
-		return "%s %s · %s %s · %s %s" % [manos, "mano" if manos == 1 else "manos",
+		var cuenta := "%s %s · %s %s · %s %s" % [manos, "mano" if manos == 1 else "manos",
 			validas, "válida" if validas == 1 else "válidas", quiebras, "Quiebra" if quiebras == 1 else "Quiebras"]
+		# I7-11: la derrota dice qué se acabó y cuánto faltó (el piloto la leyó como otra pérdida).
+		if not vista.victoria:
+			return "Sin campanadas: faltaron %s puntos · %s" % [maxi(0, int(vista.meta) - int(vista.puntos)), cuenta]
+		return cuenta
 	if vista.fase != "decision":
 		return "Inicia una mano: dos cartas, una campanada." if vista.cartas.is_empty() else ""
 	var intervalo := vista.intervalo

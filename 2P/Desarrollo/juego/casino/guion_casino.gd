@@ -109,4 +109,4 @@ static func describir_opcion(opcion: Dictionary) -> Dictionary:
 	var producto := CampanaCasino.TIENDA.buscar(solicitud.trim_prefix("objeto_inicial:"))
 	if producto == null:
 		return {}
-	return {"icono": "res://casino/arte/objeto_%s.webp" % producto.id, "detalle": producto.descripcion}
+	return {"icono": "res://casino/arte/objeto_%s.webp" % producto.id, "detalle": "%s. %s" % [producto.modo(), producto.efecto()]}

@@ -20,15 +20,20 @@ func aplicar(campana: CampanaCasino, partida: EstadoPartida, resultado: Dictiona
 	if resultado.quiebra:
 		return
 	if campana.amuletos.has("corona") and EvaluadorMano.intervalo(partida.mano, false, mascaras_vistas).ocultas > 0:
-		resultado.corona = 2
-		resultado.multiplicador += 2
+		var bono := CampanaCasino.TIENDA.buscar("corona").bono_multiplicador
+		resultado.corona = bono
+		resultado.multiplicador += bono
 		resultado.puntos = resultado.total * resultado.multiplicador
 	if resultado.total == partida.umbral:
 		exactos += 1
 		if _gastar_uso(campana, "moneda"):
-			campana.ingresar(CampanaCasino.TIENDA.buscar("moneda").fichas_por_uso)
+			var fichas := CampanaCasino.TIENDA.buscar("moneda").fichas_por_uso
+			campana.ingresar(fichas)
+			resultado.moneda = fichas
 	if resultado.total <= partida.umbral - 3 and _gastar_uso(campana, "prudente"):
+		var antes := partida.campanadas
 		partida.campanadas = mini(presupuesto, partida.campanadas + 1)
+		resultado.prudente = partida.campanadas - antes
 
 ## Usos que le quedan a cada objeto limitado que se lleva, en este encuentro.
 func usos_restantes(campana: CampanaCasino = null) -> Dictionary:

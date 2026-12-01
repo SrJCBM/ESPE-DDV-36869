@@ -141,7 +141,7 @@ func test_los_ajustes_se_leen_una_vez_y_se_guardan_al_cambiar() -> void:
 func test_cada_accion_tiene_tecla_y_las_de_juego_boton_de_mando() -> void:
 	for accion: StringName in [Acciones.PEDIR, Acciones.PLANTARSE, Acciones.DEVOLVER_LLAVE, Acciones.PATRONES,
 			Acciones.AYUDA, Acciones.INVENTARIO, Acciones.MAPA, Acciones.PAUSA, Acciones.INTERACTUAR,
-			Acciones.SONIDO, Acciones.REINICIAR]:
+			Acciones.SONIDO, Acciones.REINICIAR, Acciones.VOLVER, Acciones.ACEPTAR]:
 		assert_true(InputMap.has_action(accion), str(accion))
 		assert_false(Acciones.tecla(accion).is_empty(), "%s tiene tecla" % accion)
 		if accion in [Acciones.SONIDO, Acciones.REINICIAR]:

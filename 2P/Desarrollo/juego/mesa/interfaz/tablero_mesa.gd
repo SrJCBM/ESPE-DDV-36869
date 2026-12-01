@@ -29,6 +29,8 @@ var boton_reiniciar: Button
 var boton_ayuda: Button
 var boton_demostracion: Button
 var boton_lente: Button
+## Si se lleva al menos una Lente; la explicación del total posible la nombra.
+var _con_lente := false
 var hud: HudCampana
 var bocadillo: Control
 var subtitulo: Label
@@ -209,6 +211,7 @@ func presentar_acciones(vista: VistaPublicaMesa, campana: CampanaCasino, reducid
 	var terminada: bool = vista.terminado
 	boton_iniciar_pedir.disabled = not bool(acciones.iniciar or acciones.pedir)
 	boton_plantarse.disabled = not bool(acciones.plantarse)
+	_con_lente = campana != null and campana.lentes > 0
 	if campana != null:
 		hud.presentar(campana, reducido)
 		boton_lente.text = "USAR LENTE DE HUMO (%s)" % campana.lentes
@@ -260,12 +263,18 @@ func presentar_lectura(vista: VistaPublicaMesa, cartas: Array, hay_resultado: bo
 		lectura.add_theme_font_size_override("font_size", 36)
 		explicacion.text = ""
 		if intervalo.ocultas > 0:
-			var conocidas := "%s + ?" % intervalo.conocido
-			if int(intervalo.ocultas) > 1:
-				conocidas += " × %s" % intervalo.ocultas
-			var ocultas: int = int(intervalo.ocultas)
-			explicacion.text = conocidas + "\n%s %s" % [ocultas, "oculta" if ocultas == 1 else "ocultas"]
+			explicacion.text = explicar_mascaras(int(intervalo.conocido), int(intervalo.ocultas), _con_lente)
 	explicacion.visible = not explicacion.text.is_empty()
+
+## I7-11: de dónde sale el total posible y cómo se descubre. Cada Máscara oculta suma de 1 a 10.
+static func explicar_mascaras(conocido: int, ocultas: int, con_lente: bool) -> String:
+	var suma := "%s + Máscara (1–10)" % conocido if ocultas == 1 else "%s + %s Máscaras (%s–%s)" % [conocido, ocultas, ocultas, 10 * ocultas]
+	var revela := ""
+	if con_lente:
+		revela = "Lente o plantarte la revela" if ocultas == 1 else "Lente o plantarte las revela"
+	else:
+		revela = "se revela al plantarte" if ocultas == 1 else "se revelan al plantarte"
+	return suma + "\n" + revela
 
 func _construir_regla() -> void:
 	placa_regla = PlacaRegla.new()

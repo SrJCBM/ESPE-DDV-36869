@@ -16,7 +16,8 @@ const ALTO_CARTA := 300.0
 ## Lectura de la mano en una sola línea bajo el tapete: intervalo o suma junto al umbral.
 const LECTURA_TITULO := Rect2(431, 602, 160, 48)
 const LECTURA := Rect2(590, 604, 200, 44)
-const EXPLICACION := Rect2(792, 604, 190, 48)
+## Ancho hasta el borde del tapete: «12 + 2 Máscaras (2–20)» y cómo se revelan, en dos líneas.
+const EXPLICACION := Rect2(792, 604, 320, 48)
 const RESULTADO := Rect2(431, 600, 540, 40)
 const RESULTADO_DETALLE := Rect2(432, 638, 540, 26)
 ## Patrones siempre a la vista (revisión de pantallas, 26 nov 2026): su propia fila bajo la

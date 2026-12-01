@@ -254,7 +254,8 @@ func _resolver_mano() -> void:
 	_terminado = _victoria or partida.campanadas <= 0
 	if _terminado:
 		estado_activo = EstadoFinalizada.new(_operaciones)
-		_mensaje = "Mesa superada. Alcanzaste la meta del encuentro." if _victoria else "Sin campanadas y sin alcanzar la meta. Puedes reiniciar el encuentro."
+		# I7-11: al agotar campanadas se dice cuánto faltó, sin que parezca otra pérdida.
+		_mensaje = "Mesa superada. Alcanzaste la meta del encuentro." if _victoria else "Se acabaron las campanadas: te faltaron %s puntos para la meta de %s." % [partida.meta - partida.puntos, partida.meta]
 	else:
 		estado_activo = EstadoPreparado.new(_operaciones)
 		_mensaje = "Quiebra: esta mano aporta cero puntos. Quedan oportunidades para continuar." if resultado.quiebra else "Mano resuelta. Revisa el desglose o inicia otra mano."

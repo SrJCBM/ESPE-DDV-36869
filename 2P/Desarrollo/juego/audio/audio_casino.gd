@@ -19,9 +19,11 @@ const SONIDOS := {
 	&"liquidar": preload("res://audio/recursos/sello.wav"),
 	&"compra": preload("res://audio/recursos/porcelana.wav"),
 	&"derrota": preload("res://audio/recursos/campana.wav"),
+	## I7-11: la Corona, el Sello o la Moneda actuaron en la mano.
+	&"reliquia": preload("res://audio/recursos/porcelana.wav"),
 }
 const SONIDOS_UI := [&"interfaz", &"foco_menu", &"conteo"]
-const GANANCIAS := {&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0, &"compra": -5.0, &"derrota": -5.0}
+const GANANCIAS := {&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0, &"compra": -5.0, &"derrota": -5.0, &"reliquia": -6.0}
 const MUSICA := preload("res://audio/recursos/salon_sin_ventanas.wav")
 const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
 const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"

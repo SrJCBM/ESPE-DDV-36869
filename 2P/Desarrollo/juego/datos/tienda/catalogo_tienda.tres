@@ -8,32 +8,41 @@ script = ExtResource("2_objeto")
 id = "lente"
 nombre = "Lente de humo"
 precio = 6
-descripcion = "Revela todas las Máscaras ocultas de la mano. Se consume al usarla."
+descripcion = "Úsala durante una mano para revelar todas sus Máscaras ocultas. Se gasta al usarla."
 maximo_llevado = 2
+activacion = "manual"
+modifica = "revela las Máscaras"
 
 [sub_resource type="Resource" id="corona"]
 script = ExtResource("2_objeto")
 id = "corona"
 nombre = "Corona del riesgo"
 precio = 15
-descripcion = "+2 al multiplicador al plantarte con una Máscara aún oculta en una mano válida."
+descripcion = "+{bono} al multiplicador al plantarte con una Máscara aún oculta, si no te pasas."
+bono_multiplicador = 1
+activacion = "automatico"
+modifica = "multiplicador"
 
 [sub_resource type="Resource" id="prudente"]
 script = ExtResource("2_objeto")
 id = "prudente"
 nombre = "Sello del prudente"
 precio = 12
-descripcion = "Recupera una campanada al quedar tres o más por debajo. Una vez por mesa."
+descripcion = "Recuperas una campanada al plantarte tres o más por debajo del umbral. Solo {veces} por mesa."
 usos_por_mesa = 1
+activacion = "automatico"
+modifica = "campanadas"
 
 [sub_resource type="Resource" id="moneda"]
 script = ExtResource("2_objeto")
 id = "moneda"
 nombre = "Moneda mellada"
 precio = 10
-descripcion = "Gana dos fichas por un Punto exacto. Tres veces por mesa."
+descripcion = "Ganas {fichas} fichas con cada Punto exacto. Hasta {veces} por mesa."
 usos_por_mesa = 3
 fichas_por_uso = 2
+activacion = "automatico"
+modifica = "fichas"
 
 [sub_resource type="Resource" id="eliminar"]
 script = ExtResource("2_objeto")

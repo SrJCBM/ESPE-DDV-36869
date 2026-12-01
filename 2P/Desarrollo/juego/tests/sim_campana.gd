@@ -1,94 +1,196 @@
 extends SceneTree
 ## Simula campañas completas con CampanaCasino, ControladorMesa y los comandos reales.
 ## La estrategia solo usa la vista pública. Informa, por mesa, cuántos intentos llegan y cuántos la superan.
-## godot --headless --path . --script res://tests/sim_campana.gd -- --semillas=500
-## --recompensas toma la carta de menor valor efectivo; --sin-vela desactiva la Vela de Racha ×2.
+##
+## godot --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000
+##   --margen=6           solo ese margen (por omisión 4, 6 y 8)
+##   --grupo=i702         conjunto de estrategias: base (por omisión), i702, i703 o todas
+##   --cambio=clave=valor cambia un dato en memoria antes de simular; se puede repetir.
+##                        mesa.<id>.<meta|campanadas|umbral>=N · objeto.<id>.<precio|usos_por_mesa|fichas_por_uso|maximo_llevado>=N
+##   --detalle            añade Quiebras, campanadas restantes, fichas y compras por estrategia
+##   --recompensas        toma la carta de menor valor efectivo; --sin-vela desactiva la Vela de Racha ×2.
+##
+## Todas las variantes usan las mismas semillas: la semilla n baraja igual cada mesa en cada estrategia.
 
 ## I5: el objeto inicial lo regala la anfitriona y la tienda abre tras el primer sello, así que
-## las compras empiezan en el Recaudador.
-const ESTRATEGIAS := [
-	{"nombre": "Sin objeto ni compras", "inicial": "", "amuletos": []},
-	{"nombre": "Inicial Lente", "inicial": "lente", "amuletos": []},
-	{"nombre": "Inicial Sello del prudente", "inicial": "prudente", "amuletos": []},
-	{"nombre": "Inicial Moneda mellada", "inicial": "moneda", "amuletos": []},
-	## La de ITERACION_02 adaptada: Lente inicial; Corona y Sello en cuanto abre la tienda y alcanza el saldo.
-	{"nombre": "Inicial Lente, luego Corona y Sello", "inicial": "lente", "amuletos": ["corona", "prudente"]},
-]
+## las compras empiezan antes del Recaudador. «compras» es una lista de prioridad: en cada visita
+## a la tienda se compra en ese orden todo lo que alcance, sin ahorrar, y se repite mientras se pueda
+## (la Lente hasta su máximo).
+const GRUPOS := {
+	"base": [
+		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
+		{"nombre": "Inicial Lente", "inicial": "lente", "compras": []},
+		{"nombre": "Inicial Sello del prudente", "inicial": "prudente", "compras": []},
+		{"nombre": "Inicial Moneda mellada", "inicial": "moneda", "compras": []},
+		{"nombre": "Inicial Lente, luego Corona y Sello", "inicial": "lente", "compras": ["corona", "prudente"]},
+	],
+	## I7-02: cada objeto inicial sin compras y con la misma política de tienda.
+	"i702": [
+		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
+		{"nombre": "Sin objeto, compra", "inicial": "", "compras": ["corona", "prudente", "lente"]},
+		{"nombre": "Lente ni compras", "inicial": "lente", "compras": []},
+		{"nombre": "Lente, compra", "inicial": "lente", "compras": ["corona", "prudente", "lente"]},
+		{"nombre": "Sello ni compras", "inicial": "prudente", "compras": []},
+		{"nombre": "Sello, compra", "inicial": "prudente", "compras": ["corona", "prudente", "lente"]},
+		{"nombre": "Moneda ni compras", "inicial": "moneda", "compras": []},
+		{"nombre": "Moneda, compra", "inicial": "moneda", "compras": ["corona", "prudente", "lente"]},
+	],
+	## I7-03: Corona sola, Sello solo y ambos, sin objeto inicial, frente a la referencia sin compras.
+	"i703": [
+		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
+		{"nombre": "Solo Corona", "inicial": "", "compras": ["corona"]},
+		{"nombre": "Solo Sello", "inicial": "", "compras": ["prudente"]},
+		{"nombre": "Corona y Sello", "inicial": "", "compras": ["corona", "prudente"]},
+	],
+	## Barridos de la Moneda: su utilidad está en adelantar compras.
+	"moneda": [
+		{"nombre": "Sin objeto, compra", "inicial": "", "compras": ["corona", "prudente", "lente"]},
+		{"nombre": "Moneda ni compras", "inicial": "moneda", "compras": []},
+		{"nombre": "Moneda, compra", "inicial": "moneda", "compras": ["corona", "prudente", "lente"]},
+	],
+	## Barridos de un parámetro: la referencia sin compras y la política de tienda sin objeto inicial.
+	"curva": [
+		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
+		{"nombre": "Sin objeto, compra", "inicial": "", "compras": ["corona", "prudente", "lente"]},
+	],
+}
 const MARGENES := [4, 6, 8]
-## Variantes con --variantes: {índice de mesa: [meta, campanadas]}. La primera usa las mesas de datos/mesas/mesas_campana.tres sin cambios.
-const VARIANTES := [
-	{"nombre": "Vigentes", "reglas": {}},
-	{"nombre": "Dueño 750/18", "reglas": {3: [750, 18]}},
-	{"nombre": "Dueño 800/18", "reglas": {3: [800, 18]}},
-	{"nombre": "Dueño 800/17", "reglas": {3: [800, 17]}},
-]
 
 func _init() -> void:
 	var semillas := 500
-	var margen_elegido := -1
-	for argumento in OS.get_cmdline_user_args():
+	var margenes: Array = MARGENES
+	var grupo := "base"
+	var cambios := PackedStringArray()
+	var argumentos := OS.get_cmdline_user_args()
+	for argumento in argumentos:
 		if argumento.begins_with("--semillas="): semillas = int(argumento.get_slice("=", 1))
-		if argumento.begins_with("--margen="): margen_elegido = int(argumento.get_slice("=", 1))
-	var margenes := MARGENES
-	var variantes := VARIANTES.slice(0, 1)
-	if OS.get_cmdline_user_args().has("--variantes"):
-		margenes = [6]
-		variantes = VARIANTES
-	if margen_elegido >= 0:
-		margenes = [margen_elegido]
-	var lineas := PackedStringArray(["| Reglas | Estrategia | Margen | Custodio | Recaudador | Coleccionista | Dueño | Campañas ganadas |", "|---|---|---:|---:|---:|---:|---:|---:|"])
-	var combinaciones := []
-	var tomar_cartas := OS.get_cmdline_user_args().has("--recompensas")
-	for variante: Dictionary in variantes:
-		for estrategia: Dictionary in ESTRATEGIAS:
-			for margen: int in margenes: combinaciones.append([variante, estrategia, margen])
-	for combinacion: Array in combinaciones:
-		var variante: Dictionary = combinacion[0]
-		var estrategia: Dictionary = combinacion[1]
-		var margen: int = combinacion[2]
-		var llegan := [0, 0, 0, 0]
-		var superan := [0, 0, 0, 0]
-		for semilla in range(semillas):
-			var superadas := campana(semilla, estrategia, margen, variante.reglas, tomar_cartas)
+		if argumento.begins_with("--margen="): margenes = [int(argumento.get_slice("=", 1))]
+		if argumento.begins_with("--grupo="): grupo = argumento.get_slice("=", 1)
+		if argumento.begins_with("--cambio="): cambios.append(argumento.trim_prefix("--cambio="))
+	for cambio in cambios:
+		if not aplicar_cambio(cambio):
+			printerr("Cambio no reconocido: ", cambio)
+			quit(1)
+			return
+	var estrategias: Array = []
+	if grupo == "todas":
+		for nombre: String in ["i702", "i703"]: estrategias.append_array(GRUPOS[nombre])
+	else:
+		estrategias = GRUPOS.get(grupo, GRUPOS.base)
+	var tomar_cartas := argumentos.has("--recompensas")
+	var detalle := argumentos.has("--detalle")
+	var lineas := PackedStringArray(["| Estrategia | Margen | Custodio | Recaudador | Coleccionista | Dueño | Campañas ganadas |", "|---|---:|---:|---:|---:|---:|---:|"])
+	var detalles := PackedStringArray(["| Estrategia | Margen | Quiebras por intento (C/R/Co/D) | Campanadas al ganar (C/R/Co/D) | Fichas de la Moneda | Gasto en tienda | Compras (intentos · mesa media) |", "|---|---:|---|---|---:|---:|---|"])
+	for estrategia: Dictionary in estrategias:
+		for margen: int in margenes:
+			var r := simular(semillas, estrategia, margen, tomar_cartas)
+			var celdas := PackedStringArray()
 			for mesa in range(4):
-				if superadas >= mesa: llegan[mesa] += 1
-				if superadas > mesa: superan[mesa] += 1
-		var celdas := PackedStringArray()
-		for mesa in range(4):
-			celdas.append("%s/%s (%d %%)" % [superan[mesa], llegan[mesa], roundi(100.0 * superan[mesa] / maxi(1, llegan[mesa]))])
-		lineas.append("| %s | %s | %s | %s | %d %% |" % [variante.nombre, estrategia.nombre, margen, " | ".join(celdas), roundi(100.0 * superan[3] / semillas)])
-	print("Recompensas: ", "tomar la de menor valor efectivo" if tomar_cartas else "omitir")
+				celdas.append("%s/%s (%d %%)" % [r.superan[mesa], r.llegan[mesa], roundi(100.0 * r.superan[mesa] / maxi(1, r.llegan[mesa]))])
+			lineas.append("| %s | %s | %s | %d %% |" % [estrategia.nombre, margen, " | ".join(celdas), roundi(100.0 * r.superan[3] / semillas)])
+			var quiebras := PackedStringArray()
+			var restantes := PackedStringArray()
+			for mesa in range(4):
+				quiebras.append("%.1f" % (float(r.quiebras[mesa]) / maxi(1, r.llegan[mesa])))
+				restantes.append("%.1f" % (float(r.campanadas[mesa]) / maxi(1, r.superan[mesa])))
+			var compras := PackedStringArray()
+			for id: String in r.compras:
+				var dato: Dictionary = r.compras[id]
+				compras.append("%s %d · %.1f" % [id, dato.intentos, float(dato.suma_mesa) / maxi(1, dato.veces)])
+			detalles.append("| %s | %s | %s | %s | %.1f | %.1f | %s |" % [estrategia.nombre, margen, " / ".join(quiebras), " / ".join(restantes),
+				float(r.fichas_moneda) / semillas, float(r.gasto) / semillas, ", ".join(compras) if not compras.is_empty() else "—"])
+	print("Semillas: %d · Recompensas: %s · Cambios: %s" % [semillas, "tomar la de menor valor efectivo" if tomar_cartas else "omitir", ", ".join(cambios) if not cambios.is_empty() else "ninguno"])
 	print("\n".join(lineas))
+	if detalle:
+		print("")
+		print("\n".join(detalles))
 	quit()
 
+## Cambia un valor de las mesas o de la tienda en memoria. Los recursos están precargados, así que
+## la campaña, el controlador y los objetos leen el valor nuevo. Devuelve false si la clave no existe.
+static func aplicar_cambio(cambio: String) -> bool:
+	var par := cambio.split("=", false)
+	if par.size() != 2 or not par[1].is_valid_int(): return false
+	var partes := par[0].split(".", false)
+	if partes.size() != 3: return false
+	var recurso: Resource = null
+	if partes[0] == "mesa": recurso = CampanaCasino.MESAS_CAMPANA.de(partes[1])
+	elif partes[0] == "objeto": recurso = CampanaCasino.TIENDA.buscar(partes[1])
+	if recurso == null or not partes[2] in recurso: return false
+	recurso.set(partes[2], int(par[1]))
+	return true
+
+static func simular(semillas: int, estrategia: Dictionary, margen: int, tomar_cartas := false) -> Dictionary:
+	var r := {"llegan": [0, 0, 0, 0], "superan": [0, 0, 0, 0], "quiebras": [0, 0, 0, 0], "campanadas": [0, 0, 0, 0],
+		"fichas_moneda": 0, "gasto": 0, "compras": {}}
+	for semilla in range(semillas):
+		var registro := {}
+		var superadas := campana(semilla, estrategia, margen, tomar_cartas, registro)
+		for mesa in range(4):
+			if superadas >= mesa: r.llegan[mesa] += 1
+			if superadas > mesa: r.superan[mesa] += 1
+		for mesa: int in registro.get("mesas", {}):
+			var dato: Dictionary = registro.mesas[mesa]
+			r.quiebras[mesa] += dato.quiebras
+			if dato.victoria: r.campanadas[mesa] += dato.campanadas
+		r.fichas_moneda += int(registro.get("fichas_moneda", 0))
+		r.gasto += int(registro.get("gasto", 0))
+		var vistos := {}
+		for compra: Array in registro.get("compras", []):
+			var id: String = compra[0]
+			if not r.compras.has(id): r.compras[id] = {"intentos": 0, "veces": 0, "suma_mesa": 0}
+			r.compras[id].veces += 1
+			r.compras[id].suma_mesa += compra[1]
+			if not vistos.has(id):
+				vistos[id] = true
+				r.compras[id].intentos += 1
+	return r
+
 ## Devuelve cuántas mesas superó el intento antes de perder (4 = campaña ganada).
-static func campana(semilla: int, estrategia: Dictionary, margen: int, reglas: Dictionary = {}, tomar_cartas := false) -> int:
+## «registro» recibe por mesa las Quiebras y campanadas restantes, las fichas de la Moneda, el gasto
+## en la tienda y cada compra con el índice de la mesa siguiente.
+static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_cartas := false, registro: Dictionary = {}) -> int:
 	var c := CampanaCasino.new()
 	c.azar_recompensas.seed = semilla
 	c.variante_vela = not OS.get_cmdline_user_args().has("--sin-vela")
 	if estrategia.inicial.is_empty(): c.recibir_invitacion()
 	else: c.atender("objeto_inicial:" + estrategia.inicial)
+	registro.mesas = {}
+	registro.compras = []
+	registro.fichas_moneda = 0
+	registro.gasto = 0
+	var compras: Array = estrategia.get("compras", estrategia.get("amuletos", []))
 	for indice in range(4):
 		if indice > 0:
-			for id: String in estrategia.amuletos: c.comprar(id)
+			ir_de_compras(c, compras, indice, registro)
 		c.iniciar(CampanaCasino.MESAS[indice])
 		var m := ControladorMesa.new()
 		m.configurar_campana(c)
-		if reglas.has(indice):
-			m.partida.meta = reglas[indice][0]
-			m.presupuesto = reglas[indice][1]
-			m.partida.campanadas = reglas[indice][1]
 		m.partida._rng.seed = semilla * 10 + indice
 		m.partida.mazo.assign(c.baraja)
 		m.partida.descarte.clear()
 		m.partida._barajar()
 		var victoria := jugar_mesa(m, margen)
+		registro.mesas[indice] = {"quiebras": m.partida.quiebras, "campanadas": m.partida.campanadas, "victoria": victoria}
+		registro.fichas_moneda += int(m._objetos.usos.get("moneda", 0)) * CampanaCasino.TIENDA.buscar("moneda").fichas_por_uso
 		c.cerrar(victoria, m.exactos)
 		if c.hay_recompensa():
 			c.resolver_recompensa(_carta_menor(c.opciones_recompensa()) if tomar_cartas else -1)
 		m.free()
 		if not victoria: return indice
 	return 4
+
+## Compra en orden de prioridad todo lo que alcance y repite mientras alguna compra entre.
+static func ir_de_compras(c: CampanaCasino, compras: Array, indice: int, registro: Dictionary) -> void:
+	var compro := true
+	while compro:
+		compro = false
+		for id: String in compras:
+			var precio := CampanaCasino.TIENDA.buscar(id).precio
+			if c.comprar(id):
+				registro.compras.append([id, indice])
+				registro.gasto += precio
+				compro = true
 
 static func _carta_menor(opciones: Array[Dictionary]) -> int:
 	var elegida := 0

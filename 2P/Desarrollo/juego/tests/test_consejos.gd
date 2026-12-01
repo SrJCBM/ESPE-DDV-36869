@@ -50,9 +50,12 @@ func test_orden_y_una_vez() -> void:
 	assert_eq(Consejos.en_mesa({}, preparado, []), "umbral")
 	assert_eq(Consejos.en_mesa({}, preparado, ["umbral"]), "")
 	var decision := {"fase": "decision", "cartas": [{}, {}], "campanadas": 8, "llaves_disponibles": ["a"], "intervalo": {"ocultas": 1}}
-	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral"]), "pedir", "Lo básico primero")
-	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral", "pedir"]), "llave")
-	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral", "pedir", "llave"]), "mascara")
+	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral"]), "mascara", "La primera Máscara se explica al aparecer")
+	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral", "mascara"]), "pedir", "Después, lo básico")
+	assert_eq(Consejos.en_mesa(preparado, decision, ["umbral", "mascara", "pedir"]), "llave")
+	var sin_mascara := decision.duplicate()
+	sin_mascara.intervalo = {"ocultas": 0}
+	assert_eq(Consejos.en_mesa(preparado, sin_mascara, ["umbral"]), "pedir")
 	var quiebra := {"fase": "resuelta", "cartas": [{}, {}, {}], "campanadas": 2, "ultima_mano": {"quiebra": true, "patrones": []}}
 	assert_eq(Consejos.en_mesa(decision, quiebra, []), "quiebra", "Lo que acaba de pasar va antes")
 	assert_eq(Consejos.en_mesa(decision, quiebra, ["quiebra"]), "campanadas")

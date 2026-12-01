@@ -56,6 +56,8 @@ La vista que recibe la UI excluye el orden futuro del mazo y los valores de Más
 | `eventos_novela.gd`, `dialogo_novela.gd` y `audio_casino.gd` | Seleccionan los interludios, presentan las intervenciones y aplican las indicaciones sonoras del guion. `CampanaCasino` valida y guarda los efectos de las decisiones. |
 | `mesa_ui.gd` | Conecta señales, comanda acciones, coordina el foco y decide cuándo presentar una transición o consulta. |
 | `tablero_mesa.gd` y `consultas_mesa.gd` | Construyen los controles de mesa y muestran la proyección pública, el reglamento, la ampliación de carta y el desglose. |
+| `casino.gd` (`_limitar_foco`) y `menu_casino.gd` | Solo la capa abierta que se dibuja más arriba admite el foco (`focus_behavior_recursive`), así que la cruceta no sale de la pausa hacia la mesa. Al volver de una subpantalla, el menú devuelve el foco al botón que la abrió. |
+| `objeto_tienda.gd` | Además de precio y límites, guarda el bono de la Corona, si el objeto es automático o manual y qué cifra cambia. `efecto()` sustituye las cifras en la descripción y `modo()` da la línea «Automático · multiplicador». La vitrina, el inventario, la oferta inicial y la mesa leen de ahí, así que un cambio de balance no deja textos desfasados. |
 | `vista_publica_mesa.gd` | Define el contrato que emite `vista_actualizada`. Los valores de una Máscara oculta son nulos y su puntuación queda fuera de la proyección hasta que sea pública. Los adaptadores entregan copias para consumidores del formato de diccionario. |
 
 ## Patrones de clase y decisiones

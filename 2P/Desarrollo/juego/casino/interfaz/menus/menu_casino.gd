@@ -49,6 +49,8 @@ var hay_partida: Callable
 var pantalla := ""
 var botones: Array[Button] = []
 var _raiz := "inicio"
+## I7-05: botón de la raíz que abrió la subpantalla, para devolverle el foco al volver.
+var _indice_previo := -1
 var _lienzo := Control.new()
 var _fondo: TextureRect
 var _fondo_siguiente: TextureRect
@@ -120,6 +122,11 @@ func _adaptar() -> void:
 
 ## Abre una pantalla: "inicio" o "pausa" son raíces; las demás vuelven a la raíz con Esc.
 func abrir(nombre: String) -> void:
+	var volviendo := nombre == _raiz and not pantalla.is_empty() and pantalla != _raiz and visible
+	if pantalla == _raiz and nombre != _raiz and visible:
+		_indice_previo = botones.find(get_viewport().gui_get_focus_owner())
+	elif not volviendo:
+		_indice_previo = -1
 	if nombre in ["inicio", "pausa"]:
 		_raiz = nombre
 	pantalla = nombre
@@ -225,6 +232,8 @@ func abrir(nombre: String) -> void:
 			_texto("Se borrará la partida guardada: la baraja, las fichas y los sellos.")
 			_boton("Cancelar", abrir.bind("inicio"))
 			_boton("Empezar de nuevo", entrar.emit)
+	if volviendo and _indice_previo >= 0 and _indice_previo < botones.size():
+		botones[_indice_previo].grab_focus()
 	_ajustar_marco()
 
 func _capa_portada() -> TextureRect:
@@ -311,6 +320,14 @@ func _marco(rect: Rect2) -> void:
 ## El marco crece hacia arriba si el contenido no cabe (p. ej. el inicio con «Continuar» y
 ## «Nueva partida» suma un botón), sin cambiar su borde inferior ni salirse de la pantalla.
 func _ajustar_marco() -> void:
+	# También a lo ancho, centrado (cierre de I7): con cuatro objetos, el inventario de la pausa
+	# pide dos columnas de tarjetas y se salía del marco por la derecha.
+	var ancho := _contenido.get_combined_minimum_size().x + 80
+	if ancho > _panel.size.x:
+		var centro := _panel.position.x + _panel.size.x / 2.0
+		_panel.size.x = minf(ancho, BASE.x - 40)
+		_panel.position.x = clampf(centro - _panel.size.x / 2.0, 20, BASE.x - 20 - _panel.size.x)
+		_contenido.size.x = _panel.size.x - 80
 	var necesario := _contenido.get_combined_minimum_size().y + 64
 	if necesario <= _panel.size.y:
 		return

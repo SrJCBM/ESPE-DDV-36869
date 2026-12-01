@@ -143,14 +143,14 @@ func _elegir(id: String) -> void:
 	var objeto := CampanaCasino.TIENDA.buscar(id)
 	if SERVICIOS.has(id):
 		var bloqueo := _motivo_general(id)
-		detalle.presentar(objeto, objeto.descripcion, bloqueo if not bloqueo.is_empty() else "Elige la carta en el selector.", campana.saldo, false)
+		detalle.presentar(objeto, objeto.efecto(), bloqueo if not bloqueo.is_empty() else "Elige la carta en el selector.", campana.saldo, false)
 		selector.presentar(id, campana)
 		selector.show()
 		if bloqueo.is_empty():
 			selector.enfocar_primera()
 		return
 	selector.hide()
-	detalle.presentar(objeto, objeto.descripcion, _motivo(id, null), campana.saldo, true)
+	detalle.presentar(objeto, objeto.efecto(), _motivo(id, null), campana.saldo, true)
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 

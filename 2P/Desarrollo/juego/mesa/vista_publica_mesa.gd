@@ -81,6 +81,12 @@ class Resultado:
 		get: return _datos.get("velas", 0)
 	var corona: int:
 		get: return _datos.get("corona", 0)
+	## Fichas que dio la Moneda mellada en esta mano (I7-11).
+	var moneda: int:
+		get: return _datos.get("moneda", 0)
+	## Campanadas que devolvió el Sello del prudente en esta mano (I7-11).
+	var prudente: int:
+		get: return _datos.get("prudente", 0)
 
 	var patrones: Array[String]:
 		get:

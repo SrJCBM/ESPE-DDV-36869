@@ -53,9 +53,19 @@ Damián no notó que el umbral bajaba y propuso que no bajara si se excedía; Ju
 
 Se eligió 750 · 17: vuelve al centro del objetivo quitando una sola campanada. Con margen 4 el Dueño sin compras queda en 43 % y con margen 8 en 10 %: arriesgar de más sigue costando.
 
+## Cierre de I7 (1 de diciembre de 2026)
+
+Se probó un valor por vez, con 1.000 semillas compartidas por variante y recompensas omitidas. La política de compras es fija: en cada visita a la tienda compra, en orden, Corona, Sello y Lente si alcanza el saldo, sin ahorrar. La referencia es margen 6. Detalle completo en [ITERACION_07.md](ITERACION_07.md#cierre-del-balance-i7-02-e-i7-03-1-de-diciembre-de-2026).
+
+| Mesa u objeto | Antes | Ahora | Motivo |
+|---|---|---|---|
+| Corona del riesgo | +2 al multiplicador | **+1 al multiplicador** | Con +2, comprarla sola llevaba la campaña del 25 % al 82 % y el Dueño al 93 %. Subir el precio a 20 o 25 solo retrasa la compra: quien la lleva sigue ganando al Dueño el 93 %. |
+| La Coleccionista | 25 · 700 · 12 | **25 · 700 · 11** | Sin compras la superaba el 94 % frente al 88 % del Recaudador. Con 11 campanadas queda en el 83 %. Con meta 800 bajaba al 78 %, pero con margen 8 caía al 40 %. |
+
 ## Límites conocidos
 
-- **Quien compra Corona y Sello supera la Coleccionista siempre y el Dueño el 96 % de las veces.** Ningún ajuste de meta o campanadas cambia lo primero (con meta 800 seguía en 99 %). Reducir el Sello a un uso solo resta dos puntos al Dueño: la mayor parte de la ventaja viene de la Corona, que se mantiene hasta observar a jugadores.
+- **Desde I7, con la Corona +1, quien compra Corona y Sello supera al Dueño el 79 % de las veces y la Coleccionista el 99 %.** El párrafo siguiente describe la situación anterior.
+- **Antes de I7, quien compraba Corona y Sello superaba la Coleccionista siempre y el Dueño el 96 % de las veces.** Ningún ajuste de meta o campanadas cambia lo primero (con meta 800 seguía en 99 %). Reducir el Sello a un uso solo resta dos puntos al Dueño: la mayor parte de la ventaja viene de la Corona, que se mantiene hasta observar a jugadores.
 - Las tablas de [BALANCE_RECAUDADOR.md](BALANCE_RECAUDADOR.md) se midieron con el Sello de dos usos; sus filas con amuletos ya no son exactas.
 - En las estrategias comparadas, plantarse pronto obtuvo más victorias con la comisión de una ficha. Con saldo holgado, el ensayo con una o dos peticiones gratuitas por mano mantuvo las victorias (178 y 89 de 200), aunque cambió el gasto. [Balance del Recaudador](BALANCE_RECAUDADOR.md).
 - Son bots con una regla fija: detectan desequilibrios grandes, no miden diversión ni cómo aprende una persona. El piloto debe confirmar si la Coleccionista se siente más tensa y si el Dueño es alcanzable sin comprar.
@@ -66,8 +76,9 @@ Se eligió 750 · 17: vuelve al centro del objetivo quitando una sola campanada.
 Desde `2P/Desarrollo/juego`, con `$GodotExe` apuntando a Godot 4.7.2:
 
 ```powershell
-& $GodotExe --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000
-& $GodotExe --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000 --variantes
+& $GodotExe --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000 --grupo=i702 --detalle
+& $GodotExe --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000 --grupo=i703 --detalle
+& $GodotExe --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000 --margen=6 --grupo=curva --cambio=mesa.coleccionista.campanadas=12
 ```
 
-El primero barre márgenes 4, 6 y 8 con las reglas vigentes; el segundo compara las variantes de `VARIANTES` con margen 6. La simulación usa `CampanaCasino`, `ControladorMesa` y los comandos reales, compra en la tienda real y solo decide con la vista pública. `tests/test_casino.gd` fija las reglas nuevas.
+Sin `--margen`, cada grupo barre los márgenes 4, 6 y 8. `--grupo` elige las estrategias: `base`, `i702` (cada objeto inicial con y sin compras), `i703` (Corona, Sello y ambos), `curva` y `moneda`. `--cambio=clave=valor` cambia en memoria un dato de `mesas_campana.tres` o del catálogo de la tienda (`mesa.<id>.<meta|campanadas|umbral>`, `objeto.<id>.<precio|bono_multiplicador|usos_por_mesa|fichas_por_uso>`) y se puede repetir. `--detalle` añade Quiebras, campanadas restantes, fichas de la Moneda, gasto y compras. La simulación usa `CampanaCasino`, `ControladorMesa` y los comandos reales, compra en la tienda real y solo decide con la vista pública. `tests/test_casino.gd` fija las reglas nuevas.

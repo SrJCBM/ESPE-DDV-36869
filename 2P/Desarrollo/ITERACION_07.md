@@ -2,7 +2,7 @@
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Iteración 06](ITERACION_06.md) · [Balance de campaña](BALANCE_CAMPANA.md)
 
-**Estado.** Planificada el 28 de noviembre de 2026. Base de comparación propuesta: `121ee01`, con Godot 4.7.2 y dos corridas de 370/370 pruebas GUT registradas en [I6](ITERACION_06.md#comprobaciones-previas-del-28-de-noviembre-de-2026).
+**Estado.** Cerrada el 1 de diciembre de 2026 en la rama `iteracion-07`; ver [cierre](#cierre-de-i7). Planificada el 28 de noviembre de 2026. Base de comparación propuesta: `121ee01`, con Godot 4.7.2 y dos corridas de 370/370 pruebas GUT registradas en [I6](ITERACION_06.md#comprobaciones-previas-del-28-de-noviembre-de-2026).
 
 **Objetivo.** Dar un motivo para elegir cada objeto inicial, hacer que la Coleccionista exija más que el Recaudador y conservar una ruta viable al Dueño sin pasar por la tienda. Mejorar la lectura de la baraja y la claridad de las decisiones en la mesa. Separar las pantallas, la navegación y las reglas para que cada cambio pueda revisarse en el módulo que le corresponde.
 
@@ -15,21 +15,40 @@
 - Verificar I7-06, I7-07, I7-08 e I7-10 en la revisión final y usar I7-01 como línea base. Si hay mando físico, registrar exploración, diálogo, pedir, plantarse y foco al reanudar con el protocolo existente. El piloto I6-07 ya tiene sus tres sesiones.
 - Actualizar esta tabla y entregar la rama o el commit con los resultados de GUT, las capturas, las simulaciones y los pendientes que queden.
 
+## Cierre de I7
+
+**1 de diciembre de 2026 · Kenned.** Rama `iteracion-07`, creada desde `121ee01` con el avance de Julio (`a821235`). Godot 4.7.2.
+
+- **Balance (I7-02, I7-03):** Corona +1 al multiplicador y Coleccionista 700 · 11. El Dueño sin compras queda en 35 % con margen 6 (43 % con margen 4 y 9 % con margen 8). [Detalle](#cierre-del-balance-i7-02-e-i7-03-1-de-diciembre-de-2026).
+- **Claridad tras el piloto (I7-11):** primera Máscara, modo de cada objeto, señal al activarse una reliquia y derrota por campanadas. [Detalle](#cierre-de-i7-11-1-de-diciembre-de-2026).
+- **Foco y mando (I7-05):** A y B en `ui_accept` y `ui_cancel`, el foco no sale de la pausa y vuelve al botón de origen. [Detalle](#cierre-de-i7-05-foco-y-mando-1-de-diciembre-de-2026).
+- **GUT:** 398 de 398 pruebas, 3.589 aserciones en 41 scripts, en dos corridas seguidas sin ventana. Son 12 pruebas más que en la base: `test_claridad_i7_11.gd` (10) y `test_foco_i7_05.gd` (2).
+- **Recorrido I7-07:** `qa_i7_revision.tscn`, sin ventana visible: 35 comprobaciones en el recorrido y carga con Continuar, sin fallos ni nodos huérfanos adicionales.
+- **Capturas:** 15 a 1024 × 576 en `juego/exportaciones/qa/i7_cierre/` (`tests/qa_cierre_i7.gd`).
+
+**Pendientes.**
+
+1. **Mando físico:** el equipo no tiene uno. El recorrido mesa → pausa → inventario → reanudar está probado con eventos simulados.
+2. **Motivo para la Lente y la Moneda como objeto inicial:** ningún valor lo da; hace falta decidir un cambio de regla.
+3. **Corona con compras:** con la política de compras, la Coleccionista sigue en el 99 %.
+4. **M1–M3:** su efecto en la curva no se simuló.
+5. **I7-09:** separar la puesta en escena de `DialogoNovela` (unas 200 líneas: fondos, efectos y retratos) sigue siendo opcional y no se hizo.
+
 ## Entregas
 
 | ID | Entrega | Estado | Cómo comprobarla |
 | --- | --- | --- | --- |
 | I7-01 | Línea base reproducible | Completada · 1.000 semillas (márgenes 4, 6 y 8) | Registrar revisión, reglas, política de juego y resultados por mesa. Repetir con 1.000 semillas compartidas por variante. |
-| I7-02 | Oferta inicial y utilidad de los objetos | Pendiente | Comparar sin objeto, Lente de humo, Sello del prudente y Moneda mellada. Añadir para la Moneda una política que gaste en la tienda y registrar qué compras adelanta y cómo afectan al recorrido. |
-| I7-03 | Corona, Sello y curva de las mesas | Pendiente | Comparar Corona sola, Sello solo y ambos bajo la misma política de compras, además de la referencia sin compras. Revisar la progresión Recaudador → Coleccionista → Dueño y la ventaja de cada objeto por separado. |
-| I7-04 | Rótulos de las cartas compactas | En curso · insignias implementadas | En «Ver baraja» a 1024 × 576, leer de un vistazo el efecto breve. Comprobar que «Cuenta como N» y «OCULTA · 1–10» se vean completos y que una nota combinada conserve su texto íntegro en el panel de detalle al enfocar la carta. |
-| I7-05 | UI/UX y separación de responsabilidades | En curso · coordinadores separados y vista tipada | Revisar la decisión de mesa, el desglose, el inventario y el retorno de pausa. Verificar que la UI emite intenciones, que el controlador ejecuta los comandos y que las pantallas se actualizan con la proyección pública. Ver [alcance y criterios](#i7-05--uiux-y-arquitectura). |
+| I7-02 | Oferta inicial y utilidad de los objetos | Medida · motivos de Lente y Moneda pendientes de decisión | Comparar sin objeto, Lente de humo, Sello del prudente y Moneda mellada. Añadir para la Moneda una política que gaste en la tienda y registrar qué compras adelanta y cómo afectan al recorrido. |
+| I7-03 | Corona, Sello y curva de las mesas | Completada · Corona +1, Coleccionista 700 · 11 | Comparar Corona sola, Sello solo y ambos bajo la misma política de compras, además de la referencia sin compras. Revisar la progresión Recaudador → Coleccionista → Dueño y la ventaja de cada objeto por separado. |
+| I7-04 | Rótulos de las cartas compactas | Verificado a 1024 × 576 | En «Ver baraja» a 1024 × 576, leer de un vistazo el efecto breve. Comprobar que «Cuenta como N» y «OCULTA · 1–10» se vean completos y que una nota combinada conserve su texto íntegro en el panel de detalle al enfocar la carta. |
+| I7-05 | UI/UX y separación de responsabilidades | Completada salvo mando físico | Revisar la decisión de mesa, el desglose, el inventario y el retorno de pausa. Verificar que la UI emite intenciones, que el controlador ejecuta los comandos y que las pantallas se actualizan con la proyección pública. Ver [alcance y criterios](#i7-05--uiux-y-arquitectura). |
 | I7-06 | Accesibilidad a 1024 × 576 | Verificado en ventana | Capturar Opciones al 140 % con Movimiento reducido, DialogoNovela, Libro, Vitrina y Desglose. Comprobar el contenido y las acciones al final de cada panel. |
-| I7-07 | Recorrido de campaña y persistencia | Verificado por MCP | Ejecutar por Godot MCP Inicio → Prólogo → Vestíbulo → Custodio → Tienda → Recaudador → Recompensa. Cerrar el proceso, volver a ejecutarlo y usar Continuar. Revisar el registro y contar nodos huérfanos tras cerrar escenas. |
+| I7-07 | Recorrido de campaña y persistencia | Verificado por MCP y repetido en el cierre | Ejecutar por Godot MCP Inicio → Prólogo → Vestíbulo → Custodio → Tienda → Recaudador → Recompensa. Cerrar el proceso, volver a ejecutarlo y usar Continuar. Revisar el registro y contar nodos huérfanos tras cerrar escenas. |
 | I7-08 | Datos de reglas y lectura de la esquina inferior | Implementado | Las consultas toman el texto del catálogo de palos. El índice inferior debe distinguirse de la filigrana para valores de uno y dos dígitos y para el signo oculto. |
-| I7-09 | Separar puesta en escena de DialogoNovela | Opcional · pendiente | Extraer fondos, efectos y retratos. Verificar el avance rápido, Saltar y Movimiento reducido. |
+| I7-09 | Separar puesta en escena de DialogoNovela | Opcional · no se hizo en el cierre | Extraer fondos, efectos y retratos. Verificar el avance rápido, Saltar y Movimiento reducido. |
 | I7-10 | Dirección de novela visual y rutas de la Casa | Verificado en Godot | Comprobar NVL a página completa, decisiones M1–M4, ritmo y música, movimiento de retratos, los eventos E1–E5 y las pistas de derrota por mesa. |
-| I7-11 | Claridad de Máscaras y objetos tras el piloto | Pendiente | Verificar que se entienda el intervalo antes de decidir y que la tienda indique cómo se activa cada objeto y qué modifica. Ver [alcance de I7-11](#i7-11--claridad-de-máscaras-y-objetos). |
+| I7-11 | Claridad de Máscaras y objetos tras el piloto | Completada | Verificar que se entienda el intervalo antes de decidir y que la tienda indique cómo se activa cada objeto y qué modifica. Ver [alcance de I7-11](#i7-11--claridad-de-máscaras-y-objetos). |
 
 ## Decisiones de diseño
 
@@ -152,6 +171,81 @@ Los tres participantes de I6-07 consultaron Ayuda al resolver una Máscara y lle
 1. **Primera Máscara.** Revisar el consejo existente y ajustar el texto junto a «Total posible». Explicar que cada Máscara oculta aporta de 1 a 10 al intervalo y que el valor exacto se revela al plantarse o al usar una Lente de humo. El aviso debe aparecer en la primera ocasión cuando los consejos estén habilitados, conservar el foco y dejar activas las acciones de mesa. Verificar una y dos Máscaras, el uso de la Lente y la revelación al plantarse. Entregar el commit, capturas a 1024 × 576 con texto normal y al 140 %, y resultados GUT.
 2. **Activación de objetos.** En la tienda y el inventario, aclarar si el efecto es automático o manual y qué cifra modifica. La Corona añade +2 al multiplicador al plantarse con una Máscara oculta en una mano válida. La Lente requiere activación y se consume al revelar las Máscaras. Mantener los precios, bonos y reglas de mesa durante este ajuste.
 3. **Orientación y confirmación.** Conservar el Plano como referencia y comprobar que el Gabinete se identifique al obtener el primer sello. Revisar la señal visual o sonora de activación de reliquias y la claridad del mensaje al agotar campanadas.
+
+### Cierre de I7-11 (1 de diciembre de 2026)
+
+Rama `iteracion-07`, sobre `a821235`. Los precios y las reglas de mesa no cambian en este ajuste. El bono de la Corona se cambió aparte, en [I7-03](#cierre-del-balance-i7-02-e-i7-03-1-de-diciembre-de-2026), y los textos lo leen del catálogo.
+
+| Hallazgo del piloto | Cambio |
+| --- | --- |
+| Los tres consultaron Ayuda para entender la Máscara | El consejo de la Máscara sale **antes** que el de los botones la primera vez que hay una oculta: «Máscara oculta: vale 1–10. Se revela al plantarte.». Señala el total posible, no bloquea el ratón y deja el foco y las acciones de mesa activas. Junto a «Total posible», la línea `9 + ?` / `1 oculta` pasa a «9 + Máscara (1–10)» y «se revela al plantarte». Con dos: «4 + 2 Máscaras (2–20)». Si se lleva una Lente, dice «Lente o plantarte la revela». |
+| Una ficha confundió la Llave con la Lente; dudas sobre la Corona | Cada objeto del catálogo dice si es **automático** o se **usa** y qué cifra cambia (`activacion`, `modifica`). La vitrina lo muestra bajo el nombre («AUTOMÁTICO · MULTIPLICADOR»), el inventario lo pone en la placa («AUTOMÁTICO» o «USAR») y la oferta inicial lo antepone al efecto. Las descripciones toman las cifras del catálogo (`{bono}`, `{fichas}`, `{veces}`), así que no se desfasan con el balance. |
+| Pidieron una señal al activarse una reliquia | Al cerrar la mano, el resultado añade «Corona +N mult.», «Sello +1 campanada» o «Moneda +N fichas», y suena una nota de porcelana propia (`reliquia`). |
+| P1 y P2 leyeron la derrota como «perder diez años» | La pista de la derrota dice qué se acabó y cuánto faltó: «Sin campanadas: faltaron 185 puntos · 1 mano · …». El mensaje del controlador dice lo mismo. |
+| El Plano y el Gabinete | Sin cambios: el piloto llegó al Gabinete con el Plano en las tres sesiones. |
+
+**Al revisar las capturas salieron dos fallos más, ya corregidos.** Con cuatro objetos, el inventario de la pausa se salía del marco por la derecha. Ya pasaba en `121ee01`, pero solo se nota con tres o más objetos; el marco del menú ahora crece también a lo ancho. Además, la oferta inicial al 140 % se cortaba por arriba, y sus opciones se ensanchan con el tamaño del texto.
+
+`tests/test_claridad_i7_11.gd` (10 pruebas) cubre una y dos Máscaras, la Lente, la revelación al plantarse, el modo de cada objeto en catálogo, vitrina e inventario, las tres activaciones, la derrota, el inventario con cuatro objetos y la oferta al 100 % y al 140 %. Capturas a 1024 × 576 en `juego/exportaciones/qa/i7_cierre/` con `tests/qa_cierre_i7.gd`.
+
+### Cierre del balance I7-02 e I7-03 (1 de diciembre de 2026)
+
+`tests/sim_campana.gd` añade una **política de compras**: en cada visita a la tienda compra, en orden, Corona, Sello y Lente si alcanza el saldo, sin ahorrar. También añade grupos de estrategias (`--grupo=i702|i703|curva|moneda`), cambios de un valor en memoria (`--cambio=objeto.corona.bono_multiplicador=1`) y un detalle por estrategia (`--detalle`): Quiebras y campanadas restantes por mesa, fichas de la Moneda, gasto y en qué mesa se compra cada objeto. Todas las variantes usan las mismas 1.000 semillas y omiten las recompensas.
+
+**Pruebas de un valor por vez (margen 6).**
+
+| Cambio probado | Sin compras: Coleccionista · Dueño · campaña | Con la Corona sola: Dueño · campaña | Decisión |
+| --- | --- | --- | --- |
+| Ninguno (línea base) | 94 % · 34 % · 25 % | 93 % · 82 % | — |
+| Corona +1 al multiplicador | igual | 73 % · 62 % | **Adoptada** |
+| Corona a 20 fichas | igual | 93 % · 80 % | Descartada: se sigue comprando antes del Recaudador |
+| Corona a 25 fichas | igual | 93 % · 75 % | Descartada: retrasa la compra, pero no cambia el efecto |
+| Coleccionista meta 750 | 87 % · 35 % · 23 % | — | Descartada: apenas por debajo del Recaudador (88 %) |
+| Coleccionista meta 800 | 78 % · 35 % · 21 % | — | Descartada: con margen 8 cae al 40 % |
+| Coleccionista meta 850 | 65 % · 36 % · 18 % | — | Descartada: salto demasiado grande |
+| **Coleccionista 11 campanadas** | 83 % · 35 % · 23 % | — | **Adoptada**: 83 % frente al 88 % del Recaudador; con margen 8, 53 % |
+| Coleccionista 10 campanadas | 60 % · 36 % · 17 % | — | Descartada |
+| Moneda 3 o 4 fichas por exacto (con Corona +1) | — | Moneda con compras: 66 % y 67 % frente a 66 % sin objeto | Descartada: no cambia nada |
+
+**Valores adoptados.** Corona del riesgo **+1** al multiplicador (era +2). Coleccionista **25 · 700 · 11** (eran 12 campanadas). Precios, Sello, Lente, Moneda y el resto de mesas sin cambios.
+
+**Resultado con los valores adoptados** (1.000 semillas por fila):
+
+| Estrategia | Margen | Custodio | Recaudador | Coleccionista | Dueño | Campañas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sin objeto ni compras | 4 | 88 % | 79 % | 85 % | 43 % | 25 % |
+| **Sin objeto ni compras** | **6** | **89 %** | **88 %** | **83 %** | **35 %** | **23 %** |
+| Sin objeto ni compras | 8 | 81 % | 81 % | 53 % | 9 % | 3 % |
+| Lente inicial, sin compras | 6 | 91 % | 88 % | 83 % | 35 % | 23 % |
+| Sello inicial, sin compras | 6 | 95 % | 94 % | 94 % | 43 % | 36 % |
+| Moneda inicial, sin compras | 6 | 89 % | 88 % | 83 % | 35 % | 23 % |
+| Sin objeto, compra | 6 | 89 % | 93 % | 99 % | 80 % | 66 % |
+| Lente inicial, compra | 6 | 91 % | 93 % | 99 % | 80 % | 67 % |
+| Sello inicial, compra | 6 | 95 % | 95 % | 100 % | 80 % | 73 % |
+| Moneda inicial, compra | 6 | 89 % | 91 % | 100 % | 81 % | 65 % |
+| Solo Corona | 6 | 89 % | 96 % | 97 % | 73 % | 61 % |
+| Solo Sello | 6 | 89 % | 92 % | 94 % | 42 % | 33 % |
+| Corona y Sello | 6 | 89 % | 96 % | 99 % | 79 % | 67 % |
+
+Con margen 4, comprando, el Dueño queda en 82 % y la campaña en 55 %. Con margen 8, en 51 % y 39 %. Las tablas completas, con Quiebras, campanadas, fichas y compras, se generan con los comandos de [Balance de campaña](BALANCE_CAMPANA.md#repetir-la-prueba).
+
+**Lectura.**
+
+- **Referencia del Dueño sin compras:** 35 % con margen 6, dentro del 30–40 %. Con margen 4 sube a 43 % y con margen 8 baja a 9 %.
+- **Curva Recaudador → Coleccionista → Dueño:** con margen 6 ya baja en cada mesa (88 % → 83 % → 35 %). Con margen 4 la Coleccionista (85 %) sigue por encima del Recaudador (79 %): el bot que pide mucho se queda sin fichas en el Recaudador.
+- **Comprar ayuda sin volver la campaña segura:** con la política de compras, la campaña pasa del 23 % al 66 % (antes, del 25 % al 84 %). La Corona sigue siendo la compra que más pesa (61 % sola, frente al 33 % del Sello solo). Con compras, la Coleccionista sigue en el 99 %.
+- **Objetos iniciales:** el Sello es el único que cambia el resultado (36 % sin compras, frente al 23 % sin objeto). La Lente apenas cambia nada para este bot, que la gasta en la primera Máscara y no la usa para decidir; el valor que tiene para una persona no se mide aquí. La Moneda gana unas 4,7 fichas por intento y adelanta el Sello del Recaudador (mesa media 1,5 frente a 2,0), pero no gana más campañas ni con 3 o 4 fichas por exacto: con esta política sobran fichas y todo se compra antes del Dueño. **Darle motivo a la Lente y a la Moneda requiere un cambio de regla, que queda para decisión del equipo.**
+- **M1–M3 sin medir:** las cinco fichas de M1, la campanada de M2 en la Coleccionista y la Máscara de 10 de M3 no entran en esta simulación, que no toma decisiones de novela. Con M2 aceptada, la Coleccionista tiene una campanada más (12).
+
+### Cierre de I7-05: foco y mando (1 de diciembre de 2026)
+
+`tests/test_foco_i7_05.gd` recorre mesa → pausa → inventario → regreso → reanudar con eventos de mando simulados. Salieron tres fallos:
+
+- **`ui_accept` y `ui_cancel` no tenían botón de mando.** Las acciones de interfaz de Godot solo traen teclas, así que A no pulsaba el botón enfocado y B no volvía atrás. La prueba de I6 no lo detectó porque no comprobaba esas dos acciones. `herramienta_acciones.gd` añade A y B, conserva Intro, Espacio y Esc, y la prueba de acciones ahora las exige.
+- **La cruceta salía de la pausa hacia las cartas de la mesa.** Ahora solo admite el foco la capa abierta que se dibuja más arriba (`Casino._limitar_foco`, con `focus_behavior_recursive`). «Ver baraja» desde la pausa sigue funcionando porque se dibuja sobre el menú.
+- **Al volver de Inventario u Opciones, el foco iba a Reanudar.** Ahora vuelve al botón que abrió la subpantalla. «Seguir jugando» en la confirmación vuelve a «Volver al inicio».
+
+Pendiente: el recorrido con un **mando físico**, porque el equipo no tiene uno. Las pruebas usan los mismos eventos que envía un mando, pero no cubren el emparejado, la zona muerta del stick ni otros modelos de mando.
 
 ## Línea base de simulación (`I7-01`, 29 de noviembre de 2026)
 

@@ -24,7 +24,8 @@ func test_reglas_de_coleccionista_y_dueno_siguen_el_balance_de_campana() -> void
 	# se puede superar sin compras en torno a un tercio de las veces.
 	for nivel in [2, 3]:
 		var m := control(nueva(), nivel)
-		var esperado: Array = [[25, 700, 12, 12], [25, 750, 17, 17]][nivel - 2]
+		# I7-03: la Coleccionista pasa de 12 a 11 campanadas para exigir más que el Recaudador.
+		var esperado: Array = [[25, 700, 11, 11], [25, 750, 17, 17]][nivel - 2]
 		assert_eq([m.partida.umbral, m.partida.meta, m.presupuesto, m.partida.campanadas], esperado)
 
 func test_recepcion_unica_y_puertas() -> void:
@@ -81,8 +82,9 @@ func test_lente_muestra_solo_mascaras_actuales_y_corona_requiere_otra() -> void:
 	m.procesar_comando(PedirCarta.new())
 	assert_true(m.obtener_vista().cartas[2].oculta)
 	m.procesar_comando(Plantarse.new())
-	assert_eq(m.obtener_vista().ultima_mano.corona,2)
-	assert_eq(m.obtener_vista().ultima_mano.puntos,60)
+	assert_eq(m.obtener_vista().ultima_mano.corona, CampanaCasino.TIENDA.buscar("corona").bono_multiplicador)
+	# 3 + 4 + 5 = 12, multiplicador 3 (base y Ascenso) más el bono de la Corona.
+	assert_eq(m.obtener_vista().ultima_mano.puntos, 12 * (3 + CampanaCasino.TIENDA.buscar("corona").bono_multiplicador))
 
 func test_lente_sin_mascara_nueva_y_limites_de_amuletos() -> void:
 	var c := nueva()
@@ -94,7 +96,7 @@ func test_lente_sin_mascara_nueva_y_limites_de_amuletos() -> void:
 		m.procesar_comando(IniciarMano.new())
 		if i == 0: assert_true(m.usar_lente())
 		m.procesar_comando(Plantarse.new())
-		assert_eq(m.obtener_vista().ultima_mano.get("corona",0),0 if i==0 else 2)
+		assert_eq(m.obtener_vista().ultima_mano.get("corona",0),0 if i==0 else CampanaCasino.TIENDA.buscar("corona").bono_multiplicador)
 	# Tres manos cuestan tres campanadas; el Sello devuelve solo una por mesa.
 	assert_eq(m.partida.campanadas,8)
 	m.partida.meta = 1000

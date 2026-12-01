@@ -60,7 +60,7 @@ La vitrina del Gabinete abre tras el primer sello. Los precios están en `datos/
 | Objeto | Tipo | Precio | Efecto | Límite | Función en la jugabilidad |
 | --- | --- | ---: | --- | --- | --- |
 | **Lente de humo** | Consumible | 6 | Revela todas las Máscaras ocultas de la mano | Hasta 2 en el inventario; se gasta al usarla | Convierte una decisión a ciegas en una informada: saber si conviene pedir otra carta |
-| **Corona del riesgo** | Amuleto | 15 | +2 al multiplicador al plantarse con una Máscara aún oculta en una mano válida | Uno | Premia el riesgo: plantarse sin conocer el valor de la Máscara |
+| **Corona del riesgo** | Amuleto | 15 | +1 al multiplicador al plantarse con una Máscara aún oculta en una mano válida (era +2 hasta I7) | Uno | Premia el riesgo: plantarse sin conocer el valor de la Máscara |
 | **Sello del prudente** | Amuleto | 12 | Recupera una campanada al cerrar una mano 3 o más por debajo del umbral | Una vez por mesa | Premia plantarse pronto: compensa una mano baja con otra oportunidad |
 | **Moneda mellada** | Amuleto | 10 | +2 fichas por cada Punto exacto | Tres veces por mesa | Economía: buscar el umbral exacto para ahorrar para la tienda |
 | **Retirar una carta** | Servicio | 4 | Quita una carta de la baraja | Deben quedar al menos 12 | Construir la baraja: sacar cartas que estorban |
@@ -151,7 +151,7 @@ Cifras de `datos/mesas/mesas_campana.tres`.
 | --- | ---: | ---: | ---: | --- | --- |
 | **I · Custodio** | 17 | 200 | 10 | Ninguna | Las reglas básicas: pedir, plantarse, Quiebra y patrones |
 | **II · Recaudador** | 21 | 400 | 12 | +15 fichas al sentarse; cada carta pedida tras el reparto cuesta una ficha | Administrar fichas y valorar cada petición |
-| **III · Coleccionista** | 25 | 700 | 12 | Retiene la carta de mayor valor de cada mano cerrada (incluida una Quiebra) hasta el final del encuentro | Adaptarse a una baraja que pierde sus cartas altas |
+| **III · Coleccionista** | 25 | 700 | 11 | Retiene la carta de mayor valor de cada mano cerrada (incluida una Quiebra) hasta el final del encuentro | Adaptarse a una baraja que pierde sus cartas altas |
 | **IV · Dueño** | 25 → 17 | 750 | 17 | El umbral baja uno tras cada mano sin Quiebra, hasta 17 | Cambiar de estrategia a medida que el límite se estrecha |
 
 ---
@@ -161,7 +161,7 @@ Cifras de `datos/mesas/mesas_campana.tres`.
 | Elemento | Interactúa con | Resultado |
 | --- | --- | --- |
 | Lente de humo | Máscaras de la mano | Las revela; el intervalo pasa a ser exacto |
-| Corona del riesgo | Máscaras ocultas al plantarse | +2 al multiplicador si la mano es válida |
+| Corona del riesgo | Máscaras ocultas al plantarse | +1 al multiplicador si la mano es válida |
 | Sello del prudente | Umbral y campanadas | Una campanada de vuelta tras una mano baja |
 | Moneda mellada | Punto exacto y fichas | +2 fichas por exacto |
 | Retirar y ajustar | Baraja y patrones | Cambian la probabilidad de cada valor y palo |
