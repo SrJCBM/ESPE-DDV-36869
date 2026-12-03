@@ -16,4 +16,5 @@ static func escala() -> float:
 
 ## Tamaño mínimo aplicado y escalado según Opciones (N-4: firma, cierre, acera y Plano).
 static func lectura(puntos: int, escala_texto := -1.0) -> int:
-	return roundi(tamano(puntos) * (escala() if escala_texto < 0.0 else escala_texto))
+	# N-8: al 90 % tampoco baja del mínimo.
+	return maxi(roundi(puntos * (escala() if escala_texto < 0.0 else escala_texto)), MINIMA)

@@ -584,7 +584,15 @@ func examinar(nota := "") -> void:
 ## Prólogo de novela visual antes de la entrada (I5-10). Al terminar o saltarlo, el jugador
 ## aparece frente a la fachada con el control.
 func iniciar_prologo() -> void:
+	_olvidar_prologo()
 	reproducir_cinematica(GuionCasino.PROLOGO, _completar_prologo)
+
+## N-7: al repetir el prólogo, sus elecciones se vuelven a tomar; las del intento anterior
+## (invitación quemada, farolero) no deben sobrevivir si ahora se elige otra cosa.
+func _olvidar_prologo() -> void:
+	for clave in GuionCasino.CLAVES_PROLOGO:
+		if clave != "prologo_visto":
+			campana.historia.erase(clave)
 
 ## Al terminar o saltar el prólogo (H-09): las elecciones hechas se conservan y las que faltan
 ## toman el valor canónico (sin motivo, «taller»).
@@ -715,6 +723,7 @@ func _tras_derrota() -> void:
 	var revivir := campana.historia.has("reintento_prologo")
 	_nuevo_intento()
 	if revivir:
+		_olvidar_prologo()
 		reproducir_cinematica(GuionCasino.prologo_abreviado(), _completar_prologo)
 
 func _nuevo_intento() -> void:

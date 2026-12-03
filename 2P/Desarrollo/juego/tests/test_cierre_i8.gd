@@ -315,3 +315,20 @@ func test_firma_y_cierre_siguen_el_tamano_de_texto() -> void:
 	assert_eq(juego.libro.cuerpo.get_theme_font_size("font_size"), 28, "El resumen del cierre al 140 %")
 	juego._cerrar()
 	assert_eq(juego.libro.escala_texto, 1.0, "Los demás avisos conservan su tamaño")
+
+# --- Tercera pasada (N-7, N-8) ---
+
+func test_repetir_el_prologo_no_arrastra_elecciones_del_intento_anterior() -> void:
+	var juego = _casino()
+	juego.campana.historia.merge({"quemo_invitacion": "si", "farolero_hablo": "si", "farolero": "escucho", "motivo": "ignacio"})
+	juego.iniciar_prologo()
+	for clave in ["quemo_invitacion", "farolero_hablo", "farolero", "motivo"]:
+		assert_false(juego.campana.historia.has(clave), "N-7: %s se vuelve a elegir" % clave)
+	juego.historia.saltar()
+	assert_eq(juego.campana.historia.get("motivo"), "taller")
+	assert_false(juego.campana.historia.has("quemo_invitacion"))
+
+func test_al_90_por_ciento_no_se_baja_del_minimo() -> void:
+	assert_eq(Tipografia.lectura(16, 0.9), Tipografia.MINIMA, "N-8")
+	assert_eq(Tipografia.lectura(17, 0.9), Tipografia.MINIMA)
+	assert_eq(Tipografia.lectura(30, 1.4), 42)
