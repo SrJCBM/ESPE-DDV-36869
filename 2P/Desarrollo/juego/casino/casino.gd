@@ -283,7 +283,7 @@ func _entrar_desde_menu() -> void:
 ## Firma de la invitación (I8-08) antes del prólogo de una partida nueva.
 func abrir_firma() -> void:
 	visitante.bloqueado = true
-	firma.abrir(AjustesJuego.protagonista(), AjustesJuego.movimiento_reducido())
+	firma.abrir(AjustesJuego.movimiento_reducido())
 
 func _al_firmar(nombre: String, apellido: String) -> void:
 	audio.reproducir(&"sello")

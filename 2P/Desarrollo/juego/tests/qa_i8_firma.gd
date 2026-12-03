@@ -34,7 +34,7 @@ func _r() -> void:
 		AjustesJuego.guardar_lectura("tamano_texto", tamano)
 		# 1. Firma con el nombre por defecto, con uno largo con tildes y con el foco en Firmar.
 		var j := await _juego()
-		j.firma.abrir({}, true)
+		j.firma.abrir(true)
 		await _foto("01_firma_defecto_%s" % tamano)
 		j.firma.nombre.text = "Maximiliano José"
 		j.firma.apellido.text = "Villalobos-Ñúñez"

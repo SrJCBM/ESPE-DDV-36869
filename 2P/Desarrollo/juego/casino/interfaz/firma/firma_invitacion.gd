@@ -2,8 +2,8 @@ extends Control
 ## Firma de la invitación (I8-08): antes del prólogo de una partida nueva, el jugador escribe
 ## el nombre y el apellido que la anfitriona pondrá en lugar del de Ignacio Ferrer. El texto de
 ## la invitación flota al fondo, bajo un haz de luz fría, y se reescribe mientras se teclea.
-## Con los campos vacíos se usa el nombre del guion (Klein Moretti). Con mando basta pulsar A
-## sobre «Firmar»: los campos ya traen el último nombre firmado.
+## Los campos empiezan vacíos. Si se firma sin escribir nada, se usa el nombre del guion
+## (Klein Moretti); cada campo vacío toma su parte. Con mando basta bajar a «Firmar» y pulsar A.
 
 signal firmada(nombre: String, apellido: String)
 
@@ -133,7 +133,7 @@ func _ready() -> void:
 	boton_firmar.pressed.connect(firmar)
 	boton_firmar.focus_entered.connect(_seguir_foco)
 	add_child(boton_firmar)
-	var ayuda := Libro.rotulo("Vacío: %s %s · %s · firmar" % [_defecto.nombre, _defecto.apellido, Acciones.tecla(Acciones.ACEPTAR)], 15, Color(TINTA, 0.6))
+	var ayuda := Libro.rotulo("%s · firmar" % Acciones.tecla(Acciones.ACEPTAR), 15, Color(TINTA, 0.6))
 	ayuda.name = "Ayuda"
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ayuda.position = Vector2(560, 636)
@@ -164,17 +164,16 @@ func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 	campo.add_theme_stylebox_override(&"focus", foco)
 	add_child(campo)
 
-## Abre la firma con el último nombre firmado (o el del guion) ya escrito y seleccionado.
-func abrir(previo: Dictionary, reducido := false) -> void:
+## Abre la firma con los dos campos vacíos y el foco en el nombre.
+func abrir(reducido := false) -> void:
 	movimiento_reducido = reducido
 	_firmando = false
 	modulate.a = 1.0
-	nombre.text = str(previo.get("nombre", "")) if not str(previo.get("nombre", "")).is_empty() else _defecto.nombre
-	apellido.text = str(previo.get("apellido", "")) if not str(previo.get("apellido", "")).is_empty() else _defecto.apellido
+	nombre.clear()
+	apellido.clear()
 	_reescribir()
 	show()
 	nombre.grab_focus()
-	nombre.select_all()
 
 ## Nombre limpio: solo letras (con tildes), espacios, apóstrofos, guiones y puntos; sin llaves
 ## que el guion pudiera tomar por marcas. Vacío, el del guion.
@@ -209,8 +208,9 @@ func _terminar(n: String, a: String) -> void:
 	firmada.emit(n, a)
 
 func _reescribir() -> void:
-	var n := limpiar(nombre.text, _defecto.nombre)
-	var a := limpiar(apellido.text, _defecto.apellido)
+	# Mientras un campo está vacío, la invitación deja su hueco: el nombre del guion no se anuncia.
+	var n := limpiar(nombre.text, "________")
+	var a := limpiar(apellido.text, "________")
 	_invitacion.text = "[i]La Casa tiene el honor de invitar a[/i] [s]D. Ignacio Ferrer[/s] [i]D. %s %s a la última mesa. Acudo por mi propia voluntad. La deuda no espera.[/i]" % [n.replace("[", ""), a.replace("[", "")]
 
 func _seguir_foco() -> void:
@@ -227,13 +227,13 @@ func _process(delta: float) -> void:
 		_linea.brillo = 0.5 + sin(_tiempo * 2.4) * 0.5
 	_linea.queue_redraw()
 
-## Esc deja el nombre por defecto en los campos; no cierra la firma, que no tiene «atrás».
+## Esc vacía los campos (firmar así da el nombre del guion); no cierra la firma, que no tiene «atrás».
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
 		return
 	if evento.is_action_pressed(Acciones.VOLVER):
-		nombre.text = _defecto.nombre
-		apellido.text = _defecto.apellido
+		nombre.clear()
+		apellido.clear()
 		_reescribir()
 		boton_firmar.grab_focus()
 		get_viewport().set_input_as_handled()

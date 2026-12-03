@@ -154,8 +154,9 @@ func test_limpiar_nombre_largo_tildes_y_marcas() -> void:
 func test_firma_sustituye_el_nombre_y_sobrevive() -> void:
 	var juego = _casino()
 	var firma: FirmaInvitacion = juego.firma
-	firma.abrir({}, true)
-	assert_eq(firma.nombre.text, "Klein", "Por defecto, el nombre del guion")
+	firma.abrir(true)
+	assert_eq(firma.nombre.text, "", "Los campos empiezan vacíos")
+	assert_eq(firma.apellido.text, "")
 	assert_true(firma.nombre.has_focus())
 	firma.nombre.text = "Ágata"
 	firma.apellido.text = "Villalobos-Iturriaga"
@@ -175,16 +176,30 @@ func test_firma_sustituye_el_nombre_y_sobrevive() -> void:
 	juego._intento_en_blanco()
 	assert_eq(juego.campana.nombre, "Ágata")
 
-func test_firma_con_mando_acepta_el_nombre_previo() -> void:
+func test_firmar_en_blanco_da_el_nombre_del_guion() -> void:
 	var juego = _casino()
 	var firma: FirmaInvitacion = juego.firma
-	firma.abrir({"nombre": "Lía", "apellido": "Soto"}, true)
+	firma.abrir(true)
+	firma.firmar()
+	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
+	# Solo el apellido vacío: el nombre escrito se respeta y el apellido es el del guion.
+	firma.abrir(true)
+	firma.nombre.text = "Lía"
+	firma.firmar()
+	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Moretti"])
+
+func test_firma_con_mando_vacia_y_firma() -> void:
+	var juego = _casino()
+	var firma: FirmaInvitacion = juego.firma
+	firma.abrir(true)
+	firma.nombre.text = "Lía"
+	firma.apellido.text = "Soto"
 	assert_eq(juego.pantallas.superior(), &"firma")
 	var cancelar := InputEventJoypadButton.new()
 	cancelar.button_index = JOY_BUTTON_B
 	cancelar.pressed = true
 	firma._unhandled_input(cancelar)
-	assert_eq(firma.nombre.text, "Klein", "Esc devuelve el nombre del guion")
+	assert_eq(firma.nombre.text, "", "B vacía los campos")
 	assert_true(firma.boton_firmar.has_focus(), "y deja el foco en Firmar para el mando")
 	firma.boton_firmar.pressed.emit()
 	assert_eq(juego.campana.nombre, "Klein")
