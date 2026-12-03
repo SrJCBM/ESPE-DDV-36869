@@ -131,8 +131,9 @@ func test_saltar_el_prologo_no_lo_marca_como_visto() -> void:
 	assert_false(juego.historia.visible)
 	assert_false(juego.visitante.bloqueado)
 	assert_false(juego.campana.historia.has("prologo_visto"))
+	assert_eq(juego.campana.historia.get("motivo"), "taller", "Sin motivo elegido, «taller» (H-09)")
 
-func test_esc_no_cierra_el_prologo() -> void:
+func test_esc_pausa_el_prologo_sin_cerrarlo() -> void:
 	var juego = _casino()
 	juego.iniciar_prologo()
 	var tecla := InputEventKey.new()
@@ -141,7 +142,7 @@ func test_esc_no_cierra_el_prologo() -> void:
 	tecla.pressed = true
 	juego.get_viewport().push_input(tecla)
 	assert_true(juego.historia.visible, "Solo «Saltar» deja la historia")
-	assert_false(juego.menu.visible, "Ni abre la pausa")
+	assert_true(juego.menu.visible, "Esc llega a la pausa (H-05)")
 	assert_true(juego.historia.boton_saltar.visible)
 
 func test_una_ilustracion_pendiente_muestra_su_id_y_descripcion() -> void:
@@ -500,7 +501,20 @@ func test_i7_los_eventos_encadenan_decisiones_y_persisten_las_consecuencias() ->
 			juego.historia.avanzar()
 		else:
 			juego.historia.elegir(0)
+	# H-09: un interludio por cruce; E4 llega en el cruce siguiente y E5 ante la mesa del Dueño.
+	assert_false(juego.cinematica.activa, "E3 no encadena E4 en el mismo cruce")
+	juego.interactuar({"tipo": "puerta", "destino": "dueno"})
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["e4"])
+	for _paso in range(8):
+		if juego.historia.actual == "sombra":
+			break
+		juego.historia.completar()
+		juego.historia.avanzar()
 	assert_eq(juego.historia.actual, "sombra")
+	_recorrer(juego.historia, 20)
+	assert_false(juego.cinematica.activa, "E4 tampoco encadena E5")
+	juego._presentar_jefe()
+	assert_eq(juego.historia.conversacion, Eventos.ESCENAS["e5"])
 	_recorrer(juego.historia, 20)
 	var cargada := CampanaCasino.desde_datos(JSON.parse_string(JSON.stringify(c.a_datos())))
 	assert_eq(cargada.historia, c.historia)

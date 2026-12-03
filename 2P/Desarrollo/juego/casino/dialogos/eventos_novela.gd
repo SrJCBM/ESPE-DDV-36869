@@ -24,14 +24,23 @@ static func al_cruzar(campana: CampanaCasino, origen: String, destino: String) -
 			return "e2"
 		if campana.superadas == 2 and not campana.historia.has("decision.m2"):
 			return "m2"
+	# H-09: un interludio por cruce. E3 al volver hacia el vestíbulo; E4 en otro cruce, por los
+	# pasillos del fondo; E5 queda para la mesa del Dueño (al_presentar_mesa).
 	if campana.superadas >= 3:
 		if campana.superadas == 3 and origen == "coleccionista" and not campana.historia.has("decision.m3"):
 			return "m3"
-		if destino in ["vestibulo", "pasillo_dueno", "dueno"]:
-			if not visto(campana, "e3"):
-				return "e3"
-			if not visto(campana, "e4"):
-				return "e4"
-		if destino in ["pasillo_dueno", "dueno"] and not visto(campana, "e5"):
-			return "e5"
+		if destino in ["vestibulo", "pasillo_dueno", "dueno"] and not visto(campana, "e3"):
+			return "e3"
+		if destino in ["pasillo_coleccionista", "pasillo_dueno", "dueno"] and visto(campana, "e3") and not visto(campana, "e4"):
+			return "e4"
+	return ""
+
+## Tras un interludio, solo E2 encadena otro en el mismo cruce: la oferta de M2 (H-09).
+static func encadena(id: String) -> bool:
+	return id == "e2"
+
+## E5 se oye al acercarse a la mesa del Dueño, antes de su presentación (H-09).
+static func al_presentar_mesa(campana: CampanaCasino, sala: String) -> String:
+	if sala == "dueno" and campana.superadas == 3 and visto(campana, "e4") and not visto(campana, "e5"):
+		return "e5"
 	return ""

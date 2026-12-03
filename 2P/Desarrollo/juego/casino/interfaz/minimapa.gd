@@ -74,8 +74,8 @@ func _dibujar_sala() -> void:
 		draw_rect(Rect2(PLANO.position + mueble.position * factor, mueble.size * factor), Color("a48761"))
 	for punto in _puntos:
 		var pos := PLANO.position + Vector2(punto.pos) * factor
-		if punto.tipo in ["puerta", "salida"]:
-			draw_rect(Rect2(pos - Vector2.ONE * 2.5, Vector2.ONE * 5), tinta)
+		if punto.tipo in ["puerta", "salida", "casa"]:
+			draw_rect(Rect2(pos - Vector2.ONE * 2.5, Vector2.ONE * 5), Libro.ORO if punto.tipo == "casa" else tinta)
 		else:
 			draw_circle(pos, 2.2, Color("77502c"), true, -1, true)
 	var jugador := PLANO.position + _posicion * factor
@@ -110,9 +110,10 @@ func _dibujar_plano() -> void:
 	for punto in _puntos:
 		var pos: Vector2 = a_plano.call(Vector2(punto.pos))
 		var rotulo := _rotulo_punto(punto)
-		if punto.tipo in ["puerta", "salida"]:
-			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), tinta)
-			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), Libro.ORO, false, 2)
+		if punto.tipo in ["puerta", "salida", "casa"]:
+			# H-08: «Volver a casa» es una salida (dorada), no un punto que examinar.
+			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), Libro.ORO if punto.tipo == "casa" else tinta)
+			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), tinta if punto.tipo == "casa" else Libro.ORO, false, 2)
 		else:
 			draw_circle(pos, 7, Color("77502c"), true, -1, true)
 			draw_circle(pos, 7, PAPEL, false, 2, true)
@@ -120,7 +121,7 @@ func _dibujar_plano() -> void:
 	var jugador: Vector2 = a_plano.call(_posicion)
 	draw_circle(jugador, 11, tinta)
 	draw_circle(jugador, 7, Color("f7e6be"))
-	_centrar("•  Estás aquí      ■  Puerta      ●  Se puede examinar o hablar", Vector2(720, 650), 640, 16)
+	_centrar("•  Estás aquí      ■  Puerta o salida      ●  Se puede examinar o hablar", Vector2(720, 650), 700, 16)
 	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 690), 250, 16)
 
 ## Qué dice cada punto del plano ampliado: adónde lleva una puerta o qué se hace en él.
@@ -131,6 +132,7 @@ func _rotulo_punto(punto: Dictionary) -> String:
 			return "Portón"
 		return "→ %s" % NOMBRES.get(destino, destino)
 	match str(punto.tipo):
+		"casa": return "↓ Salida · Volver a casa"
 		"mesa": return "Mesa del crupier"
 		"anfitriona": return "La anfitriona"
 		"tienda": return "Vitrina"

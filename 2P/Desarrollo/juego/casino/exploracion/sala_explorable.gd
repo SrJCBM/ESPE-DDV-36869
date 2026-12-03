@@ -178,7 +178,17 @@ func _figura(id: String, pies: Vector2, alto: float, sombra := 0.0) -> Sprite2D:
 
 func _punto(tipo: String, pos: Vector2, accion: String, destino := "") -> void:
 	var marca: Label
-	if tipo not in ["puerta", "salida"]:
+	if tipo == "casa":
+		# H-08: el final C es una salida; se señala como tal en la acera, no como algo que examinar.
+		marca = Libro.rotulo("↓  Volver a casa", 19, Libro.ORO)
+		marca.name = "SalidaCasa"
+		marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marca.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		marca.add_theme_stylebox_override("normal", Libro.caja(Color(0.04, 0.09, 0.07, 0.9), Libro.ORO))
+		marca.size = Vector2(210, 36)
+		marca.position = pos - Vector2(105, 44)
+		_marcas.add_child(marca)
+	elif tipo not in ["puerta", "salida"]:
 		marca = Libro.rotulo("◇", 24, Libro.ORO)
 		marca.add_theme_constant_override("outline_size", 5)
 		marca.add_theme_color_override("font_outline_color", Color("15231e"))
@@ -203,4 +213,7 @@ func marcar(elegido: Dictionary) -> void:
 		if punto.marca != null:
 			if punto.tipo == "visitante":
 				punto.marca.visible = punto == elegido
+			if punto.tipo == "casa":
+				punto.marca.modulate = Color(1.25, 1.2, 1.0) if punto == elegido else Color.WHITE
+				continue
 			punto.marca.text = "◆" if punto == elegido else "◇"

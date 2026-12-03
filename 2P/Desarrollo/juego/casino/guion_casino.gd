@@ -21,6 +21,17 @@ const CIERRES := {
 	"b": "La Casa tiene un nuevo Dueño.",
 	"c": "No entraste. La Casa esperó.",
 }
+## Elecciones del prólogo que se completan si se salta antes de hacerlas (H-09).
+const PROLOGO_POR_DEFECTO := {"motivo": "taller"}
+
+## Prólogo abreviado tras una derrota (H-04): empieza en los golpes de la puerta del taller (P2),
+## donde están los ecos, y conserva las claves de «Saltar leído» del prólogo completo.
+static func prologo_abreviado() -> Conversacion:
+	var escena: Conversacion = PROLOGO.duplicate()
+	escena.resource_name = PROLOGO.resource_path
+	escena.entradas = [{"ir": "p2c_1"}]
+	return escena
+
 ## La anfitriona en la vitrina (guion §7.4): una línea al abrirla, sin repetir la anterior, otra
 ## al comprar y otra cuando faltan fichas.
 const TIENDA_APERTURA := [
@@ -141,6 +152,7 @@ static func visitante(id: String, superadas: int) -> Conversacion:
 	if base == null:
 		return null
 	var encuentro: Conversacion = base.duplicate(true)
+	encuentro.resource_name = base.resource_path
 	var etapa := mini(superadas + 1, 3)
 	var personaje: Dictionary = encuentro.personajes[id]
 	personaje.retrato = "res://historia/retratos/%s_neutral_p%s.webp" % [id, etapa]
@@ -150,6 +162,7 @@ static func visitante(id: String, superadas: int) -> Conversacion:
 ## Aviso breve de una puerta, con su nombre como hablante.
 static func aviso_puerta(titulo: String, mensaje: String) -> Conversacion:
 	var aviso := Conversacion.new()
+	aviso.resource_name = "aviso:" + titulo
 	aviso.personajes = {"puerta": {"nombre": titulo}}
 	aviso.entradas = [{"ir": "aviso"}]
 	aviso.intervenciones = {"aviso": {"personaje": "puerta", "texto": mensaje}}
@@ -158,13 +171,14 @@ static func aviso_puerta(titulo: String, mensaje: String) -> Conversacion:
 ## La revisita al crupier tras volver de su recuerdo.
 static func revisita(jefe: String) -> Conversacion:
 	var conversacion: Conversacion = CRUPIERES[jefe].duplicate()
+	conversacion.resource_name = CRUPIERES[jefe].resource_path
 	conversacion.entradas = [{"ir": "pos_fin_recuerdo"}]
 	return conversacion
 
 ## Escena de derrota con el crupier de `sala` y, si la hay, la imagen de la última mesa.
 static func derrota(sala: String, campana: CampanaCasino, ultima_mesa: Image) -> Conversacion:
 	var escena: Conversacion = DERROTA.duplicate(true)
-	escena.resource_name = DERROTA.resource_path # Clave estable para «Saltar leído».
+	escena.resource_name = "%s@%s" % [DERROTA.resource_path, sala] # «Saltar leído» por sala (H-03).
 	var jefe: Conversacion = CRUPIERES[sala]
 	var pistas := {
 		"custodio": "Señor, pruebe a buscar el umbral justo. Esas manos le compran otro turno de campana.",

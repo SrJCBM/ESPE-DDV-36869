@@ -63,6 +63,7 @@ static func escena(sala: String, campana: CampanaCasino) -> Conversacion:
 
 static func conversacion_nota(fondo: String, titulo_nota: String, texto: String) -> Conversacion:
 	var datos := Conversacion.new()
+	datos.resource_name = "nota:" + fondo # Clave propia para «Saltar leído» (H-03).
 	datos.personajes = {"narrador": {"nombre": ""}}
 	datos.fondos = {fondo: {"ruta": "res://historia/ilustraciones/%s.webp" % fondo, "movimiento": "acercar", "descripcion": str(ILUSTRACIONES_NOTAS.get(fondo, titulo_nota))}}
 	datos.entradas = [{"ir": "nota"}]

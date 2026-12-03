@@ -57,7 +57,7 @@ func test_el_plano_ampliado_muestra_solo_la_sala() -> void:
 	juego.entrar("vestibulo")
 	juego.visitante.movido.emit()
 	var mapa = juego.minimapa
-	assert_false("CENTROS" in Minimapa.new().get_script().get_script_constant_map(), "Ya no se dibuja el recorrido del casino")
+	assert_false("CENTROS" in autofree(Minimapa.new()).get_script().get_script_constant_map(), "Ya no se dibuja el recorrido del casino")
 	var rotulos: Array = mapa._puntos.map(func(p: Dictionary) -> String: return mapa._rotulo_punto(p))
 	assert_has(rotulos, "→ Pasillo I", "Cada puerta dice adónde lleva")
 	assert_has(rotulos, "La anfitriona")

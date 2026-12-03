@@ -108,8 +108,9 @@ func test_la_derrota_ofrece_nuevo_intento_sin_tapar_el_parrafo() -> void:
 	historia.completar()
 	historia.avanzar()
 	historia.completar()
-	assert_eq(historia.botones[0].text, "Nuevo intento")
-	historia.elegir(0)
+	assert_eq(historia.botones[0].text, "Revivir el camino")
+	assert_eq(historia.botones[1].text, "Nuevo intento")
+	historia.elegir(1)
 	assert_eq(juego.sala, "entrada")
 
 func test_el_coste_de_la_mesa_no_pisa_el_nombre_de_la_accion() -> void:

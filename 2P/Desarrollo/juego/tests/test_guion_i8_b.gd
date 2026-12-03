@@ -188,21 +188,45 @@ func test_firmar_en_blanco_da_el_nombre_del_guion() -> void:
 	firma.firmar()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Moretti"])
 
-func test_firma_con_mando_vacia_y_firma() -> void:
+func test_firma_con_mando_b_vuelve_al_menu() -> void:
 	var juego = _casino()
 	var firma: FirmaInvitacion = juego.firma
-	firma.abrir(true)
+	juego.abrir_firma()
 	firma.nombre.text = "Lía"
-	firma.apellido.text = "Soto"
 	assert_eq(juego.pantallas.superior(), &"firma")
 	var cancelar := InputEventJoypadButton.new()
 	cancelar.button_index = JOY_BUTTON_B
 	cancelar.pressed = true
 	firma._unhandled_input(cancelar)
-	assert_eq(firma.nombre.text, "", "B vacía los campos")
-	assert_true(firma.boton_firmar.has_focus(), "y deja el foco en Firmar para el mando")
+	assert_false(firma.visible, "B deja la firma sin firmar (H-05)")
+	assert_true(juego.menu.visible, "y vuelve al menú de inicio")
+	assert_false(juego.cinematica.activa, "sin empezar el prólogo")
+
+func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
+	var juego = _casino()
+	var firma: FirmaInvitacion = juego.firma
+	# Primer viaje: en blanco es Klein Moretti y no hay botón de restaurar.
+	firma.abrir(true)
+	assert_false(firma.boton_restaurar.visible)
 	firma.boton_firmar.pressed.emit()
-	assert_eq(juego.campana.nombre, "Klein")
+	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
+	# Viajes siguientes: en blanco conserva el nombre firmado; el marcador lo recuerda.
+	firma.abrir(true, {"nombre": "Lía", "apellido": "Soto"})
+	assert_eq(firma.nombre.text, "", "Los campos siguen empezando vacíos")
+	assert_eq(firma.nombre.placeholder_text, "Lía")
+	assert_true(firma.boton_restaurar.visible)
+	firma.boton_firmar.pressed.emit()
+	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Soto"])
+	# «Restaurar el nombre original» escribe Klein Moretti y deja el foco en Firmar.
+	firma.abrir(true, {"nombre": "Lía", "apellido": "Soto"})
+	firma.boton_restaurar.pressed.emit()
+	assert_eq(firma.nombre.text, "Klein")
+	assert_true(firma.boton_firmar.has_focus())
+	firma.boton_firmar.pressed.emit()
+	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
+	# El casino pasa el nombre del viaje anterior al abrir la firma.
+	juego.abrir_firma()
+	assert_eq(firma.nombre.placeholder_text, "Nombre", "Tras restaurar, el marcador vuelve a ser genérico")
 
 # --- Mejoras abiertas de I8-11 ---
 

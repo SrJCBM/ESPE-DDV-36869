@@ -88,7 +88,7 @@ func test_cada_campanada_que_suena_cuenta_y_se_guarda() -> void:
 	var campana := CampanaCasino.new()
 	campana.recibir_invitacion()
 	assert_true(campana.iniciar("custodio"))
-	var controlador := ControladorMesa.new()
+	var controlador: ControladorMesa = autofree(ControladorMesa.new())
 	controlador.configurar_campana(campana)
 	assert_true(controlador.procesar_comando(IniciarMano.new()).aceptado)
 	assert_eq(campana.gastadas, 1, "Iniciar una mano hace sonar una campanada")

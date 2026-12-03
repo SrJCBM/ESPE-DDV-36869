@@ -67,6 +67,9 @@ var pantallas := PilaPantallas.new()
 ## Guardado automático de la campaña (I5). Solo se activa cuando el casino es la escena
 ## principal, para que las pruebas que montan el casino no toquen la partida de quien juega.
 var guardado_activo := false
+const VELO_NORMAL := Color(0.015, 0.035, 0.026, 0.66)
+## Fondo del cierre (H-04): oscuro y opaco, sin la sala ni el HUD detrás.
+const VELO_CIERRE := Color(0.012, 0.02, 0.018, 1.0)
 
 func _ready() -> void:
 	# Hasta que entren en el árbol, un Control cuenta como visible.
@@ -125,7 +128,7 @@ func _ready() -> void:
 	dialogo.musica_cambiada.connect(_musica_del_guion)
 	dialogo.visibility_changed.connect(_actualizar_mezcla_dialogo)
 	velo.size = BASE
-	velo.color = Color(0.015, 0.035, 0.026, 0.66)
+	velo.color = VELO_NORMAL
 	pagina.add_child(velo)
 	pagina.add_child(libro)
 	pagina.add_child(vitrina)
@@ -137,6 +140,7 @@ func _ready() -> void:
 	pagina.add_child(cinematica)
 	pagina.add_child(firma)
 	firma.firmada.connect(_al_firmar)
+	firma.cancelada.connect(_al_cancelar_firma)
 	historia.formatear = _formatear
 	# Saltar leído (I8): solo la partida real recuerda lo leído; las pruebas leen como antes.
 	for novela in [dialogo, historia]:
@@ -196,22 +200,34 @@ func _registrar_pantallas() -> void:
 	pantallas.registrar(&"mapa", func() -> bool: return minimapa.ampliado)
 	pantallas.cambiada.connect(actualizar_exploracion)
 	pantallas.cambiada.connect(_limitar_foco)
+	# H-05: una capa que se abre recalcula el foco antes de pedirlo, no al cambiar de pantalla.
+	for capa in [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]:
+		capa.visibility_changed.connect(_limitar_foco)
 	cinematica.terminada.connect(func(_completa: bool) -> void: pantallas.avisar())
 
 ## I7-05: solo la pantalla de arriba admite el foco. Sin esto, la cruceta salía de la pausa hacia
 ## las cartas de la mesa. Las capas sin control propio (mesa, mapa) dejan todo como estaba.
 func _limitar_foco() -> void:
 	# La capa abierta que se dibuja más arriba: «Ver baraja» desde la pausa queda sobre el menú.
-	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma]
-	var capa: Control = null
-	for i in range(get_child_count() - 1, -1, -1):
-		var hijo := get_child(i)
-		if hijo in capas and (hijo as Control).visible:
-			capa = hijo
-			break
+	# H-05: el libro, el diálogo, la firma y las demás viven en `pagina`; se recorren los dos
+	# niveles en orden de dibujo, de arriba abajo.
+	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]
+	var orden: Array[Node] = []
 	for hijo in get_children():
+		if hijo == pagina:
+			orden.append_array(pagina.get_children())
+		orden.append(hijo)
+	# La cinemática cuenta mientras está activa, no durante el fundido de salida.
+	var abierta := func(nodo: Control) -> bool: return cinematica.activa if nodo == cinematica else nodo.visible
+	var capa: Control = null
+	for i in range(orden.size() - 1, -1, -1):
+		if orden[i] in capas and abierta.call(orden[i]):
+			capa = orden[i]
+			break
+	# Las capas cerradas quedan libres para poder pedir el foco al abrirse.
+	for hijo in orden:
 		if hijo is Control:
-			var libre: bool = capa == null or hijo == capa or hijo.is_ancestor_of(capa)
+			var libre: bool = capa == null or hijo == capa or hijo.is_ancestor_of(capa) or (hijo in capas and not abierta.call(hijo))
 			hijo.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if libre else Control.FOCUS_BEHAVIOR_DISABLED
 
 ## El menú de inicio solo aparece al arrancar el juego, no cuando las pruebas montan el casino.
@@ -283,7 +299,13 @@ func _entrar_desde_menu() -> void:
 ## Firma de la invitación (I8-08) antes del prólogo de una partida nueva.
 func abrir_firma() -> void:
 	visitante.bloqueado = true
-	firma.abrir(AjustesJuego.movimiento_reducido())
+	# H-04: en el primer viaje, en blanco es Klein Moretti; después, el nombre ya firmado.
+	var guardado := AjustesJuego.protagonista() if guardado_activo else {"nombre": campana.nombre, "apellido": campana.apellido}
+	firma.abrir(AjustesJuego.movimiento_reducido(), guardado)
+
+func _al_cancelar_firma() -> void:
+	visitante.bloqueado = false
+	abrir_inicio()
 
 func _al_firmar(nombre: String, apellido: String) -> void:
 	audio.reproducir(&"sello")
@@ -395,7 +417,7 @@ func interactuar(p: Dictionary) -> void:
 					_reproducir_final()
 				else:
 					_abrir("El primer amanecer", "El portón se abre. Antes de cruzarlo, el Dueño empuja un montón de fichas hacia ti.", "", _cerrar)
-					libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _reproducir_final))
+					libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _tras_m4))
 			else: _aviso_puerta("La verja del alba", "Falta vencer al Dueño de la Casa.")
 		"puerta":
 			if p.destino == "entrada" and campana.recibida:
@@ -412,7 +434,7 @@ func interactuar(p: Dictionary) -> void:
 func _eventos_del_umbral(origen: String) -> void:
 	var id := EventosNovela.al_cruzar(campana, origen, sala)
 	if not id.is_empty():
-		_reproducir_evento(id, _eventos_del_umbral.bind(origen))
+		_reproducir_evento(id, _eventos_del_umbral.bind(origen) if EventosNovela.encadena(id) else Callable())
 
 func _reproducir_evento(id: String, despues: Callable) -> void:
 	reproducir_cinematica(EventosNovela.ESCENAS[id], _evento_terminado.bind(id, despues))
@@ -422,6 +444,14 @@ func _evento_terminado(id: String, despues: Callable) -> void:
 	guardar()
 	if despues.is_valid():
 		despues.call()
+
+## Tras M4 (H-01): «Tomaré su lugar» lleva directo al final B. Las otras respuestas devuelven
+## el control en la sala del Dueño, que se puede revisitar antes de cruzar el portón (final A).
+func _tras_m4() -> void:
+	if campana.historia.get("decision.m4", "") == "ocupar":
+		_reproducir_final()
+	else:
+		_cerrar()
 
 ## Final A o B tras la oferta del Dueño (guion §14, I8). Al terminar, o al saltarlo, el cierre.
 func _reproducir_final() -> void:
@@ -441,13 +471,23 @@ func _mostrar_cierre(final_id: String) -> void:
 	if final_id == "c":
 		titulo = "La invitación sin entregar"
 		audio.reproducir(&"tic") # Guion §14.3: un tic enorme; después, silencio.
+	# H-04: el resumen se calcula antes de contar este viaje, que se cuenta una sola vez.
+	var texto := "FIN · %s\n\n%s\n\nLa Última Mesa · Kenned, Julio y Ariel" % [GuionCasino.CIERRES[final_id], GuionCasino.resumen_final(campana, final_id)]
 	if guardado_activo:
 		PartidaGuardada.borrar()
-	# Más bajo que un aviso, con el resumen del viaje y los créditos: antes quedaba vacío.
+		if not campana.historia.has("viaje.contado"):
+			AjustesJuego.sumar_intento()
+	campana.historia["viaje.contado"] = "si"
+	# Sobre un fondo oscuro limpio, sin HUD ni sala detrás; tras los créditos, el menú.
 	_preparar_libro()
-	var texto := "FIN · %s\n\n%s\n\nLa Última Mesa · Kenned, Julio y Ariel" % [GuionCasino.CIERRES[final_id], GuionCasino.resumen_final(campana, final_id)]
-	libro.presentar(titulo, texto, "", _nuevo_intento, 400.0)
-	libro.opcion("Comenzar otro viaje", _nuevo_intento)
+	velo.color = VELO_CIERRE
+	libro.presentar(titulo, texto, "", _volver_al_menu_tras_creditos, 400.0)
+	libro.opcion("Volver al menú", _volver_al_menu_tras_creditos)
+
+func _volver_al_menu_tras_creditos() -> void:
+	_nuevo_intento()
+	if guardado_activo:
+		abrir_inicio()
 
 func _al_cerrar_dialogo() -> void:
 	var ofrece_garantia := sala == "recaudador" and dialogo.conversacion == GuionCasino.CRUPIERES["recaudador"]
@@ -543,7 +583,14 @@ func examinar(nota := "") -> void:
 ## Prólogo de novela visual antes de la entrada (I5-10). Al terminar o saltarlo, el jugador
 ## aparece frente a la fachada con el control.
 func iniciar_prologo() -> void:
-	reproducir_cinematica(GuionCasino.PROLOGO)
+	reproducir_cinematica(GuionCasino.PROLOGO, _completar_prologo)
+
+## Al terminar o saltar el prólogo (H-09): las elecciones hechas se conservan y las que faltan
+## toman el valor canónico (sin motivo, «taller»).
+func _completar_prologo() -> void:
+	for clave in GuionCasino.PROLOGO_POR_DEFECTO:
+		if not campana.historia.has(clave):
+			campana.historia[clave] = GuionCasino.PROLOGO_POR_DEFECTO[clave]
 
 ## Abre una cinemática a pantalla completa; al terminar, vuelve la exploración y se llama a
 ## `despues` (por ejemplo, la conversación que la continúa).
@@ -576,6 +623,10 @@ func _presentar_jefe() -> void:
 	if dialogo.visible or cinematica.activa:
 		return
 	if sala == "recaudador" and _ofrecer_garantia():
+		return
+	var interludio := EventosNovela.al_presentar_mesa(campana, sala)
+	if not interludio.is_empty():
+		_reproducir_evento(interludio, _presentar_jefe)
 		return
 	visitante.bloqueado = true
 	if not _conversar(GuionCasino.CRUPIERES[sala]):
@@ -618,6 +669,10 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		var dicho := _linea_crupier("victoria")
 		if campana.hay_recompensa():
 			_mostrar_recompensa(premio, dicho)
+		elif campana.superadas == 4 and not EventosNovela.visto(campana, "m4"):
+			# H-01: la victoria del Dueño termina en «escucha una última oferta»: M4 sigue aquí.
+			_abrir("Mesa superada", "%s\n\n+%s fichas · %s" % [dicho, premio, ruta], "", _cerrar)
+			libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _tras_m4))
 		else:
 			_aviso("Mesa superada", "%s\n\n+%s fichas · %s" % [dicho, premio, ruta])
 	else:
@@ -625,7 +680,7 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		if guardado_activo:
 			PartidaGuardada.borrar()
 			AjustesJuego.sumar_intento() # Ecos de la repetición (guion §3).
-		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _nuevo_intento)
+		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _tras_derrota)
 
 ## La frase de victoria del crupier acompaña la elección; sus preguntas quedan para la revisita.
 func _mostrar_recompensa(premio: int, dicho := "") -> void:
@@ -652,6 +707,14 @@ func _sonido() -> void:
 	controles.construir(audio)
 	libro.lista.add_child(controles)
 	libro.opcion("Volver al casino", _cerrar)
+
+## Tras la derrota (H-04): «Revivir el camino» repite el prólogo abreviado (desde los golpes
+## en la puerta del taller) para que se oigan los ecos de P2 y P4; «Nuevo intento», la entrada.
+func _tras_derrota() -> void:
+	var revivir := campana.historia.has("reintento_prologo")
+	_nuevo_intento()
+	if revivir:
+		reproducir_cinematica(GuionCasino.prologo_abreviado(), _completar_prologo)
 
 func _nuevo_intento() -> void:
 	if guardado_activo:
@@ -689,6 +752,7 @@ func _cerrar() -> void:
 	dialogo.poner_anexo(null)
 	libro.hide()
 	velo.hide()
+	velo.color = VELO_NORMAL
 	# Al tomar asiento desde el diálogo, este se cierra con la mesa ya abierta.
 	visitante.bloqueado = is_instance_valid(mesa) or cinematica.activa
 	_refrescar()

@@ -2,10 +2,13 @@ extends Control
 ## Firma de la invitación (I8-08): antes del prólogo de una partida nueva, el jugador escribe
 ## el nombre y el apellido que la anfitriona pondrá en lugar del de Ignacio Ferrer. El texto de
 ## la invitación flota al fondo, bajo un haz de luz fría, y se reescribe mientras se teclea.
-## Los campos empiezan vacíos. Si se firma sin escribir nada, se usa el nombre del guion
-## (Klein Moretti); cada campo vacío toma su parte. Con mando basta bajar a «Firmar» y pulsar A.
+## Los campos empiezan vacíos. En el primer viaje, firmar en blanco da el nombre del guion
+## (Klein Moretti); en los siguientes, el nombre ya firmado (H-04), que se puede devolver al
+## original con «Restaurar el nombre original». Cada campo vacío toma su parte. Con mando basta
+## bajar a «Firmar» y pulsar A; Esc o B vuelve al menú.
 
 signal firmada(nombre: String, apellido: String)
+signal cancelada
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const MAXIMO := 16 ## Caracteres por campo: cabe en la placa del cuadro de diálogo al 140 %.
@@ -15,12 +18,14 @@ const FONDO := Color("070d0f")
 var nombre := LineEdit.new()
 var apellido := LineEdit.new()
 var boton_firmar := Button.new()
+var boton_restaurar := Button.new()
 var movimiento_reducido := false
 var _invitacion := RichTextLabel.new()
 var _retrato := TextureRect.new()
 var _haz := Polygon2D.new()
 var _linea := Linea.new()
-var _defecto := {"nombre": "Klein", "apellido": "Moretti"}
+const ORIGINAL := {"nombre": "Klein", "apellido": "Moretti"}
+var _defecto := ORIGINAL.duplicate()
 var _tiempo := 0.0
 var _firmando := false
 
@@ -89,7 +94,7 @@ func _ready() -> void:
 	add_child(_retrato)
 	# Haz de luz diagonal que cae sobre la invitación.
 	_haz.polygon = PackedVector2Array([Vector2(560, 0), Vector2(830, 0), Vector2(1240, 810), Vector2(700, 810)])
-	_haz.vertex_colors = PackedColorArray([Color(TINTA, 0.30), Color(TINTA, 0.22), Color(TINTA, 0.0), Color(TINTA, 0.02)])
+	_haz.vertex_colors = PackedColorArray([Color(TINTA, 0.16), Color(TINTA, 0.12), Color(TINTA, 0.0), Color(TINTA, 0.02)])
 	add_child(_haz)
 	# El texto de la invitación, grande y translúcido; se reescribe con el nombre tecleado.
 	_invitacion.bbcode_enabled = true
@@ -101,7 +106,8 @@ func _ready() -> void:
 	_invitacion.add_theme_font_override("italics_font", Libro.SERIF)
 	_invitacion.add_theme_font_size_override("normal_font_size", Tipografia.tamano(30))
 	_invitacion.add_theme_font_size_override("italics_font_size", Tipografia.tamano(30))
-	_invitacion.add_theme_color_override("default_color", Color(TINTA, 0.32))
+	# H-06: más contraste que el resto del fondo; se lee sin competir con los campos.
+	_invitacion.add_theme_color_override("default_color", Color(TINTA, 0.8))
 	_invitacion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_invitacion)
 	_linea.position = Vector2(560, 300)
@@ -128,52 +134,88 @@ func _ready() -> void:
 		campo.focus_entered.connect(_seguir_foco)
 	boton_firmar.text = "Firmar la invitación"
 	boton_firmar.custom_minimum_size = Vector2(300, 52)
-	boton_firmar.position = Vector2(830, 570)
+	boton_firmar.position = Vector2(830, 576)
 	Libro.estilizar_boton(boton_firmar)
 	boton_firmar.pressed.connect(firmar)
 	boton_firmar.focus_entered.connect(_seguir_foco)
 	add_child(boton_firmar)
-	var ayuda := Libro.rotulo("%s · firmar" % Acciones.tecla(Acciones.ACEPTAR), 15, Color(TINTA, 0.6))
+	boton_restaurar.text = "Restaurar el nombre original"
+	boton_restaurar.custom_minimum_size = Vector2(300, 44)
+	boton_restaurar.position = Vector2(830, 640)
+	Libro.estilizar_boton(boton_restaurar)
+	boton_restaurar.pressed.connect(restaurar_original)
+	boton_restaurar.focus_entered.connect(_seguir_foco)
+	add_child(boton_restaurar)
+	var ayuda := Libro.rotulo("%s · firmar     %s · volver al menú" % [Acciones.tecla(Acciones.ACEPTAR), Acciones.tecla(Acciones.VOLVER)], 17, Color(TINTA, 0.85))
 	ayuda.name = "Ayuda"
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ayuda.position = Vector2(560, 636)
-	ayuda.size = Vector2(840, 26)
+	ayuda.position = Vector2(560, 740)
+	ayuda.size = Vector2(840, 30)
 	add_child(ayuda)
 	nombre.focus_neighbor_bottom = boton_firmar.get_path()
 	apellido.focus_neighbor_bottom = boton_firmar.get_path()
 	boton_firmar.focus_neighbor_top = nombre.get_path()
+	boton_restaurar.focus_neighbor_top = boton_firmar.get_path()
+	boton_firmar.focus_neighbor_bottom = boton_restaurar.get_path()
 
 func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 	campo.placeholder_text = marcador
 	campo.max_length = MAXIMO
-	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	campo.position = posicion
-	campo.size = Vector2(330, 46)
+	# H-06: alineado a la izquierda, el cursor no pisa el marcador; alto según el tamaño de texto.
+	campo.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var alto := maxf(46.0, Tipografia.tamano(30) + 14.0)
+	campo.position = posicion - Vector2(0, alto - 46.0)
+	campo.size = Vector2(330, alto)
 	campo.add_theme_font_override("font", Libro.SERIF)
 	campo.add_theme_font_size_override("font_size", Tipografia.tamano(30))
 	campo.add_theme_color_override("font_color", Color.WHITE)
-	campo.add_theme_color_override("font_placeholder_color", Color(TINTA, 0.4))
+	campo.add_theme_color_override("font_placeholder_color", Color(TINTA, 0.62))
 	campo.add_theme_color_override("caret_color", TINTA)
 	campo.add_theme_color_override("selection_color", Color(TINTA, 0.3))
+	# H-06: margen interior para que el cursor no toque la primera letra del marcador.
 	var vacio := StyleBoxEmpty.new()
+	vacio.content_margin_left = 14
+	vacio.content_margin_right = 10
 	for estilo in [&"normal", &"read_only"]:
 		campo.add_theme_stylebox_override(estilo, vacio)
 	var foco := StyleBoxFlat.new()
 	foco.bg_color = Color(TINTA, 0.07)
 	foco.set_corner_radius_all(4)
+	foco.content_margin_left = 14
+	foco.content_margin_right = 10
 	campo.add_theme_stylebox_override(&"focus", foco)
 	add_child(campo)
 
-## Abre la firma con los dos campos vacíos y el foco en el nombre.
-func abrir(reducido := false) -> void:
+## Abre la firma con los dos campos vacíos y el foco en el nombre. `guardado` es el nombre del
+## viaje anterior: en blanco se conserva y su marcador lo recuerda. Sin él, el del guion.
+func abrir(reducido := false, guardado := {}) -> void:
 	movimiento_reducido = reducido
 	_firmando = false
 	modulate.a = 1.0
+	_defecto = ORIGINAL.duplicate()
+	if not str(guardado.get("nombre", "")).is_empty():
+		_defecto = {"nombre": str(guardado.nombre), "apellido": str(guardado.get("apellido", ""))}
+		if _defecto.apellido.is_empty():
+			_defecto.apellido = ORIGINAL.apellido
+	var propio := _defecto != ORIGINAL
+	nombre.placeholder_text = _defecto.nombre if propio else "Nombre"
+	apellido.placeholder_text = _defecto.apellido if propio else "Apellido"
+	boton_restaurar.visible = propio
 	nombre.clear()
 	apellido.clear()
 	_reescribir()
 	show()
 	nombre.grab_focus()
+
+## Vuelve al nombre del guion: lo escribe en los campos para que se vea qué se firmará.
+func restaurar_original() -> void:
+	_defecto = ORIGINAL.duplicate()
+	nombre.placeholder_text = "Nombre"
+	apellido.placeholder_text = "Apellido"
+	nombre.text = ORIGINAL.nombre
+	apellido.text = ORIGINAL.apellido
+	_reescribir()
+	boton_firmar.grab_focus()
 
 ## Nombre limpio: solo letras (con tildes), espacios, apóstrofos, guiones y puntos; sin llaves
 ## que el guion pudiera tomar por marcas. Vacío, el del guion.
@@ -227,13 +269,11 @@ func _process(delta: float) -> void:
 		_linea.brillo = 0.5 + sin(_tiempo * 2.4) * 0.5
 	_linea.queue_redraw()
 
-## Esc vacía los campos (firmar así da el nombre del guion); no cierra la firma, que no tiene «atrás».
+## Esc o B vuelve al menú sin firmar (H-05): la partida aún no ha empezado.
 func _unhandled_input(evento: InputEvent) -> void:
-	if not visible or not Acciones.es_pulsacion(evento):
+	if not visible or _firmando or not Acciones.es_pulsacion(evento):
 		return
 	if evento.is_action_pressed(Acciones.VOLVER):
-		nombre.clear()
-		apellido.clear()
-		_reescribir()
-		boton_firmar.grab_focus()
 		get_viewport().set_input_as_handled()
+		hide()
+		cancelada.emit()

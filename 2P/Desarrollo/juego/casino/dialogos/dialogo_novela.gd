@@ -297,6 +297,11 @@ func _ready() -> void:
 	boton_adelantar = _boton_barra("Saltar leído", alternar_salto)
 	boton_adelantar.toggle_mode = true
 	boton_ocultar = _boton_barra("Ocultar", alternar_cuadro)
+	# H-05: cada botón de la barra dice su tecla; con mando, Y, RB, LB y X.
+	for boton in barra.get_children():
+		if boton is Button and ATAJOS_TECLA.has(boton.text):
+			boton.tooltip_text = "Tecla %s · mando %s" % [OS.get_keycode_string(ATAJOS_TECLA[boton.text]), ATAJOS_MANDO_NOMBRE[boton.text]]
+			boton.text = "%s (%s)" % [boton.text, OS.get_keycode_string(ATAJOS_TECLA[boton.text])]
 	_crear_historial()
 	_aplicar_modo()
 	hide()
@@ -552,7 +557,8 @@ func _aplicar_modo() -> void:
 	# La narración y las tarjetas dejan ver la ilustración entera.
 	if escenario != null:
 		escenario.visible = adv
-	_sombra.color = Color(0.01, 0.03, 0.02, 0.45 if adv else (0.70 if modo == "nvl" else 0.6))
+	# H-08: la narración sobre ilustraciones cargadas (las notas) necesita más velo para leerse.
+	_sombra.color = Color(0.01, 0.03, 0.02, 0.45 if adv else (0.80 if modo == "nvl" else 0.6))
 	if modo == "tarjeta":
 		_pagina_desplazable.position = Vector2(220, 200)
 		_pagina_desplazable.size = Vector2(1000, 400)
@@ -572,6 +578,8 @@ func _aplicar_modo() -> void:
 		texto_nvl.add_theme_font_override("font", Libro.SERIF)
 		texto_nvl.add_theme_font_size_override("font_size", 28)
 		texto_nvl.add_theme_color_override("font_color", Libro.PAPEL)
+		texto_nvl.add_theme_color_override("font_outline_color", Color(0.0, 0.02, 0.01, 0.85))
+		texto_nvl.add_theme_constant_override("outline_size", 6)
 	indicacion.position = CAJA.end - Vector2(236, 34)
 	if modo != "tarjeta":
 		texto_nvl.add_theme_font_size_override("font_size", roundi(28 * escala_texto))
@@ -639,7 +647,7 @@ func _poner_fondo(id: String) -> void:
 
 ## Movimiento lento sobre una ilustración: "acercar" (zoom) o "desplazar" (paneo).
 func _mover_fondo(tipo: String) -> void:
-	if tipo.is_empty() or reducido or not fondo.visible or not is_inside_tree():
+	if not tipo in ["acercar", "desplazar"] or reducido or not fondo.visible or not is_inside_tree():
 		return
 	_movimiento = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	match tipo:
@@ -887,7 +895,29 @@ func _colocar_respuestas() -> void:
 	elif _decision_dramatica or modo == "nvl":
 		respuestas.position.y = minf((BASE.y - alto) * 0.5, tope - alto) if modo == "adv" else (BASE.y - alto) * 0.5
 	else:
-		respuestas.position.y = tope - alto - 10
+		# H-07: una lista larga (las preguntas de la anfitriona al 140 %) no sube sobre el HUD:
+		# se compacta y empieza bajo la franja superior.
+		if tope - alto - 10 < MARGEN_SUPERIOR_OPCIONES:
+			alto = _compactar_respuestas()
+		respuestas.position.y = maxf(MARGEN_SUPERIOR_OPCIONES, tope - alto - 10)
+
+## Franja superior reservada al nombre de la sala y al HUD.
+const MARGEN_SUPERIOR_OPCIONES := 92.0
+
+func _compactar_respuestas() -> float:
+	var separacion := 4
+	respuestas.add_theme_constant_override("separation", separacion)
+	var alto := float(separacion * (botones.size() - 1))
+	for boton in botones:
+		boton.custom_minimum_size.y = 0
+		for estado in [&"normal", &"hover", &"focus"]:
+			var estilo := boton.get_theme_stylebox(estado)
+			if estilo is StyleBoxFlat:
+				estilo.content_margin_top = 5
+				estilo.content_margin_bottom = 5
+		alto += boton.get_combined_minimum_size().y
+	respuestas.size.y = alto
+	return alto
 
 func _seguir_pagina_nvl() -> void:
 	if visible and modo == "nvl" and _desde > 0:
@@ -991,10 +1021,13 @@ func _detener_salto() -> void:
 	saltando = false
 	boton_adelantar.set_pressed_no_signal(false)
 
-## Clave estable de una línea para «Saltar leído»: el recurso y el id de la intervención.
+## Clave de «Saltar leído» (H-03): recurso, intervención y huella del texto sin formatear. Las
+## escenas armadas en código (notas, avisos, derrota por sala) no comparten clave, y una línea
+## que cambia en el guion vuelve a contar como nueva.
 func clave_linea(id: String) -> String:
 	var origen := conversacion.resource_path if not conversacion.resource_path.is_empty() else conversacion.resource_name
-	return "%s#%s" % [origen, id]
+	var texto := str(conversacion.intervencion(id).get("texto", ""))
+	return "%s#%s#%x" % [origen, id, texto.hash()]
 
 func _registrar_lectura() -> void:
 	if registrar.is_valid() and not _mostradas.is_empty():
@@ -1072,23 +1105,56 @@ func _gui_input(evento: InputEvent) -> void:
 		avanzar()
 		accept_event()
 
+## Atajos de la barra (H-05): teclas libres durante la lectura y botones del mando que en la
+## mesa piden, se plantan o devuelven llaves, y aquí no hacen nada más.
+const ATAJOS_TECLA := {"Historial": KEY_Q, "Auto": KEY_F, "Saltar leído": KEY_TAB, "Ocultar": KEY_O}
+const ATAJOS_MANDO := {"Historial": JOY_BUTTON_Y, "Auto": JOY_BUTTON_RIGHT_SHOULDER, "Saltar leído": JOY_BUTTON_LEFT_SHOULDER, "Ocultar": JOY_BUTTON_X}
+const ATAJOS_MANDO_NOMBRE := {"Historial": "Y", "Auto": "RB", "Saltar leído": "LB", "Ocultar": "X"}
+
+## Qué atajo de la barra corresponde a la pulsación, o "".
+static func atajo_de(evento: InputEvent) -> String:
+	for nombre in ATAJOS_TECLA:
+		if evento is InputEventKey and evento.physical_keycode == ATAJOS_TECLA[nombre]:
+			return nombre
+		if evento is InputEventJoypadButton and evento.button_index == ATAJOS_MANDO[nombre]:
+			return nombre
+	return ""
+
+## Solo marca la pulsación como atendida si hace algo con ella (H-05): la pausa (Start, y Esc en
+## las cinemáticas, que no se cierran con «atrás») sigue hasta el casino.
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
+		return
+	var es_volver := evento.is_action_pressed(Acciones.VOLVER)
+	if evento.is_action_pressed(Acciones.PAUSA) and not (es_volver and (cuadro_oculto or panel_historial.visible or not permitir_saltar)):
 		return
 	if cuadro_oculto:
 		mostrar_cuadro()
 		get_viewport().set_input_as_handled()
 		return
 	if panel_historial.visible:
-		if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR):
+		if es_volver or evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR) or atajo_de(evento) == "Historial":
 			cerrar_historial()
-	elif evento.is_action_pressed(Acciones.VOLVER):
-		if not permitir_saltar:
-			cerrar()
-	elif evento.is_action_pressed(Acciones.INTERACTUAR) or evento.is_action_pressed(Acciones.ACEPTAR):
-		var foco := get_viewport().gui_get_focus_owner()
-		if foco in botones and not escribiendo():
-			elegir(botones.find(foco))
-		else:
-			avanzar()
+			get_viewport().set_input_as_handled()
+		return
+	var atajo := atajo_de(evento) if barra.visible and not escribiendo() else ""
+	match atajo:
+		"Historial":
+			if modo != "nvl": abrir_historial()
+		"Auto": alternar_auto()
+		"Saltar leído": alternar_salto()
+		"Ocultar": alternar_cuadro()
+		_:
+			if es_volver:
+				if permitir_saltar:
+					return
+				cerrar()
+			elif evento.is_action_pressed(Acciones.INTERACTUAR) or evento.is_action_pressed(Acciones.ACEPTAR):
+				var foco := get_viewport().gui_get_focus_owner()
+				if foco in botones and not escribiendo():
+					elegir(botones.find(foco))
+				else:
+					avanzar()
+			else:
+				return
 	get_viewport().set_input_as_handled()

@@ -57,15 +57,23 @@ func configurar(objeto: ObjetoTienda, arte: Texture2D) -> void:
 	precio = Libro.rotulo(str(objeto.precio), 19, Libro.ORO)
 	precio.name = "Precio"
 	fila.add_child(precio)
-	marca_bloqueo = Libro.rotulo("", 13, Color("d9b8a0"))
-	marca_bloqueo.position = Vector2(8, 4)
-	marca_bloqueo.size = Vector2(152, 18)
-	marca_bloqueo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# H-07: una franja propia al pie de la imagen, sin pisar el icono ni el nombre.
+	marca_bloqueo = Libro.rotulo("", 13, Color("ecd3bd"))
+	marca_bloqueo.position = Vector2(14, 98)
+	marca_bloqueo.size = Vector2(140, 22)
+	marca_bloqueo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	marca_bloqueo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var franja := StyleBoxFlat.new()
+	franja.bg_color = Color(0.08, 0.05, 0.04, 0.88)
+	franja.set_corner_radius_all(3)
+	marca_bloqueo.add_theme_stylebox_override("normal", franja)
+	marca_bloqueo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marca_bloqueo)
 
 ## Un producto bloqueado sigue siendo consultable; solo se atenúa y lleva un aviso breve.
 func presentar(bloqueado: bool, motivo := "") -> void:
 	imagen.modulate.a = 0.45 if bloqueado else 1.0
 	marca_bloqueo.text = "No disponible" if bloqueado else ""
+	marca_bloqueo.visible = bloqueado
 	tooltip_text = _titulo_accesible + (" · " + motivo if bloqueado else "")
 	accessibility_name = tooltip_text
