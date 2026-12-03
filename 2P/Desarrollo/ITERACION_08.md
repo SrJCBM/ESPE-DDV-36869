@@ -46,8 +46,8 @@ Usar un ID estable por tarea, un estado vigente y una evidencia verificable o un
 | I8-07 | Ecos de la repetición | Implementados · flujo corregido | Tras perder, «Revivir el camino» abre el prólogo desde los golpes de P2 con sus ecos; «Nuevo intento» va a la entrada. GUT `test_tras_la_derrota_revivir_el_camino_abre_el_prologo_abreviado` (H-04). |
 | I8-08 | Firma de la invitación | Implementada · corregida | Primer viaje: en blanco firma Klein Moretti. Siguientes: en blanco conserva el nombre guardado, que el marcador recuerda, y «Restaurar el nombre original» vuelve al del guion. Esc o B vuelve al menú. Capturas `i8_cierre/01_*` a `04_*` (H-04, H-05 y H-06). |
 | I8-09 | Balance de M1–M3 | Decidido | Julio acepta el 29 % del Dueño con la Máscara de Ignacio como coste de esa decisión. La referencia sin compras sigue en 35 %. No se cambian reglas ni precios. |
-| I8-10 | Verificación final | Verificada en eb315b0 | GUT 441/441, 4.380 aserciones, 45 scripts, cero huérfanos, repetido por el auditor. 24 capturas en `juego/exportaciones/qa/i8_cierre/` (`tests/qa_i8_cierre.gd`) al 100 % y al 140 %. |
-| I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Segunda pasada hecha · 4 parciales | Sobre eb315b0: 7 corregidos y 4 parciales (H-04, H-05, H-06 y H-09), por los hallazgos nuevos N-1 a N-4. Mando físico pendiente: solo eventos simulados. |
+| I8-10 | Verificación final | Verificada en 7dd982e | GUT 447/447, 4.401 aserciones, 45 scripts, cero huérfanos y sin avisos de fugas, repetido por el auditor. 24 capturas en `juego/exportaciones/qa/i8_cierre/` (`tests/qa_i8_cierre.gd`) al 100 % y al 140 %. |
+| I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Cerrada · mando físico pendiente | Tres pasadas (eb315b0, f71c8b9 y 7dd982e): H-01 a H-11 corregidos; N-1 a N-4, N-7 y N-8 corregidos; N-5 abierto (previo) y N-6 como observación. Solo eventos de mando simulados. |
 
 ## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
 
@@ -142,17 +142,17 @@ La auditoría de diseño, jugabilidad, pruebas y patrones se hizo sobre 6d06007.
 
 | ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| H-01 | Revisita del Dueño después de M4 | Corregido · auditado en eb315b0 | `casino.gd` `_tras_m4`, `_levantarse` y el portón. GUT `test_m4_*` y un recorrido real desde `_levantarse(true)`: «ocupar» lleva al final B; «solo mis años» permite revisitar al Dueño y el portón abre el final A sin repetir M4. |
-| H-02 | Puesta en escena de M3 | Corregido · auditado en eb315b0 | `m3.tres:13`: `decision: moral` en «hija», con las opciones. `e4.tres:20`: `decision: ruta` en «verdad_guardo». El velo y el estilo dramático se aplican en la elección. |
-| H-03 | Aislamiento de «Saltar leído» | Corregido · auditado en eb315b0 | `clave_linea` = recurso + id + huella del texto; nombres propios para prólogo abreviado, visitantes, avisos, revisitas, derrota por sala y notas. GUT `test_las_escenas_armadas_*` y `test_una_linea_cambiada_*`. Efecto aceptado: el formato nuevo invalida lo leído antes. |
-| H-04 | Créditos, reintentos, nombre y contador de noches | Parcial · auditado en eb315b0 | Funcionan créditos → menú, fondo opaco, viaje contado una vez, «Revivir el camino» desde `p2c_1` y la firma con nombre guardado y restaurar. Pendiente N-1: «Nuevo intento» empieza sin `motivo` y el final A pierde un párrafo. |
-| H-05 | Teclado, mando, pausa y foco | Parcial · auditado en eb315b0 · mando físico pendiente | Con eventos simulados: Esc y Start pausan la cinemática, el foco vuelve a la opción pendiente y la capa de debajo queda sin foco. Pendientes N-2 (atajos ignorados mientras se escribe la línea) y N-3 (Esc/B en la firma necesita dos pulsaciones). |
-| H-06 | Legibilidad de la firma | Parcial · auditado en eb315b0 | Al 100 % mejora el contraste, el cursor no pisa el marcador y se ve la guía. Pendiente N-4: las capturas `01`–`04` al 100 % y al 140 % son idénticas; la firma no escala con el tamaño de texto. |
-| H-07 | Anfitriona, Vitrina, barra de lectura y derrota | Corregido · auditado en eb315b0 | Capturas `05`–`08`: preguntas bajo la franja del HUD, «No disponible» en franja propia, barra con teclas y derrota con retrato. La captura `08` usa una imagen de mesa de prueba (N-6). |
-| H-08 | Notas ilustradas y señalización del final C | Corregido · auditado en eb315b0 | Capturas `09`–`11`: nota legible con contorno y velo; placa «↓ Volver a casa»; salida dorada en el Plano con la leyenda «Puerta o salida». |
-| H-09 | Ritmo de E3–E5 y valores del prólogo omitido | Parcial · auditado en eb315b0 | Un interludio por cruce y E5 ante la mesa del Dueño (`test_un_interludio_por_cruce`). Pendiente N-1: el motivo por defecto no se aplica al reintentar. |
-| H-10 | Limpieza de GUT y regresiones de guardado | Corregido · auditado en eb315b0 | GUT 441/441, 4.380 aserciones, 45 scripts, sin huérfanos ni avisos de fugas. Regresión de guardado M1–M4 en `test_cierre_i8.gd`. |
-| H-11 | Patrones y metadatos de recursos | Corregido · auditado en eb315b0 | `git ls-files` incluye los tres `.uid` y `tic.wav.import` / `pajaros.wav.import`. El commit no trae `.import` regenerados ni `default_bus_layout.tres`. |
+| H-01 | Revisita del Dueño después de M4 | Corregido · auditado en eb315b0 y 7dd982e | `casino.gd` `_tras_m4`, `_levantarse` y el portón. GUT `test_m4_*` y un recorrido real desde `_levantarse(true)`: «ocupar» lleva al final B; «solo mis años» permite revisitar al Dueño y el portón abre el final A sin repetir M4. |
+| H-02 | Puesta en escena de M3 | Corregido · auditado en eb315b0 y 7dd982e | `m3.tres:13`: `decision: moral` en «hija», con las opciones. `e4.tres:20`: `decision: ruta` en «verdad_guardo». El velo y el estilo dramático se aplican en la elección. |
+| H-03 | Aislamiento de «Saltar leído» | Corregido · auditado en eb315b0 y 7dd982e | `clave_linea` = recurso + id + huella del texto; nombres propios para prólogo abreviado, visitantes, avisos, revisitas, derrota por sala y notas. GUT `test_las_escenas_armadas_*` y `test_una_linea_cambiada_*`. Efecto aceptado: el formato nuevo invalida lo leído antes. |
+| H-04 | Créditos, reintentos, nombre y contador de noches | Corregido · auditado en 7dd982e | Créditos → menú, viaje contado una vez, firma con nombre guardado y restaurar. «Nuevo intento» conserva el motivo o toma «taller» (N-1) y el prólogo revivido vuelve a elegir sin heredar marcas (N-7). Recorridos del auditor y GUT `test_cierre_i8.gd`. |
+| H-05 | Teclado, mando, pausa y foco | Corregido · auditado en 7dd982e · mando físico pendiente | Pausa, foco aislado y restaurado. Atajos también mientras se escribe la línea (N-2) y Esc/B en la firma con una pulsación por `push_input` (N-3). Solo eventos simulados. |
+| H-06 | Legibilidad de la firma | Corregido · auditado en f71c8b9 | Capturas `01`–`04` distintas al 100 % y al 140 %, sin solapes; nombre de 16 caracteres cabe en el campo (N-4). |
+| H-07 | Anfitriona, Vitrina, barra de lectura y derrota | Corregido · auditado en eb315b0 y 7dd982e | Capturas `05`–`08`: preguntas bajo la franja del HUD, «No disponible» en franja propia, barra con teclas y derrota con retrato. La captura `08` usa una imagen de mesa de prueba (N-6). |
+| H-08 | Notas ilustradas y señalización del final C | Corregido · auditado en eb315b0 y 7dd982e | Capturas `09`–`11`: nota legible con contorno y velo; placa «↓ Volver a casa»; salida dorada en el Plano con la leyenda «Puerta o salida». |
+| H-09 | Ritmo de E3–E5 y valores del prólogo omitido | Corregido · auditado en 7dd982e | Un interludio por cruce y E5 ante el Dueño. Motivo «taller» si falta, también al reintentar; el final A pasa por `viejo_2 → viejo_taller`. |
+| H-10 | Limpieza de GUT y regresiones de guardado | Corregido · auditado en eb315b0 y 7dd982e | GUT 441/441, 4.380 aserciones, 45 scripts, sin huérfanos ni avisos de fugas. Regresión de guardado M1–M4 en `test_cierre_i8.gd`. |
+| H-11 | Patrones y metadatos de recursos | Corregido · auditado en eb315b0 y 7dd982e | `git ls-files` incluye los tres `.uid` y `tic.wav.import` / `pajaros.wav.import`. El commit no trae `.import` regenerados ni `default_bus_layout.tres`. |
 
 ### Cierre de los hallazgos H-01 a H-11
 
@@ -168,18 +168,22 @@ Revisión de cierre sobre `143f0f8`, con las decisiones de Julio: M3 se mantiene
 - **Capturas.** `tests/qa_i8_cierre.gd` genera 24 capturas en `juego/exportaciones/qa/i8_cierre/`: firma vacía, larga, con nombre guardado y con el foco en restaurar; anfitriona con sus diez preguntas; vitrina sin saldo; barra de lectura; derrota; nota; acera; Plano; y cierre A.
 - **Pendiente.** Sesión con un mando físico: solo se probaron eventos simulados. Ilustración `cg_derrota_coleccionista` para Julio.
 
-### Segunda pasada sobre eb315b0
+### Segunda y tercera pasada (eb315b0, f71c8b9 y 7dd982e)
 
 El auditor repitió H-01 a H-11 sobre `eb315b0`: GUT completo, 24 capturas y scripts propios de recorrido fuera del repositorio. Resultado: 7 corregidos y 4 parciales. Hallazgos nuevos:
 
 | ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| N-1 | Motivo al reintentar | Abierto · media | `_intento_en_blanco` crea una campaña sin `PROLOGO_POR_DEFECTO`. Tras «Nuevo intento» falta `motivo` y el final A salta `devuelto_2` y `viejo_2`. |
-| N-2 | Atajos mientras se escribe la línea | Abierto · media-baja | `_unhandled_input` exige `not escribiendo()`: Tab, F, LB, RB, Y y X no hacen nada hasta completar la línea. |
-| N-3 | Esc/B en la firma | Abierto · baja | La primera pulsación solo saca al LineEdit de la edición; hace falta una segunda para volver al menú. |
-| N-4 | Escala de texto en firma, cierre, acera y Plano | Abierto · baja | Las capturas al 100 % y al 140 % son idénticas: esas pantallas no siguen el tamaño de texto. |
+| N-1 | Motivo al reintentar | Corregido · f71c8b9 | `_intento_en_blanco` conserva `CLAVES_PROLOGO` y completa `PROLOGO_POR_DEFECTO`. |
+| N-2 | Atajos mientras se escribe la línea | Corregido · f71c8b9 | Tab, F, LB, RB, X, O, Y y Q responden con la línea escribiéndose. |
+| N-3 | Esc/B en la firma | Corregido · f71c8b9 | La firma atiende Esc/B en `_input`, antes que el campo en edición. |
+| N-4 | Escala de texto en firma, cierre, acera y Plano | Corregido · f71c8b9 | `Tipografia.escala()` y `lectura()`; las 12 parejas de capturas 100/140 difieren. |
 | N-5 | Cerrar la ventana en los créditos | Abierto · baja · previo | `_notification` guarda la campaña terminada; «Continuar» reabre la sala del Dueño. `viaje.contado` evita contar el viaje dos veces. Deducido del código. |
-| N-6 | Evidencia y velo NVL | Observación | La captura `08` usa una imagen de mesa de prueba. El velo NVL al 80 % oscurece también las CG en NVL: decisión visual para Julio. |
+| N-6 | Evidencia y velo NVL | Observación | La captura `08` usa ahora la sala del Custodio, montada a mano sin jugar la mesa. El velo NVL al 80 % sobre las CG queda para Julio. |
+| N-7 | El prólogo repetido arrastraba elecciones anteriores | Corregido · 7dd982e | `_olvidar_prologo` antes del prólogo completo y del abreviado. Tras «Revivir el camino» y guardar la invitación, `quemo_invitacion` y `farolero_hablo` ya no quedan. |
+| N-8 | Texto al 90 % bajo el mínimo | Corregido · 7dd982e | `Tipografia.lectura` aplica `MINIMA` después de escalar: `lectura(16, 0.9) = 16`. |
+
+**Para Julio.** Si en el prólogo revivido se pulsa «Saltar escena» sin elegir, el motivo vuelve a «taller» y el farolero queda vacío. Es coherente con que el prólogo repetido se vuelve a elegir, pero quien salta pierde su motivo anterior.
 
 ### Reparto de pendientes
 
