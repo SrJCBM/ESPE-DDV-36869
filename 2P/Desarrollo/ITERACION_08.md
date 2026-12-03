@@ -212,9 +212,11 @@ El auditor aprobó I8-12 sobre `88f6ca8`. Repitió GUT en limpio (46 scripts, 45
 
 | ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| O-1 | Foco detrás del historial | Corregido · pendiente de auditar | Al abrir, el foco pasa a «Cerrar»; las flechas y Re Pág/Av Pág desplazan el historial y no salen del panel; al cerrar vuelve la opción que tenía el foco. Velo a 0,88. GUT `test_el_historial_toma_y_devuelve_el_foco`; captura `14`. |
-| O-2 | Anillo de foco recortado en la baraja | Corregido · pendiente de auditar | La tira de cada palo es 4 px mayor por cada lado y la fila va en un `MarginContainer` de 4 px. GUT `test_la_tira_de_la_baraja_no_recorta_el_foco`; captura `08`. |
-| O-3 | Icono de la Lente y «Volver al casino» | Corregido · pendiente de auditar | La Lente usa un glifo de 24 px en latón dibujado por código (`TableroMesa.icono_lente`). «Volver al casino» mide 320 px y va centrado. Capturas `11` y `05`. |
+| O-1 | Foco detrás del historial | Auditado y aprobado | Al abrir, el foco pasa a «Cerrar»; las flechas y Re Pág/Av Pág desplazan el historial y no salen del panel; al cerrar vuelve la opción que tenía el foco. Velo a 0,88. GUT `test_el_historial_toma_y_devuelve_el_foco`; captura `14`. |
+| O-2 | Anillo de foco recortado en la baraja | Auditado y aprobado | La tira de cada palo es 4 px mayor por cada lado y la fila va en un `MarginContainer` de 4 px. GUT `test_la_tira_de_la_baraja_no_recorta_el_foco`; captura `08`. |
+| O-3 | Icono de la Lente y «Volver al casino» | Auditado y aprobado | La Lente usa un glifo de 24 px en latón dibujado por código (`TableroMesa.icono_lente`). «Volver al casino» mide 320 px y va centrado. Capturas `11` y `05`. |
+
+**Segunda auditoría de `I8-12` (3 de diciembre de 2026).** Se generaron las 30 capturas de `tests/qa_i8_interfaces.gd` en Godot 4.7.2, se inspeccionaron `05_libro_sonido_100.png`, `08_vista_baraja_100.png`, `11_mesa_partida_100.png` y `14_dialogo_historial_100/140.png` (confirmando `O-1` a `O-3` sin bloqueantes ni recortes) y se repitió GUT completo en limpio: **459/459 pruebas aprobadas** (4.479 aserciones en 46 scripts). Iteración 8 lista para integrar en `main`.
 
 Se apartan del documento: no se asignó `theme = Libro.TEMA` a Vitrina, Libro e historial; las barras se estilan con `Libro.estilizar_desplazamiento` en cada `ScrollContainer`, que no altera el tamaño de letra por defecto. El filete mide 2 px en el lienzo de 1440 porque a 1024 × 576 uno de 1 px desaparecía.
 
