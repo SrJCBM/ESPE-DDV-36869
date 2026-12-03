@@ -43,6 +43,20 @@ Todas las ilustraciones que piden los finales ya están en `juego/historia/ilust
 | **I8-08** | **Nombre del protagonista**, si Julio lo aprueba: un campo en la partida nueva que sustituye `{nombre}` y `{apellido}`, con Klein Moretti por defecto. Si no lo aprueba, queda el nombre fijo y se documenta. | Decisión registrada. Si se aprueba, una prueba con un nombre largo y otra con tildes. |
 | **I8-09** | **Balance de las decisiones.** Medir con `sim_campana.gd` las cinco fichas de M1, la campanada de M2 en la Coleccionista y la Máscara de 10 de M3 (pendiente de I7). | El Dueño sin compras sigue entre el 30 % y el 40 % con margen 6, o se propone un ajuste. |
 | **I8-10** | **Comprobación final.** GUT sin ventana, un recorrido QA de los finales A (tres variantes), B, C y la derrota con capturas fuera de pantalla, y una revisión con el MCP de Godot. | Resultados y capturas en este documento. |
+| **I8-11** | **Auditoría de diseño, jugabilidad, pruebas y patrones.** Kenned coordina la revisión con el auditor y registra los hallazgos. | Revisar una primera ruta jugable y repetir la auditoría sobre la revisión de entrega. Cada hallazgo tiene evidencia y un criterio de aceptación. |
+
+## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
+
+**Responsable: Kenned.** Hacer una primera revisión cuando haya un final jugable con su transición desde la exploración o la mesa. Repetirla sobre la misma revisión candidata que se usa en I8-10.
+
+| Área | Qué revisa el auditor |
+| --- | --- |
+| Diseño visual | Comparar ADV, NVL, decisiones y finales. Revisar jerarquía, encuadre, contraste y foco visible a 1024 × 576 con texto al 100 % y al 140 %. Probar Movimiento reducido y comprobar que las opciones y acciones queden completas. |
+| Jugabilidad | Jugar exploración → diálogo → mesa → recompensa → regreso. Anotar dónde se pierde el objetivo, qué interrupciones pesan demasiado y si el jugador recupera el control y el foco al cerrar un diálogo o reanudar. Probar con teclado y eventos de mando. Registrar por separado cualquier sesión con mando físico. |
+| Pruebas | Revisar la cobertura existente antes de añadir regresiones. Priorizar guardar y cargar antes y después de una decisión sin duplicar efectos, impedir el final C tras entregar la invitación y detener «Saltar leído» en una elección. Usar capturas para las comprobaciones visuales y GUT para comportamiento y estado. |
+| Patrones | Seguir una elección de diálogo y una acción de mesa desde la entrada hasta el guardado. Las escenas y condiciones se declaran en recursos Conversacion, DialogoNovela presenta y emite señales (Observer) y CampanaCasino valida los efectos. La entrada de mesa pasa por Command, State decide qué acción es válida y Strategy concentra las reglas de los crupieres. Referenciar los componentes del [mapa de arquitectura](ARQUITECTURA_Y_PATRONES.md). |
+
+**Entrega.** Registrar por hallazgo la revisión del juego, la pantalla o el archivo y línea, los pasos, una captura o el resultado de la prueba cuando corresponda, el impacto y el criterio para verificar la corrección. Priorizar los fallos que bloquean una ruta, alteran el estado guardado o impiden completar una acción con el control previsto.
 
 ## Orden
 
@@ -50,7 +64,7 @@ Todas las ilustraciones que piden los finales ya están en `juego/historia/ilust
 2. I8-03, I8-02 e I8-04 juntas, porque comparten `CampanaCasino` y el cierre de la campaña.
 3. I8-05, I8-06 e I8-07 son independientes entre sí.
 4. I8-08 cuando Julio decida. I8-09 cuando los efectos de M1–M3 estén confirmados.
-5. I8-10 al final, sobre la revisión de entrega.
+5. Hacer la primera pasada de I8-11 con un final jugable. Completar I8-10 y la segunda pasada de I8-11 sobre la revisión de entrega.
 
 ## Restricciones
 
