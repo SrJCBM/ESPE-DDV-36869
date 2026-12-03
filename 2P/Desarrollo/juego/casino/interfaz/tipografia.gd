@@ -9,3 +9,11 @@ const MINIMA := 16
 
 static func tamano(puntos: int) -> int:
 	return maxi(puntos, MINIMA)
+
+## Tamaño del texto de Opciones (90–140 %) como factor.
+static func escala() -> float:
+	return AjustesJuego.lectura("tamano_texto") / 100.0
+
+## Tamaño mínimo aplicado y escalado según Opciones (N-4: firma, cierre, acera y Plano).
+static func lectura(puntos: int, escala_texto := -1.0) -> int:
+	return roundi(tamano(puntos) * (escala() if escala_texto < 0.0 else escala_texto))

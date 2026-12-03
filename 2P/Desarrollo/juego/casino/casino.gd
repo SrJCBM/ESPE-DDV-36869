@@ -481,6 +481,7 @@ func _mostrar_cierre(final_id: String) -> void:
 	# Sobre un fondo oscuro limpio, sin HUD ni sala detrás; tras los créditos, el menú.
 	_preparar_libro()
 	velo.color = VELO_CIERRE
+	libro.escala_texto = Tipografia.escala()
 	libro.presentar(titulo, texto, "", _volver_al_menu_tras_creditos, 400.0)
 	libro.opcion("Volver al menú", _volver_al_menu_tras_creditos)
 
@@ -724,7 +725,17 @@ func _nuevo_intento() -> void:
 ## Intento nuevo en memoria, sin tocar la partida guardada.
 func _intento_en_blanco() -> void:
 	var firmado := AjustesJuego.protagonista() if guardado_activo else {"nombre": campana.nombre, "apellido": campana.apellido}
+	# N-1: el intento nuevo no repite el prólogo; conserva lo que se eligió en él (motivo,
+	# farolero…) y completa lo que falte con los valores canónicos.
+	var del_prologo := {}
+	for clave in GuionCasino.CLAVES_PROLOGO:
+		if campana.historia.has(clave):
+			del_prologo[clave] = campana.historia[clave]
 	campana = CampanaCasino.new()
+	campana.historia.merge(del_prologo)
+	for clave in GuionCasino.PROLOGO_POR_DEFECTO:
+		if not campana.historia.has(clave):
+			campana.historia[clave] = GuionCasino.PROLOGO_POR_DEFECTO[clave]
 	# La noche se repite con el mismo nombre en la invitación.
 	campana.nombre = str(firmado.nombre)
 	campana.apellido = str(firmado.apellido)
@@ -753,6 +764,7 @@ func _cerrar() -> void:
 	libro.hide()
 	velo.hide()
 	velo.color = VELO_NORMAL
+	libro.escala_texto = 1.0
 	# Al tomar asiento desde el diálogo, este se cierra con la mesa ya abierta.
 	visitante.bloqueado = is_instance_valid(mesa) or cinematica.activa
 	_refrescar()

@@ -23,6 +23,8 @@ const CIERRES := {
 }
 ## Elecciones del prólogo que se completan si se salta antes de hacerlas (H-09).
 const PROLOGO_POR_DEFECTO := {"motivo": "taller"}
+## Elecciones del prólogo que pasan de un intento al siguiente (N-1).
+const CLAVES_PROLOGO := ["motivo", "farolero", "farolero_hablo", "quemo_invitacion", "prologo_visto"]
 
 ## Prólogo abreviado tras una derrota (H-04): empieza en los golpes de la puerta del taller (P2),
 ## donde están los ecos, y conserva las claves de «Saltar leído» del prólogo completo.

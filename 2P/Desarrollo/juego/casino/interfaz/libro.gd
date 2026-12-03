@@ -20,6 +20,8 @@ const MARGEN_INFERIOR := 35.0
 var nombre: Label
 var _desplazable: ScrollContainer
 var _alto_minimo := ALTO_MINIMO
+## Factor del tamaño de texto para el párrafo y las opciones; 1 salvo en el cierre de un final.
+var escala_texto := 1.0
 
 static func caja(color: Color, borde: Color) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()
@@ -79,13 +81,13 @@ func presentar(titulo: String, texto: String, retrato: String, al_cerrar: Callab
 	var ancho := 920 - x - 38
 	# Con salto de línea, una etiqueta calcula su alto con el ancho que ya tiene: se fija el
 	# ancho antes del texto para que no se estire una palabra por línea.
-	nombre = rotulo("",43,PAPEL,true)
+	nombre = rotulo("",roundi(43 * minf(escala_texto, 1.2)),PAPEL,true)
 	nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nombre.position = Vector2(x,30)
 	nombre.size = Vector2(ancho, 0)
 	add_child(nombre)
 	nombre.text = titulo
-	cuerpo = rotulo("",20,PAPEL)
+	cuerpo = rotulo("",roundi(20 * escala_texto),PAPEL)
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.size = Vector2(ancho, 0)
 	add_child(cuerpo)
@@ -131,9 +133,9 @@ func opcion(texto: String, accion: Callable, habilitada := true) -> Button:
 	var boton := Button.new()
 	boton.text = texto
 	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	boton.custom_minimum_size.y = 38
+	boton.custom_minimum_size.y = 38 * escala_texto
 	boton.add_theme_font_override("font",SANS)
-	boton.add_theme_font_size_override("font_size",17)
+	boton.add_theme_font_size_override("font_size",roundi(17 * escala_texto))
 	boton.add_theme_color_override("font_color",PAPEL)
 	estilizar_boton(boton)
 	boton.disabled = not habilitada

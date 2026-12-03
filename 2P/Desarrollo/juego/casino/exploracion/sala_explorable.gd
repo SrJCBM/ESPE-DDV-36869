@@ -180,13 +180,14 @@ func _punto(tipo: String, pos: Vector2, accion: String, destino := "") -> void:
 	var marca: Label
 	if tipo == "casa":
 		# H-08: el final C es una salida; se señala como tal en la acera, no como algo que examinar.
-		marca = Libro.rotulo("↓  Volver a casa", 19, Libro.ORO)
+		var escala := Tipografia.escala()
+		marca = Libro.rotulo("↓  Volver a casa", Tipografia.lectura(19, escala), Libro.ORO)
 		marca.name = "SalidaCasa"
 		marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		marca.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		marca.add_theme_stylebox_override("normal", Libro.caja(Color(0.04, 0.09, 0.07, 0.9), Libro.ORO))
-		marca.size = Vector2(210, 36)
-		marca.position = pos - Vector2(105, 44)
+		marca.size = Vector2(210, 36) * escala
+		marca.position = pos - Vector2(105 * escala, 8 + 36 * escala)
 		_marcas.add_child(marca)
 	elif tipo not in ["puerta", "salida"]:
 		marca = Libro.rotulo("◇", 24, Libro.ORO)

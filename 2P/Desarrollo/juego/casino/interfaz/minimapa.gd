@@ -94,8 +94,9 @@ func _dibujar_plano() -> void:
 	draw_rect(panel, CONEXION, false, 1.5)
 	if _sala.is_empty():
 		return
-	draw_string(Libro.SERIF, Vector2(160, 155), str(CampanaCasino.NOMBRES.get(_sala, NOMBRES.get(_sala, _sala))), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PAPEL)
-	draw_string(Libro.SANS, Vector2(780, 150), "◆ Objetivo: %s" % NOMBRES.get(_objetivo(), ""), HORIZONTAL_ALIGNMENT_RIGHT, 500, 18, Libro.ORO)
+	var escala := Tipografia.escala()
+	draw_string(Libro.SERIF, Vector2(160, 155), str(CampanaCasino.NOMBRES.get(_sala, NOMBRES.get(_sala, _sala))), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(38 * minf(escala, 1.2)), PAPEL)
+	draw_string(Libro.SANS, Vector2(680, 150), "◆ Objetivo: %s" % NOMBRES.get(_objetivo(), ""), HORIZONTAL_ALIGNMENT_RIGHT, 600, Tipografia.lectura(18, escala), Libro.ORO)
 	var caja := SALA_AMPLIADA
 	var limites := PlanoSalas.limites(_sala)
 	var factor := minf(caja.size.x / limites.size.x, caja.size.y / limites.size.y)
@@ -121,8 +122,8 @@ func _dibujar_plano() -> void:
 	var jugador: Vector2 = a_plano.call(_posicion)
 	draw_circle(jugador, 11, tinta)
 	draw_circle(jugador, 7, Color("f7e6be"))
-	_centrar("•  Estás aquí      ■  Puerta o salida      ●  Se puede examinar o hablar", Vector2(720, 650), 700, 16)
-	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 690), 250, 16)
+	_centrar("•  Estás aquí      ■  Puerta o salida      ●  Se puede examinar o hablar", Vector2(720, 652), 1000, Tipografia.lectura(16, escala))
+	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 694), 400, Tipografia.lectura(16, escala))
 
 ## Qué dice cada punto del plano ampliado: adónde lleva una puerta o qué se hace en él.
 func _rotulo_punto(punto: Dictionary) -> String:
@@ -142,13 +143,14 @@ func _rotulo_punto(punto: Dictionary) -> String:
 func _rotular(texto: String, pos: Vector2, suelo: Rect2) -> void:
 	if texto.is_empty():
 		return
-	var tamano := Libro.SANS.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16) + Vector2(12, 6)
+	var puntos := Tipografia.lectura(16)
+	var tamano := Libro.SANS.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, puntos) + Vector2(12, 6)
 	var esquina := pos + Vector2(12, -tamano.y / 2.0)
 	if esquina.x + tamano.x > suelo.end.x:
 		esquina.x = pos.x - 12 - tamano.x
 	esquina.y = clampf(esquina.y, suelo.position.y + 2, suelo.end.y - tamano.y - 2)
 	draw_rect(Rect2(esquina, tamano), Color(0.07, 0.12, 0.09, 0.86))
-	draw_string(Libro.SANS, esquina + Vector2(6, tamano.y - 8), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, PAPEL)
+	draw_string(Libro.SANS, esquina + Vector2(6, tamano.y - 8), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, puntos, PAPEL)
 
 func _objetivo() -> String:
 	if not _recibida:

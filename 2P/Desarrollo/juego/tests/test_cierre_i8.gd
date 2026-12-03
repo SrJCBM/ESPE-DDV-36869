@@ -264,3 +264,54 @@ func test_guardar_y_cargar_alrededor_de_m1_a_m4_no_duplica_efectos() -> void:
 		assert_true(Eventos.visto(cargada, decisiones[i][0]), "El interludio no se repite")
 		c = cargada
 	assert_eq(c.historia.get("moral.sombra"), "4")
+
+# --- Segunda pasada (N-1 a N-4) ---
+
+func test_nuevo_intento_conserva_el_motivo_o_toma_taller() -> void:
+	var juego = _casino()
+	juego._entregar()
+	juego.campana.historia.merge({"motivo": "ignacio", "farolero": "escucho"})
+	juego._nuevo_intento()
+	assert_eq(juego.campana.historia.get("motivo"), "ignacio", "N-1: el reintento conserva el motivo elegido")
+	assert_eq(juego.campana.historia.get("farolero"), "escucho")
+	assert_false(juego.campana.recibida)
+	var otro = _casino()
+	otro._nuevo_intento()
+	assert_eq(otro.campana.historia.get("motivo"), "taller", "Sin motivo previo, el canónico")
+
+func test_atajos_responden_mientras_se_escribe_la_linea() -> void:
+	var juego = _casino()
+	var h = juego.historia
+	juego.iniciar_prologo()
+	h.reducido = false
+	h.velocidad = 10.0
+	h._mostrar(h.actual)
+	assert_true(h.escribiendo(), "La línea aún se está escribiendo")
+	h._unhandled_input(_tecla(KEY_F))
+	assert_true(h.auto, "N-2: F activa Auto sin esperar al final de la línea")
+
+func test_esc_en_la_firma_vuelve_al_menu_con_una_pulsacion() -> void:
+	var juego = _casino()
+	juego.abrir_firma()
+	await get_tree().process_frame
+	assert_true(juego.firma.nombre.has_focus())
+	juego.firma.nombre.edit()
+	juego.get_viewport().push_input(_tecla(KEY_ESCAPE))
+	assert_false(juego.firma.visible, "N-3: una sola pulsación aunque el campo esté en edición")
+	assert_true(juego.menu.visible)
+
+func test_firma_y_cierre_siguen_el_tamano_de_texto() -> void:
+	var juego = _casino()
+	AjustesJuego.guardar_lectura("tamano_texto", 100)
+	juego.firma.abrir(true)
+	var a_100: int = juego.firma.nombre.get_theme_font_size("font_size")
+	AjustesJuego.guardar_lectura("tamano_texto", 140)
+	juego.firma.abrir(true)
+	assert_gt(juego.firma.nombre.get_theme_font_size("font_size"), a_100, "N-4: la firma crece al 140 %")
+	juego.firma.hide()
+	juego._entregar()
+	juego.campana.historia["decision.m4"] = "propias"
+	juego._mostrar_cierre("a")
+	assert_eq(juego.libro.cuerpo.get_theme_font_size("font_size"), 28, "El resumen del cierre al 140 %")
+	juego._cerrar()
+	assert_eq(juego.libro.escala_texto, 1.0, "Los demás avisos conservan su tamaño")

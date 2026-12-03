@@ -28,6 +28,9 @@ const ORIGINAL := {"nombre": "Klein", "apellido": "Moretti"}
 var _defecto := ORIGINAL.duplicate()
 var _tiempo := 0.0
 var _firmando := false
+var _pedido: Label
+var _ayuda: Label
+var _escala := -1.0
 
 ## Ornamento «── ◆ Firma ◆ ──», el subrayado discontinuo de cada campo y la línea de luz
 ## con su destello, que sigue al campo enfocado.
@@ -119,11 +122,11 @@ func _ready() -> void:
 	rotulo.position = Vector2(560, 296)
 	rotulo.size = Vector2(840, 50)
 	add_child(rotulo)
-	var pedido := Libro.rotulo("Escribe tu nombre en la invitación.", 19, Color(TINTA, 0.9))
-	pedido.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pedido.position = Vector2(560, 350)
-	pedido.size = Vector2(840, 30)
-	add_child(pedido)
+	_pedido = Libro.rotulo("Escribe tu nombre en la invitación.", 19, Color(TINTA, 0.9))
+	_pedido.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pedido.position = Vector2(560, 350)
+	_pedido.size = Vector2(840, 30)
+	add_child(_pedido)
 	_campo(nombre, "Nombre", Vector2(620, 404))
 	_campo(apellido, "Apellido", Vector2(1010, 404))
 	_linea.campos.assign([Rect2(60, 104, 330, 46), Rect2(450, 104, 330, 46)])
@@ -146,12 +149,12 @@ func _ready() -> void:
 	boton_restaurar.pressed.connect(restaurar_original)
 	boton_restaurar.focus_entered.connect(_seguir_foco)
 	add_child(boton_restaurar)
-	var ayuda := Libro.rotulo("%s · firmar     %s · volver al menú" % [Acciones.tecla(Acciones.ACEPTAR), Acciones.tecla(Acciones.VOLVER)], 17, Color(TINTA, 0.85))
-	ayuda.name = "Ayuda"
-	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ayuda.position = Vector2(560, 740)
-	ayuda.size = Vector2(840, 30)
-	add_child(ayuda)
+	_ayuda = Libro.rotulo("%s · firmar     %s · volver al menú" % [Acciones.tecla(Acciones.ACEPTAR), Acciones.tecla(Acciones.VOLVER)], 17, Color(TINTA, 0.85))
+	_ayuda.name = "Ayuda"
+	_ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ayuda.position = Vector2(560, 736)
+	_ayuda.size = Vector2(840, 34)
+	add_child(_ayuda)
 	nombre.focus_neighbor_bottom = boton_firmar.get_path()
 	apellido.focus_neighbor_bottom = boton_firmar.get_path()
 	boton_firmar.focus_neighbor_top = nombre.get_path()
@@ -163,9 +166,8 @@ func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 	campo.max_length = MAXIMO
 	# H-06: alineado a la izquierda, el cursor no pisa el marcador; alto según el tamaño de texto.
 	campo.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var alto := maxf(46.0, Tipografia.tamano(30) + 14.0)
-	campo.position = posicion - Vector2(0, alto - 46.0)
-	campo.size = Vector2(330, alto)
+	campo.position = posicion
+	campo.size = Vector2(330, 46)
 	campo.add_theme_font_override("font", Libro.SERIF)
 	campo.add_theme_font_size_override("font_size", Tipografia.tamano(30))
 	campo.add_theme_color_override("font_color", Color.WHITE)
@@ -191,6 +193,7 @@ func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 func abrir(reducido := false, guardado := {}) -> void:
 	movimiento_reducido = reducido
 	_firmando = false
+	aplicar_escala(Tipografia.escala())
 	modulate.a = 1.0
 	_defecto = ORIGINAL.duplicate()
 	if not str(guardado.get("nombre", "")).is_empty():
@@ -206,6 +209,31 @@ func abrir(reducido := false, guardado := {}) -> void:
 	_reescribir()
 	show()
 	nombre.grab_focus()
+
+## N-4: la firma sigue el tamaño de texto de Opciones. Los campos crecen hacia arriba sobre su
+## subrayado; la invitación, decorativa, crece menos para no tocar el ornamento.
+func aplicar_escala(escala: float) -> void:
+	if is_equal_approx(escala, _escala):
+		return
+	_escala = escala
+	var invitacion := Tipografia.lectura(30, minf(escala, 1.15))
+	_invitacion.add_theme_font_size_override("normal_font_size", invitacion)
+	_invitacion.add_theme_font_size_override("italics_font_size", invitacion)
+	_pedido.add_theme_font_size_override("font_size", Tipografia.lectura(19, escala))
+	_ayuda.add_theme_font_size_override("font_size", Tipografia.lectura(17, escala))
+	var alto := maxf(46.0, Tipografia.lectura(30, escala) + 14.0)
+	for par in [[nombre, Vector2(620, 404)], [apellido, Vector2(1010, 404)]]:
+		var campo: LineEdit = par[0]
+		campo.add_theme_font_size_override("font_size", Tipografia.lectura(30, escala))
+		campo.position = par[1] - Vector2(0, alto - 46.0)
+		campo.size = Vector2(330, alto)
+	for boton in [boton_firmar, boton_restaurar]:
+		boton.add_theme_font_size_override("font_size", Tipografia.lectura(16, escala))
+	boton_firmar.custom_minimum_size = Vector2(300 * maxf(1.0, escala * 0.9), 52)
+	boton_restaurar.custom_minimum_size = Vector2(300 * maxf(1.0, escala * 0.9), 44)
+	for boton in [boton_firmar, boton_restaurar]:
+		boton.size = boton.custom_minimum_size
+		boton.position.x = 980 - boton.size.x * 0.5
 
 ## Vuelve al nombre del guion: lo escribe en los campos para que se vea qué se firmará.
 func restaurar_original() -> void:
@@ -269,7 +297,11 @@ func _process(delta: float) -> void:
 		_linea.brillo = 0.5 + sin(_tiempo * 2.4) * 0.5
 	_linea.queue_redraw()
 
-## Esc o B vuelve al menú sin firmar (H-05): la partida aún no ha empezado.
+## Esc o B vuelve al menú sin firmar (H-05): la partida aún no ha empezado. Se atiende en
+## `_input`, antes que el campo en edición, que si no se quedaría la primera pulsación (N-3).
+func _input(evento: InputEvent) -> void:
+	_unhandled_input(evento)
+
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or _firmando or not Acciones.es_pulsacion(evento):
 		return

@@ -1137,7 +1137,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			cerrar_historial()
 			get_viewport().set_input_as_handled()
 		return
-	var atajo := atajo_de(evento) if barra.visible and not escribiendo() else ""
+	var atajo := atajo_de(evento) if barra.visible else ""
 	match atajo:
 		"Historial":
 			if modo != "nvl": abrir_historial()
