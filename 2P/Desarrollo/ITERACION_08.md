@@ -4,11 +4,11 @@
 
 **Estado.** Planificada el 3 de diciembre de 2026 por Kenned en la rama `iteracion-08`, creada desde `iteracion-07` (`2d18e7c`). Godot 4.7.2. I7 ya está en `main` (`bf20a74`, «Cierre de I7»).
 
-**Avance del 3 de diciembre (Kenned).** Hechas I8-01 a I8-09. I8-10 tiene su segunda pasada de capturas. De I8-11 quedan la sesión con mando físico y la segunda auditoría sobre la revisión de entrega. [Detalle](#avance-del-3-de-diciembre) · [Cotejo del guion](#i8-01--cotejo-del-guion-v5).
+**Avance del 3 de diciembre.** La revisión publicada 6d06007 incorpora los finales A–C, el cotejo del guion, la firma y los sistemas de lectura. La auditoría I8-11 encontró bloqueos de flujo, controles y continuidad que deben corregirse antes del cierre. El estado vigente está en [Entregas](#entregas) y el detalle en [Hallazgos de I8-11](#hallazgos-de-i8-11).
 
 **Objetivo.** Llevar al juego todo el [guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md). El recorrido jugable no cambia: las cuatro mesas, sus reglas y el balance de I7 se mantienen salvo los efectos de M1–M3, que se miden en I8-09. La iteración termina cuando cada escena del guion está en el juego o tiene anotado por qué no entra.
 
-## Punto de partida
+## Punto de partida sobre 2d18e7c
 
 Inventario del 3 de diciembre sobre `2d18e7c`: se compararon las secciones del guion con `juego/datos/dialogos/`, `CampanaCasino` y `DialogoNovela`. La revisión fue por sistemas. La comparación línea a línea es la tarea I8-01.
 
@@ -20,7 +20,7 @@ Inventario del 3 de diciembre sobre `2d18e7c`: se compararon las secciones del g
 | Reacciones en partida (§9) | Unos 20 disparadores por jefe en `reacciones.tres` | Revisar el texto de las variantes contra §9.1–§9.4 |
 | Otros visitantes (§10) | Amparo, Tobías y Benavides, con tres etapas de porcelana | Comprobar `tobias.estado` y `benavides.estado` después de M1 y M2 |
 | Notas examinables (§11) | `notas_casino.gd` y las ilustraciones `nota_*` | Revisar el texto y las variantes de la nota de la entrada según `prologo.farolero` |
-| Eventos E1–E5 y decisiones M1–M4 (§12–§13) | Los diez recursos, con las rutas de alba y de sombra (I7-10) | Revisar el texto contra la v5. Los efectos de juego se miden en I8-09 |
+| Eventos E1–E5 y decisiones M1–M4 (§12–§13) | Nueve recursos, con las rutas de alba y de sombra (I7-10) | Revisar el texto contra la v5. Los efectos de juego se miden en I8-09 |
 | **Finales A y B (§14.1–§14.2)** | `_mostrar_final()` solo muestra un título y «Fin del intento.»; `m4.tres` cierra con una línea por opción | **Las escenas completas** (unas 400–700 palabras cada una), con sus variantes por fichas, `prologo.motivo` e `ignacio.destino`, y la variante con clemencia |
 | **Final C (§14.3)** | No existe | La puerta del vestíbulo hacia la entrada mientras `campana.recibida` sea falso, el punto «Volver a casa», la confirmación y la escena |
 | Fin del intento (§14.4) | `derrota_v5.tres`, sin condiciones | La variante en que la Coleccionista reclama a Klein si `moral.sombra ≥ 2` |
@@ -31,21 +31,23 @@ Inventario del 3 de diciembre sobre `2d18e7c`: se compararon las secciones del g
 
 Todas las ilustraciones que piden los finales ya están en `juego/historia/ilustraciones/`: `vestibulo_amanecer`, `amanecer_joven`, `amanecer_robado`, `amanecer_muelle`, `fichas_dueno`, `klein_dueno`, `reflejo_dueno`, `dormitorio_klein_viejo`, `fachada_casa` y `cg_derrota_manos`.
 
-## Tareas
+## Entregas
 
-| Id | Tarea | Criterio de cierre |
-| --- | --- | --- |
-| **I8-01** | **Comparar el guion con los datos.** Revisar cada escena de §6–§14 contra su `.tres` y anotar en una tabla las líneas que faltan, sobran o cambian. Aplicar la v5 salvo en los recortes hechos a propósito para la pantalla, que se anotan. | Tabla en este documento. Una prueba GUT recorre cada conversación sin nodos inalcanzables ni `ir` rotos. |
-| **I8-02** | **Finales A y B.** Una `Conversacion` por final (`final_a.tres`, `final_b.tres`) que sustituya a `_mostrar_final()`. Las variantes A se eligen por fichas (devuelto, robado o sin fichas), con condiciones por `prologo.motivo` e `ignacio.destino` y la variante con clemencia (`moral.sombra = 0` e Ignacio liberado). Las variantes B se eligen por `ignacio.destino`. | Los siete recorridos terminan en su texto y su ilustración. Después de los créditos se vuelve al menú, que ofrece un intento nuevo. |
-| **I8-03** | **`campana.gastadas`.** Un contador en `CampanaCasino` que se guarda y se carga, y que M4 muestra como `{campanadas_gastadas}`. | Pruebas de conteo, guardado y sustitución en el texto. |
-| **I8-04** | **Final C.** La puerta del vestíbulo hacia la entrada mientras no se haya entregado la invitación. En la acera, «Volver a casa» abre la confirmación de §14.3; al entregar la invitación, esa puerta se sustituye por la pared. | Se puede llegar al final C desde una partida nueva y no se puede después de entregar la invitación. Está en el Plano. |
-| **I8-05** | **Fin del intento.** Añadir a `derrota_v5.tres` la variante de la Coleccionista para `moral.sombra ≥ 2`, comprobando las pistas por mesa de I7-10. | Prueba con los dos valores de `moral.sombra`. |
-| **I8-06** | **Sistemas de lectura.** Saltar solo lo leído, con un registro persistente de los ids de intervención vistos, que se detiene en las elecciones. Ocultar cuadro con una tecla que no choque con H, que en la mesa abre la ayuda. Saltar prólogo cuando `prologo.visto` es verdadero. | Pruebas del registro y del salto. Capturas a 1024 × 576 con texto al 100 % y al 140 %. Funciona con mando (A/B). |
-| **I8-07** | **Repetición de la noche.** `campana.intentos` aumenta con cada intento nuevo, y las líneas de eco de §3 aparecen cuando `intentos ≥ 1`. | Una partida nueva no muestra ecos; la segunda, sí. |
-| **I8-08** | **Nombre del protagonista**, si Julio lo aprueba: un campo en la partida nueva que sustituye `{nombre}` y `{apellido}`, con Klein Moretti por defecto. Si no lo aprueba, queda el nombre fijo y se documenta. | Decisión registrada. Si se aprueba, una prueba con un nombre largo y otra con tildes. |
-| **I8-09** | **Balance de las decisiones.** Medir con `sim_campana.gd` las cinco fichas de M1, la campanada de M2 en la Coleccionista y la Máscara de 10 de M3 (pendiente de I7). | El Dueño sin compras sigue entre el 30 % y el 40 % con margen 6, o se propone un ajuste. |
-| **I8-10** | **Comprobación final.** GUT sin ventana, un recorrido QA de los finales A (tres variantes), B, C y la derrota con capturas fuera de pantalla, y una revisión con el MCP de Godot. | Resultados y capturas en este documento. |
-| **I8-11** | **Auditoría de diseño, jugabilidad, pruebas y patrones.** Kenned coordina la revisión con el auditor y registra los hallazgos. | Revisar una primera ruta jugable y repetir la auditoría sobre la revisión de entrega. Cada hallazgo tiene evidencia y un criterio de aceptación. |
+Usar un ID estable por tarea, un estado vigente y una evidencia verificable o un pendiente concreto. Conservar el historial de implementación en las secciones de detalle.
+
+| ID | Tarea | Estado | Evidencia o pendiente |
+| --- | --- | --- | --- |
+| I8-01 | Cotejo del guion v5 | Implementada · con correcciones | [Cotejo](#i8-01--cotejo-del-guion-v5) y GUT sobre 27 conversaciones. Pendiente hacer accesible la revisita pos-M4, restaurar la presentación de M3 y pulir las notas (H-01, H-02 y H-08). |
+| I8-02 | Finales A y B | Implementados · cierre pendiente | [Rutas y resumen final](#avance-del-3-de-diciembre). Pendiente regreso al menú, fondo del resumen y variantes al saltar el prólogo (H-01, H-04 y H-09). |
+| I8-03 | Campanadas gastadas y oferta M4 | Verificada · regresión adicional pendiente | CampanaCasino cuenta las manos iniciadas, persiste el acumulado y M4 muestra el dato. Falta probar guardado y carga alrededor de M1–M4 sin repetir efectos (H-10). |
+| I8-04 | Final C · Volver a casa | Implementado · señalización pendiente | La confirmación devuelve el control al cancelar y la ruta se bloquea al entregar la invitación. Falta identificar la salida en la acera y el Plano (H-08). |
+| I8-05 | Derrota según la ruta | Implementada · presentación pendiente | Con sombra ≥ 2 aparece el reclamo de la Coleccionista. Se reutiliza la CG de manos. Falta el acabado de la última intervención (H-07). |
+| I8-06 | Sistemas de lectura | Implementados · correcciones bloqueantes | Persisten las líneas leídas y se puede ocultar el cuadro. Aislar claves, probar el salto ante elecciones y habilitar acceso por teclado y mando, incluida la pausa (H-03, H-05, H-07 y H-10). |
+| I8-07 | Ecos de la repetición | Implementados · flujo pendiente | Hay líneas de eco en el prólogo y en la Casa. El reintento desde derrota debe volver a ofrecer el prólogo para alcanzar P2/P4 (H-04). |
+| I8-08 | Firma de la invitación | Implementada · continuidad pendiente | Firma con campos vacíos la primera vez y nombre canónico si se dejan vacíos. Falta conservar un nombre personalizado entre viajes y pulir contraste, foco y salida (H-04, H-05 y H-06). |
+| I8-09 | Balance de M1–M3 | Medido · decisión pendiente | [Simulación de I8](#avance-del-3-de-diciembre). Dueño sin compras: 35 % base y 29 % con M3. Decidir si ese coste narrativo queda aceptado fuera de la referencia de 30–40 % o si se vuelve a medir un ajuste. |
+| I8-10 | Verificación final | En curso | QA de finales, firma, vitrina y notas documentada. GUT reproducido en una copia limpia de 6d06007: 427/427, 4.276 aserciones, 44 scripts y dos huérfanos. Repetir GUT y los recorridos afectados sobre el commit corregido (H-10). |
+| I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Auditada · correcciones abiertas | [Hallazgos de I8-11](#hallazgos-de-i8-11) sobre 6d06007. Kenned coordina la resolución y la segunda pasada. Mando físico sigue pendiente. |
 
 ## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
 
@@ -62,22 +64,21 @@ Todas las ilustraciones que piden los finales ya están en `juego/historia/ilust
 
 ## Avance del 3 de diciembre
 
+Registro de implementación previo al cierre de los hallazgos. Consultar [Entregas](#entregas) para el estado vigente.
+
 Rama `iteracion-08`. Godot 4.7.2. Los textos nuevos copian el guion v5. Solo se adaptaron a narración en primera persona las acotaciones que la pantalla necesita leer, como «Bajo los tres peldaños…» o «Su cara parpadea joven…».
 
-| Tarea | Estado | Qué cambió |
-| --- | --- | --- |
-| I8-01 | Hecha | `test_guion_i8.gd` recorre las 27 conversaciones (sin destinos rotos ni nodos sin entrada, con sus ilustraciones). Un script comparó cada línea entre comillas y cada párrafo `[NVL]` de §6–§14 con el texto del juego: 46 líneas no coincidían. Se restauró lo que faltaba y se anotaron las adaptaciones; el detalle está en [Cotejo del guion v5](#i8-01--cotejo-del-guion-v5). `test_guion_i8_b.gd` comprueba lo restaurado. |
-| I8-02 | Hecha | `m4.tres` sigue §13: la cuenta de fichas, Leonor, la silla con sombra ≥ 2, la respuesta del Dueño a cada opción y su despedida. `final_a.tres` tiene las tres variantes por fichas, las del motivo, las del destino de Ignacio, la línea del tono burlón y la clemencia (sombra 0 e Ignacio liberado). `final_b.tres` elige al siguiente según Ignacio. Al terminar, el cierre «FIN · …» del guion y «Comenzar otro viaje». |
-| I8-03 | Hecha | `CampanaCasino.gastadas` suma una por cada mano iniciada, se guarda con la partida y M4 la muestra como `{campanadas_gastadas}`. |
-| I8-04 | Hecha | Tras pisar el vestíbulo sin entregar la invitación, la acera de la entrada ofrece «Volver a casa». Abre la confirmación de §14.3: «Todavía no» devuelve el control y «Volver a casa» lleva al final C. Al entregar la invitación, el punto desaparece. |
-| I8-05 | Hecha | Con `moral.sombra ≥ 2`, la derrota cambia la vitrina vacía por la Coleccionista. Usa `cg_derrota_manos` porque `cg_derrota_coleccionista` no existe. |
-| I8-06 | Hecha | «Saltar leído» sustituye a «Adelantar»: solo salta líneas mostradas en cualquier intento y se detiene en la primera nueva o en una elección. Lo leído se guarda en `ajustes.cfg`, sección `progreso`. «Ocultar» en la barra o el clic derecho deja ver la ilustración, y cualquier pulsación devuelve el cuadro sin avanzar. «Saltar prólogo» ya existía como «Saltar escena» y se mantiene siempre disponible, no solo tras el primer intento, para no obligar a releerlo en las pruebas con el equipo. |
-| I8-07 | Hecha | Perder suma un intento en `ajustes.cfg`, que sobrevive al borrado de la partida. Los ecos de §3 aparecen con 1, 2 y 3 intentos en P2, P4, P6, el saludo de la anfitriona, el Custodio, la vitrina de la Coleccionista y el Dueño, y en el taller tras la derrota. Las condiciones admiten `a&b` y `sombra==N` / `sombra>=N`. |
-| I8-08 | Hecha | Pantalla **Firma** antes del prólogo de una partida nueva (`casino/interfaz/firma/firma_invitacion.gd`). Tiene el texto de la invitación en grande y translúcido bajo un haz de luz fría, con «D. Ignacio Ferrer» tachado y el nombre nuevo escrito a la vez que se teclea. Debajo, el rótulo «Firma» con su ornamento, dos campos (Nombre y Apellido) con subrayado discontinuo y una línea de luz que sigue al campo enfocado. Los campos empiezan vacíos y la pantalla no anuncia el nombre por defecto: la invitación deja un hueco hasta que se escribe. Si se firma sin escribir nada, se usa Klein Moretti, y un campo vacío toma su parte del nombre del guion. Con mando basta bajar a «Firmar» y pulsar A. Esc o B vacía los campos. Solo admite letras con tildes, espacios, apóstrofos, guiones y puntos, hasta 16 caracteres por campo. El nombre se guarda en la partida y en `ajustes.cfg` y se mantiene en cada intento nuevo. **Decisión:** Klein Moretti sigue por defecto; el aviso del parecido con *Lord of the Mysteries* queda en §16 del guion para Julio. |
-| I8-09 | Hecha | Medido; no se propone ajuste. Ver la tabla siguiente. |
-| I8-10 | Segunda pasada | GUT 426/426 (4.273 aserciones, 44 scripts) sin ventana. 42 capturas de los finales en `juego/exportaciones/qa/i8_finales/` (`tests/qa_finales_i8.gd`) y 28 de la firma, los cierres, la vitrina, las notas nuevas y la victoria completa de la Coleccionista en `juego/exportaciones/qa/i8_firma/` (`tests/qa_i8_firma.gd`), a 1024 × 576 con texto al 100 % y al 140 %. El MCP capturó el menú y la mesa sin cambios visuales. |
-| I8-11 | Primera pasada y mejoras | Diseño visual revisado en las capturas y cerrados los dos hallazgos abiertos (panel de cierre y sonidos). La firma tiene prueba de foco y de botón B con eventos de mando. Falta la sesión con un mando físico y la segunda pasada sobre la revisión de entrega. |
-
+- **I8-01.** `test_guion_i8.gd` recorre las 27 conversaciones (sin destinos rotos ni nodos sin entrada, con sus ilustraciones). Un script comparó cada línea entre comillas y cada párrafo `[NVL]` de §6–§14 con el texto del juego: 46 líneas no coincidían. Se restauró lo que faltaba y se anotaron las adaptaciones; el detalle está en [Cotejo del guion v5](#i8-01--cotejo-del-guion-v5). `test_guion_i8_b.gd` comprueba lo restaurado.
+- **I8-02.** `m4.tres` sigue §13: la cuenta de fichas, Leonor, la silla con sombra ≥ 2, la respuesta del Dueño a cada opción y su despedida. `final_a.tres` tiene las tres variantes por fichas, las del motivo, las del destino de Ignacio, la línea del tono burlón y la clemencia (sombra 0 e Ignacio liberado). `final_b.tres` elige al siguiente según Ignacio. Al terminar, el cierre «FIN · …» del guion y «Comenzar otro viaje».
+- **I8-03.** `CampanaCasino.gastadas` suma una por cada mano iniciada, se guarda con la partida y M4 la muestra como `{campanadas_gastadas}`.
+- **I8-04.** Tras pisar el vestíbulo sin entregar la invitación, la acera de la entrada ofrece «Volver a casa». Abre la confirmación de §14.3: «Todavía no» devuelve el control y «Volver a casa» lleva al final C. Al entregar la invitación, el punto desaparece.
+- **I8-05.** Con `moral.sombra ≥ 2`, la derrota cambia la vitrina vacía por la Coleccionista. Usa `cg_derrota_manos` porque `cg_derrota_coleccionista` no existe.
+- **I8-06.** «Saltar leído» sustituye a «Adelantar»: solo salta líneas mostradas en cualquier intento y se detiene en la primera nueva o en una elección. Lo leído se guarda en `ajustes.cfg`, sección `progreso`. «Ocultar» en la barra o el clic derecho deja ver la ilustración, y cualquier pulsación devuelve el cuadro sin avanzar. «Saltar prólogo» ya existía como «Saltar escena» y se mantiene siempre disponible, no solo tras el primer intento, para no obligar a releerlo en las pruebas con el equipo.
+- **I8-07.** Perder suma un intento en `ajustes.cfg`, que sobrevive al borrado de la partida. Los ecos de §3 aparecen con 1, 2 y 3 intentos en P2, P4, P6, el saludo de la anfitriona, el Custodio, la vitrina de la Coleccionista y el Dueño, y en el taller tras la derrota. Las condiciones admiten `a&b` y `sombra==N` / `sombra>=N`.
+- **I8-08.** Pantalla **Firma** antes del prólogo de una partida nueva (`casino/interfaz/firma/firma_invitacion.gd`). Tiene el texto de la invitación en grande y translúcido bajo un haz de luz fría, con «D. Ignacio Ferrer» tachado y el nombre nuevo escrito a la vez que se teclea. Debajo, el rótulo «Firma» con su ornamento, dos campos (Nombre y Apellido) con subrayado discontinuo y una línea de luz que sigue al campo enfocado. Los campos empiezan vacíos y la pantalla no anuncia el nombre por defecto: la invitación deja un hueco hasta que se escribe. Si se firma sin escribir nada, se usa Klein Moretti, y un campo vacío toma su parte del nombre del guion. Con mando basta bajar a «Firmar» y pulsar A. Esc o B vacía los campos. Solo admite letras con tildes, espacios, apóstrofos, guiones y puntos, hasta 16 caracteres por campo. El nombre se guarda en la partida y en `ajustes.cfg`. H-04 documenta la pérdida de la firma al volver a firmar en blanco. **Decisión:** Klein Moretti sigue por defecto; el aviso del parecido con *Lord of the Mysteries* queda en §16 del guion para Julio.
+- **I8-09.** Medido; no se propone ajuste. Ver la tabla siguiente.
+- **I8-10.** GUT 426/426 (4.273 aserciones, 44 scripts) sin ventana. 42 capturas de los finales en `juego/exportaciones/qa/i8_finales/` (`tests/qa_finales_i8.gd`) y 28 de la firma, los cierres, la vitrina, las notas nuevas y la victoria completa de la Coleccionista en `juego/exportaciones/qa/i8_firma/` (`tests/qa_i8_firma.gd`), a 1024 × 576 con texto al 100 % y al 140 %. El MCP capturó el menú y la mesa sin cambios visuales.
+- **I8-11.** La revisión previa añadió un resumen de cierre y dos sonidos. La auditoría posterior reabrió la presentación y el flujo del cierre en H-04. La firma tiene prueba de foco y de botón B con eventos de mando. Falta la sesión con un mando físico y la segunda pasada sobre la revisión de entrega.
 **Simulación I8-09.** 1.000 semillas, margen 6, mismas reglas que I7 (`--grupo=i809 --detalle`).
 
 | Estrategia | Coleccionista | Dueño | Campañas |
@@ -135,6 +136,30 @@ Para que las líneas encadenadas de la victoria se lean en el panel de victoria,
 | P3 | La tarjeta con el nombre tachado | «tachado» en el texto | El cuadro no muestra tachado; la firma de I8-08 sí lo muestra |
 | §9 Reacciones | Once líneas cortas | Iguales en `reacciones.tres` | Falsos positivos: el script solo leía cadenas largas fuera de los diálogos |
 
+## Hallazgos de I8-11
+
+La auditoría de diseño, jugabilidad, pruebas y patrones se hizo sobre 6d06007. Los IDs H-01 a H-11 corresponden al reporte. En este plan, I8-09 conserva el balance de decisiones e I8-10 la verificación final. Los sonidos puntuales son evidencia del avance narrativo. Las rutas de las capturas originales son locales al equipo del auditor.
+
+| ID | Tarea | Estado | Evidencia o pendiente |
+| --- | --- | --- | --- |
+| H-01 | Revisita del Dueño después de M4 | Abierto · alta | [Casino](juego/casino/casino.gd) encadena M4 al final. En A debe devolver el control y permitir la revisita antes del portón. En B, «ocupar» lleva directo al final. Probar ambos recorridos. |
+| H-02 | Puesta en escena de M3 | Abierto · alta | En [M3](juego/datos/dialogos/m3.tres), las opciones están en «hija» y la marca moral en «oferta». Restaurar velo, posición y sonido de la elección. |
+| H-03 | Aislamiento de «Saltar leído» | Abierto · alta | [DialogoNovela](juego/casino/dialogos/dialogo_novela.gd) usa ruta o nombre del recurso. Dar identificadores estables a notas, visitantes, revisitas y derrotas por sala. Verificar que el contenido nuevo siga apareciendo. |
+| H-04 | Créditos, reintentos, nombre y contador de noches | Abierto · alta | [Casino](juego/casino/casino.gd) enlaza el cierre a «Nuevo intento», que lleva a Entrada. Volver al menú tras los créditos, conservar un fondo de cierre sin HUD, permitir los ecos de P2/P4 y preservar la firma personalizada. Contar el viaje completado una sola vez. |
+| H-05 | Teclado, mando, pausa y foco | Abierto · alta | [DialogoNovela](juego/casino/dialogos/dialogo_novela.gd) tiene controles de lectura sin foco y consume eventos restantes. Aislar el foco de la capa activa, incluso dentro de pagina, gestionar Esc/B y que la firma permita volver al menú. Verificar pausa, volumen y regreso a una elección pendiente. |
+| H-06 | Legibilidad de la firma | Abierto · media | El auditor reportó contraste bajo y cursor sobre el rótulo. Julio revisa la dirección visual de la [firma](juego/casino/interfaz/firma/firma_invitacion.gd). Verificar nombre vacío, largo y con tildes, y guía de controles al 140 %. |
+| H-07 | Anfitriona, Vitrina, barra de lectura y derrota | Abierto · media | El auditor reportó diez opciones sobre el HUD, etiquetas sobre los iconos, barra apretada y cierre de derrota sin retrato. Verificar esos cuatro estados al 100 % y al 140 %. |
+| H-08 | Notas ilustradas y señalización del final C | Abierto · media | Revisar el contraste de las notas y destacar «Volver a casa» como salida en la acera y en el Plano. Julio define el tratamiento visual. |
+| H-09 | Ritmo de E3–E5 y valores del prólogo omitido | Abierto · media | Dar respiros jugables entre los eventos. Completar solo las variables aún vacías cuando se salte el prólogo y comprobar que el final conserve sus párrafos. Julio valida el motivo canónico. |
+| H-10 | Limpieza de GUT y regresiones de guardado | Abierto · alta para el cierre | La repetición local de GUT confirmó los dos huérfanos: ControladorMesa en test_guion_i8.gd y Minimapa en test_correcciones_visuales_i7.gd. También quedaron avisos de instancias y recursos al salir. Demostrar cero huérfanos y probar guardado alrededor de M1–M4, salto ante elecciones y aislamiento de claves. |
+| H-11 | Patrones y metadatos de recursos | Conforme en dominio · higiene pendiente | El auditor confirma Observer, Command, State y Strategy en el dominio. Corregir el foco con H-05 y versionar el UID de qa_i8_firma y los metadatos de importación de los dos WAV nuevos, siguiendo la convención del proyecto. |
+
+### Reparto de pendientes
+
+- **Kenned · primer paquete.** Resolver H-01 a H-05 y aplicar los valores por defecto de H-09 una vez validados por Julio. Entregar una revisión donde funcionen la revisita pos-M4, la decisión moral, el salto y el ciclo créditos → menú → nuevo viaje.
+- **Julio · decisiones y diseño.** Validar el motivo canónico si se omite el prólogo, confirmar cómo se conserva o se limpia una firma entre viajes y decidir si el 29 % de M3 se acepta como coste de esa ruta. Revisar la dirección visual de firma, notas, señalización de salida y CG de derrota de sombra.
+- **Kenned · segundo paquete.** Aplicar los ajustes H-06 a H-09 aprobados, completar H-10 y H-11, y pedir al auditor que repita los casos afectados sobre la misma revisión. Entregar capturas a 1024 × 576 al 100 % y 140 %, GUT y commit. El mando físico queda registrado como comprobación aparte hasta disponer de uno.
+
 ## Ilustraciones para Julio
 
 El juego funciona sin ellas: cada una tiene hoy un sustituto.
@@ -150,13 +175,13 @@ El juego funciona sin ellas: cada una tiene hoy un sustituto.
 2. I8-03, I8-02 e I8-04 juntas, porque comparten `CampanaCasino` y el cierre de la campaña.
 3. I8-05, I8-06 e I8-07 son independientes entre sí.
 4. I8-08 cuando Julio decida. I8-09 cuando los efectos de M1–M3 estén confirmados.
-5. Hacer la primera pasada de I8-11 con un final jugable. Completar I8-10 y la segunda pasada de I8-11 sobre la revisión de entrega.
+5. Resolver los hallazgos abiertos de I8-11. Repetir I8-10 y la auditoría sobre la misma revisión de entrega.
 
 ## Restricciones
 
 - No se cambian las reglas de mesa, los precios ni el balance de I7 fuera de I8-09.
 - Godot solo sin ventana visible: `--headless` para las pruebas y `--position 30000,30000` para las capturas.
-- No se suben los `.import`, `default_bus_layout.tres`, `Diseno/informe/` ni `Diseno/presentacion/`.
+- Versionar los metadatos de recursos nuevos. Mantener fuera los `.import` regenerados sin cambios funcionales, `default_bus_layout.tres`, `Diseno/informe/` ni `Diseno/presentacion/`.
 
 ## Herramientas
 

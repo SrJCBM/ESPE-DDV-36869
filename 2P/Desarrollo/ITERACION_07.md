@@ -46,19 +46,19 @@
 
 ## Entregas
 
-| ID | Entrega | Estado | Cómo comprobarla |
+| ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| I7-01 | Línea base reproducible | Completada · 1.000 semillas (márgenes 4, 6 y 8) | Registrar revisión, reglas, política de juego y resultados por mesa. Repetir con 1.000 semillas compartidas por variante. |
-| I7-02 | Oferta inicial y utilidad de los objetos | Medida · motivos de Lente y Moneda pendientes de decisión | Comparar sin objeto, Lente de humo, Sello del prudente y Moneda mellada. Añadir para la Moneda una política que gaste en la tienda y registrar qué compras adelanta y cómo afectan al recorrido. |
-| I7-03 | Corona, Sello y curva de las mesas | Completada · Corona +1, Coleccionista 700 · 11 | Comparar Corona sola, Sello solo y ambos bajo la misma política de compras, además de la referencia sin compras. Revisar la progresión Recaudador → Coleccionista → Dueño y la ventaja de cada objeto por separado. |
-| I7-04 | Rótulos de las cartas compactas | Verificado a 1024 × 576 | En «Ver baraja» a 1024 × 576, leer de un vistazo el efecto breve. Comprobar que «Cuenta como N» y «OCULTA · 1–10» se vean completos y que una nota combinada conserve su texto íntegro en el panel de detalle al enfocar la carta. |
-| I7-05 | UI/UX y separación de responsabilidades | Completada salvo mando físico | Revisar la decisión de mesa, el desglose, el inventario y el retorno de pausa. Verificar que la UI emite intenciones, que el controlador ejecuta los comandos y que las pantallas se actualizan con la proyección pública. Ver [alcance y criterios](#i7-05--uiux-y-arquitectura). |
-| I7-06 | Accesibilidad a 1024 × 576 | Verificado en ventana | Capturar Opciones al 140 % con Movimiento reducido, DialogoNovela, Libro, Vitrina y Desglose. Comprobar el contenido y las acciones al final de cada panel. |
-| I7-07 | Recorrido de campaña y persistencia | Verificado por MCP y repetido en el cierre | Ejecutar por Godot MCP Inicio → Prólogo → Vestíbulo → Custodio → Tienda → Recaudador → Recompensa. Cerrar el proceso, volver a ejecutarlo y usar Continuar. Revisar el registro y contar nodos huérfanos tras cerrar escenas. |
-| I7-08 | Datos de reglas y lectura de la esquina inferior | Implementado | Las consultas toman el texto del catálogo de palos. El índice inferior debe distinguirse de la filigrana para valores de uno y dos dígitos y para el signo oculto. |
-| I7-09 | Separar puesta en escena de DialogoNovela | Opcional · no se hizo en el cierre | Extraer fondos, efectos y retratos. Verificar el avance rápido, Saltar y Movimiento reducido. |
-| I7-10 | Dirección de novela visual y rutas de la Casa | Verificado en Godot | Comprobar NVL a página completa, decisiones M1–M4, ritmo y música, movimiento de retratos, los eventos E1–E5 y las pistas de derrota por mesa. |
-| I7-11 | Claridad de Máscaras y objetos tras el piloto | Completada | Verificar que se entienda el intervalo antes de decidir y que la tienda indique cómo se activa cada objeto y qué modifica. Ver [alcance de I7-11](#i7-11--claridad-de-máscaras-y-objetos). |
+| I7-01 | Línea base reproducible | Completada · 1.000 semillas (márgenes 4, 6 y 8) | [Simulación base](#línea-base-de-simulación-i7-01-29-de-noviembre-de-2026) con 1.000 semillas por variante y márgenes 4, 6 y 8. |
+| I7-02 | Oferta inicial y utilidad de los objetos | Medida · motivos de Lente y Moneda pendientes de decisión | [Simulación de objetos iniciales](#cierre-del-balance-i7-02-e-i7-03-1-de-diciembre-de-2026) con política de compras. Pendiente decidir cómo diferenciar Lente y Moneda. |
+| I7-03 | Corona, Sello y curva de las mesas | Completada · Corona +1, Coleccionista 700 · 11 | [Balance final](#cierre-del-balance-i7-02-e-i7-03-1-de-diciembre-de-2026). Dueño sin compras en 35 % con margen 6. Con compras, la Coleccionista sigue en 99 %. |
+| I7-04 | Rótulos de las cartas compactas | Verificado a 1024 × 576 | [Capturas y detalle](#accesibilidad-recorrido-y-naipes) a 1024 × 576. El efecto breve se lee en la carta y la nota completa al enfocarla. |
+| I7-05 | UI/UX y separación de responsabilidades | Completada salvo mando físico | [UI y arquitectura](#i7-05--uiux-y-arquitectura) y [pruebas de foco](#cierre-de-i7-05-foco-y-mando-1-de-diciembre-de-2026). Pendiente el recorrido con mando físico. |
+| I7-06 | Accesibilidad a 1024 × 576 | Verificado en ventana | [Validación al 140 %](#accesibilidad-recorrido-y-naipes) con Movimiento reducido. Incluye Opciones, diálogo, Libro, Vitrina y Desglose. |
+| I7-07 | Recorrido de campaña y persistencia | Verificado por MCP y repetido en el cierre | [Recorrido y carga](#accesibilidad-recorrido-y-naipes). El cierre repitió la escena de QA en dos ejecuciones con cero huérfanos. |
+| I7-08 | Datos de reglas y lectura de la esquina inferior | Implementado | [Lectura de naipes](#accesibilidad-recorrido-y-naipes). Los textos de reglas vienen del catálogo de palos y el índice inferior se distingue de la filigrana. |
+| I7-09 | Separar puesta en escena de DialogoNovela | Opcional · no se hizo en el cierre | Pendiente opcional. Separar fondos, efectos y retratos de DialogoNovela. Verificar avance rápido, Saltar y Movimiento reducido. |
+| I7-10 | Dirección de novela visual y rutas de la Casa | Verificado en Godot | [Evidencia de novela visual](#i7-10--dirección-de-novela-visual-y-rutas-de-la-casa). Incluye NVL, M1–M4, E1–E5 y pistas de derrota. |
+| I7-11 | Claridad de Máscaras y objetos tras el piloto | Completada | [Claridad tras el piloto](#cierre-de-i7-11-1-de-diciembre-de-2026). Consejo junto al intervalo, modos de activación de objetos y aviso de reliquias. |
 
 ## Decisiones de diseño
 
