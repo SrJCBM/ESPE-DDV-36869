@@ -133,6 +133,8 @@ func _ready() -> void:
 	pagina.add_child(libro)
 	pagina.add_child(vitrina)
 	vitrina.cerrada.connect(_cerrar)
+	vitrina.pieza_consultada.connect(func() -> void:
+		if globo.id == "tienda": globo.ocultar())
 	pagina.add_child(recompensa)
 	recompensa.resuelta.connect(_resolver_recompensa)
 	recompensa.naipe_volteado.connect(func() -> void: audio.reproducir(&"naipe"))
@@ -483,7 +485,11 @@ func _mostrar_cierre(final_id: String) -> void:
 	velo.color = VELO_CIERRE
 	libro.escala_texto = Tipografia.escala()
 	libro.presentar(titulo, texto, "", _volver_al_menu_tras_creditos, 400.0)
-	libro.opcion("Volver al menú", _volver_al_menu_tras_creditos)
+	var volver := libro.opcion("Volver al menú", _volver_al_menu_tras_creditos)
+	Libro.estilizar_primario(volver)
+	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	volver.custom_minimum_size = Vector2(320, 46) * libro.escala_texto
+	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 func _volver_al_menu_tras_creditos() -> void:
 	_nuevo_intento()
@@ -715,6 +721,9 @@ func _sonido() -> void:
 	var controles := ControlesSonido.new()
 	controles.construir(audio)
 	libro.lista.add_child(controles)
+	var aire := Control.new()
+	aire.custom_minimum_size.y = 10
+	libro.lista.add_child(aire)
 	libro.opcion("Volver al casino", _cerrar)
 
 ## Tras la derrota (H-04): «Revivir el camino» repite el prólogo abreviado (desde los golpes
@@ -826,7 +835,10 @@ func _consejo_tienda() -> void:
 	if not vitrina.visible:
 		return
 	var origen := pagina.get_global_transform().affine_inverse()
-	var objetos := (origen * vitrina.fichas[0].get_global_rect()).merge(origen * vitrina.fichas[-1].get_global_rect())
+	# UI-01: las filas tienen 4 y 3 fichas; el marco abarca todas, también la 4.ª columna.
+	var objetos := origen * vitrina.fichas[0].get_global_rect()
+	for ficha in vitrina.fichas:
+		objetos = objetos.merge(origen * ficha.get_global_rect())
 	# A la derecha, sobre el detalle aún vacío, sin tapar el título del gabinete.
 	_consejo("tienda", objetos, Rect2(), true)
 

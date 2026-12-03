@@ -48,14 +48,18 @@ func _ready() -> void:
 	panel.position = MARCO.position
 	panel.size = MARCO.size
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", Libro.caja(Color(0.06, 0.145, 0.12, 0.98), Libro.ORO))
+	panel.add_theme_stylebox_override("panel", Libro.panel_casa(Color(0.06, 0.145, 0.12, 0.98), Libro.ORO, 2))
 	lienzo.add_child(panel)
+	Libro.decorar_marco(panel)
 	# Pestaña sobre el lomo del álbum.
 	var pestana := Panel.new()
 	pestana.position = Vector2(560, 28)
 	pestana.size = Vector2(320, 56)
 	pestana.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pestana.add_theme_stylebox_override("panel", Libro.caja(Color("19392f"), Libro.ORO))
+	var lomo := Libro.panel_casa(Color("19392f"), Libro.ORO)
+	lomo.shadow_size = 8
+	lomo.shadow_offset = Vector2(0, 4)
+	pestana.add_theme_stylebox_override("panel", lomo)
 	lienzo.add_child(pestana)
 	titulo = Libro.rotulo("Tu baraja", 32, Libro.PAPEL, true)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -67,7 +71,9 @@ func _ready() -> void:
 	caja.position = Vector2(90, 110)
 	caja.size = Vector2(310, 560)
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caja.add_theme_stylebox_override("panel", Libro.caja(Color("0b1c17"), Color("645c44")))
+	var hueco := Libro.caja(Color("0b1c17"), Color("645c44"))
+	hueco.set_corner_radius_all(3)
+	caja.add_theme_stylebox_override("panel", hueco)
 	lienzo.add_child(caja)
 	total = Libro.rotulo("", 30, Libro.PAPEL, true)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -95,7 +101,7 @@ func _ready() -> void:
 	fondo_filas.position = FILAS.position - Vector2(12, 43)
 	fondo_filas.size = Vector2(FILAS.size.x + 30, 560)
 	fondo_filas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fondo_filas.add_theme_stylebox_override("panel", Libro.caja(Color("0b1c17"), Color("645c44")))
+	fondo_filas.add_theme_stylebox_override("panel", hueco)
 	lienzo.add_child(fondo_filas)
 	for indice in Palos.TODOS.size():
 		var posicion := FILAS.position + Vector2(0, indice * ALTO_FILA)
@@ -117,8 +123,9 @@ func _ready() -> void:
 		filas.append(fila)
 	boton_volver = Button.new()
 	boton_volver.text = "Volver"
-	boton_volver.position = Vector2(90, 688)
-	boton_volver.size = Vector2(1260, 50)
+	# UI-06: cierre acotado y centrado, no una barra de todo el ancho.
+	boton_volver.position = Vector2((BASE.x - 320) * 0.5, 688)
+	boton_volver.size = Vector2(320, 50)
 	boton_volver.add_theme_font_override("font", Libro.SANS)
 	boton_volver.add_theme_font_size_override("font_size", 20)
 	boton_volver.add_theme_color_override("font_color", Libro.PAPEL)

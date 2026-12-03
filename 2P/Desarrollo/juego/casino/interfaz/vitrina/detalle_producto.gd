@@ -17,7 +17,14 @@ var contenedor := VBoxContainer.new()
 
 func _init() -> void:
 	name = "DetalleProducto"
-	add_theme_stylebox_override("panel", Libro.caja(Color(0.07, 0.045, 0.03, 0.92), Color("8a6f43")))
+	var panel := Libro.caja(Color(0.07, 0.045, 0.03, 0.92), Color("8a6f43"))
+	panel.set_corner_radius_all(6)
+	panel.shadow_color = Color(0, 0, 0, 0.4)
+	panel.shadow_size = 10
+	panel.shadow_offset = Vector2(3, 4)
+	panel.content_margin_top = 10
+	panel.content_margin_bottom = 12
+	add_theme_stylebox_override("panel", panel)
 	contenedor.add_theme_constant_override("separation", 12)
 	add_child(contenedor)
 	titulo = Libro.rotulo("", 30, Libro.PAPEL, true)
@@ -41,13 +48,9 @@ func _init() -> void:
 	contenedor.add_child(resto)
 	boton_comprar.name = "Comprar"
 	boton_comprar.custom_minimum_size = Vector2(0, 46)
+	Libro.estilizar_primario(boton_comprar)
+	boton_comprar.add_theme_font_override("font", Libro.SANS)
 	boton_comprar.add_theme_font_size_override("font_size", 18)
-	boton_comprar.add_theme_stylebox_override("normal", Libro.caja(Color("6d5226"), Color("e2c27e")))
-	var foco := Libro.caja(Color("8a6a31"), Color("fff0c8"))
-	foco.set_border_width_all(2)
-	boton_comprar.add_theme_stylebox_override("focus", foco)
-	boton_comprar.add_theme_stylebox_override("hover", foco)
-	boton_comprar.add_theme_color_override("font_color", Libro.PAPEL)
 	boton_comprar.pressed.connect(compra_confirmada.emit)
 	contenedor.add_child(boton_comprar)
 

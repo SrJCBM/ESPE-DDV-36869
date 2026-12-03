@@ -138,7 +138,8 @@ func _ready() -> void:
 	boton_firmar.text = "Firmar la invitación"
 	boton_firmar.custom_minimum_size = Vector2(300, 52)
 	boton_firmar.position = Vector2(830, 576)
-	Libro.estilizar_boton(boton_firmar)
+	# UI-07: firmar es la acción principal; restaurar queda en verde secundario.
+	Libro.estilizar_primario(boton_firmar)
 	boton_firmar.pressed.connect(firmar)
 	boton_firmar.focus_entered.connect(_seguir_foco)
 	add_child(boton_firmar)

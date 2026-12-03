@@ -2,13 +2,14 @@ class_name ControlesSonido
 extends VBoxContainer
 ## Vista compartida entre el vestíbulo y la mesa; se navega mediante Tab y flechas.
 
+const Libro := preload("res://casino/interfaz/libro.gd")
+
 func construir(audio: AudioCasino) -> void:
 	add_theme_constant_override("separation", 9)
 	for canal: StringName in AudioCasino.CANALES:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 18)
-		var nombre := Label.new()
-		nombre.text = AudioCasino.CANALES[canal]
+		var nombre := Libro.rotulo(AudioCasino.CANALES[canal], 18, Libro.PAPEL)
 		nombre.custom_minimum_size.x = 115
 		fila.add_child(nombre)
 		var barra := HSlider.new()
@@ -18,8 +19,10 @@ func construir(audio: AudioCasino) -> void:
 		barra.accessibility_name = nombre.text
 		barra.custom_minimum_size.y = 29
 		barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Libro.estilizar_deslizador(barra)
 		fila.add_child(barra)
-		var lectura := Label.new()
+		var lectura := Libro.rotulo("", 18, Libro.ORO)
 		lectura.custom_minimum_size.x = 56
 		lectura.text = "%d %%" % barra.value
 		fila.add_child(lectura)

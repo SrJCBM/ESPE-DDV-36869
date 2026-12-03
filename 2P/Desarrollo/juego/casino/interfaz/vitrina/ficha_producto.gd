@@ -19,13 +19,30 @@ func configurar(objeto: ObjetoTienda, arte: Texture2D) -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tooltip_text = "%s · %s fichas" % [objeto.nombre, objeto.precio]
 	_titulo_accesible = tooltip_text
-	var normal := Libro.caja(Color(0.96, 0.88, 0.7, 0.07), Color("6b5634"))
-	var foco := Libro.caja(Color(0.96, 0.88, 0.7, 0.16), Color("e2c27e"))
+	# UI-01: pieza física con esquinas de 6 px y bisel que se hunde al pulsarla.
+	var normal := Libro.caja_boton(Color(0.96, 0.88, 0.7, 0.07), Color("6b5634"))
+	normal.set_corner_radius_all(6)
+	var foco := Libro.caja_boton(Color(0.96, 0.88, 0.7, 0.16), Color("e2c27e"))
+	foco.set_corner_radius_all(6)
 	foco.set_border_width_all(2)
+	foco.border_width_bottom = 3
+	var pulsada := foco.duplicate() as StyleBoxFlat
+	pulsada.border_width_bottom = 1
 	add_theme_stylebox_override("normal", normal)
 	add_theme_stylebox_override("hover", foco)
 	add_theme_stylebox_override("focus", foco)
-	add_theme_stylebox_override("pressed", foco)
+	add_theme_stylebox_override("pressed", pulsada)
+	# Hornacina oscura detrás del arte.
+	var hornacina := Panel.new()
+	hornacina.name = "Hornacina"
+	hornacina.position = Vector2(14, 10)
+	hornacina.size = Vector2(140, 112)
+	hornacina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hueco := StyleBoxFlat.new()
+	hueco.bg_color = Color(0.05, 0.03, 0.02, 0.55)
+	hueco.set_corner_radius_all(4)
+	hornacina.add_theme_stylebox_override("panel", hueco)
+	add_child(hornacina)
 	# El modo de expansión va antes del tamaño: si no, el control crece hasta la textura.
 	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

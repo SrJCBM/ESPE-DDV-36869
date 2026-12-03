@@ -3,6 +3,7 @@ extends ScrollContainer
 ## en cada carta; las no elegibles siguen siendo enfocables y explican su motivo.
 
 const Libro := preload("res://casino/interfaz/libro.gd")
+const ACENTOS := preload("res://cartas/carta_ui.gd").ACENTOS
 
 signal carta_elegida(carta: CartaEnPartida)
 signal motivo_consultado(texto: String)
@@ -20,6 +21,16 @@ func _init() -> void:
 	rejilla.add_theme_constant_override("h_separation", 6)
 	rejilla.add_theme_constant_override("v_separation", 6)
 	add_child(rejilla)
+	Libro.estilizar_desplazamiento(self)
+
+## UI-01: celda con esquinas de 5 px, bisel inferior y el borde izquierdo del color del palo.
+## StyleBoxFlat tiene un solo color de borde: el acento del palo es un filete propio encima
+## del borde izquierdo (ver presentar).
+static func _celda(fondo: Color, borde: Color, bisel := 2) -> StyleBoxFlat:
+	var estilo := Libro.caja_boton(fondo, borde, 14, bisel)
+	estilo.set_corner_radius_all(5)
+	estilo.border_width_left = 3
+	return estilo
 
 func presentar(servicio: String, campana: CampanaCasino) -> void:
 	for boton in botones:
@@ -34,11 +45,20 @@ func presentar(servicio: String, campana: CampanaCasino) -> void:
 		boton.custom_minimum_size = Vector2(116, 58)
 		boton.text = "%s\n%s" % [_valor(carta), Palos.NOMBRES.get(carta.definicion.palo, "")]
 		boton.add_theme_font_size_override("font_size", Tipografia.MINIMA)
-		boton.add_theme_stylebox_override("normal", Libro.caja(Color("2a1c12"), Color("6b5634")))
-		var foco := Libro.caja(Color("3a2818"), Color("e2c27e"))
+		var acento: Color = ACENTOS.get(carta.definicion.palo, Libro.ORO)
+		boton.add_theme_stylebox_override("normal", _celda(Color("2a1c12"), Color("6b5634")))
+		var foco := _celda(Color("3a2818"), Color("e2c27e"))
 		boton.add_theme_stylebox_override("focus", foco)
 		boton.add_theme_stylebox_override("hover", foco)
-		boton.add_theme_stylebox_override("disabled", Libro.caja(Color("1a120b"), Color("3d3122")))
+		boton.add_theme_stylebox_override("pressed", _celda(Color("3a2818"), Color("e2c27e"), 1))
+		boton.add_theme_stylebox_override("disabled", _celda(Color("1a120b"), Color("3d3122")))
+		var filo := ColorRect.new()
+		filo.name = "AcentoPalo"
+		filo.color = acento if motivo.is_empty() else Color(acento, 0.4)
+		filo.position = Vector2(0, 5)
+		filo.size = Vector2(3, boton.custom_minimum_size.y - 10)
+		filo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boton.add_child(filo)
 		boton.add_theme_color_override("font_color", Libro.PAPEL)
 		boton.disabled = not motivo.is_empty()
 		var cambio := _cambio(servicio, carta)

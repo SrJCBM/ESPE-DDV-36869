@@ -73,6 +73,8 @@ func _suspender(control: Control) -> void:
 func boton_cerrar(texto := "VOLVER A LA MESA") -> Button:
 	var boton := Piezas.boton_texto(contenido, "boton_cerrar_modal", "%s  ·  %s" % [texto, Acciones.tecla(Acciones.VOLVER)], Rect2(32, 618, 696, 42), cerrar)
 	Piezas.estilo_modal(boton)
+	# UI-07: esquinas de 9 px, bisel inferior y foco redondeado, como el resto de la mesa.
+	Piezas.relieve(boton)
 	boton.grab_focus()
 	return boton
 
@@ -83,6 +85,7 @@ func pedir_confirmacion(mensaje: String, accion: Callable) -> void:
 		cerrar()
 		accion.call())
 	Piezas.estilo_modal(confirmar, true)
+	Piezas.relieve(confirmar)
 	var cancelar := boton_cerrar("CANCELAR")
 	cancelar.position = Vector2(48, 315)
 	cancelar.size = Vector2(348, 54)

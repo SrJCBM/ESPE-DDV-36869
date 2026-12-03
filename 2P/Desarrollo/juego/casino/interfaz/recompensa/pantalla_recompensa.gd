@@ -61,11 +61,10 @@ func _ready() -> void:
 	var marco := Panel.new()
 	marco.position = Vector2(80, 48)
 	marco.size = Vector2(1280, 714)
-	var estilo := Libro.caja(Color("0f231d"), Libro.ORO)
-	estilo.set_border_width_all(2)
-	marco.add_theme_stylebox_override("panel", estilo)
+	marco.add_theme_stylebox_override("panel", Libro.panel_casa(Color("0f231d"), Libro.ORO, 2))
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marco)
+	Libro.decorar_marco(marco)
 	_construir_crupier()
 	_construir_cabecera()
 	_construir_detalle()
@@ -98,6 +97,13 @@ func _construir_crupier() -> void:
 	cola.polygon = PackedVector2Array([Vector2(150, 471), Vector2(170, 454), Vector2(190, 471)])
 	cola.color = Color("efe2c4")
 	add_child(cola)
+	# UI-06: la cola lleva el mismo filete que el bocadillo en sus dos lados.
+	var filo := Line2D.new()
+	filo.points = PackedVector2Array([Vector2(150, 470.5), Vector2(170, 454), Vector2(190, 470.5)])
+	filo.width = 1.0
+	filo.default_color = Color("8a6f3e")
+	filo.antialiased = true
+	add_child(filo)
 	_nombre_jefe = Libro.rotulo("", 13, Color("6b4f22"))
 	_nombre_jefe.position = Vector2(132, 482)
 	_nombre_jefe.size = Vector2(300, 18)
@@ -106,7 +112,8 @@ func _construir_crupier() -> void:
 	dicho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dicho.position = Vector2(132, 504)
 	dicho.size = Vector2(300, 216)
-	dicho.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# UI-06: la cita queda centrada en el bocadillo, sin media caja vacía debajo.
+	dicho.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(dicho)
 
 func _construir_cabecera() -> void:

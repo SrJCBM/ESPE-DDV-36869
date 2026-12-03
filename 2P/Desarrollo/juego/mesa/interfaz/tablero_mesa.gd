@@ -94,6 +94,12 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 		hud.size = Vector2(440, 40)
 		lienzo.add_child(hud)
 		boton_lente = Piezas.boton_texto(lienzo, "boton_lente", "LENTE", Rect2(510, 66, 340, 36), acciones[&"usar_lente"], 15)
+		# UI-07: un consumible que se pulsa, no un subtítulo flotante.
+		Piezas.estilo_modal(boton_lente)
+		Piezas.relieve(boton_lente)
+		boton_lente.icon = load("res://casino/arte/objeto_lente.webp")
+		boton_lente.expand_icon = true
+		boton_lente.add_theme_constant_override("icon_max_width", 26)
 	Piezas.imagen(lienzo, retrato, Rect2(22, 124, 356, 534), true)
 	_construir_regla()
 	bocadillo = BocadilloCrupier.new()

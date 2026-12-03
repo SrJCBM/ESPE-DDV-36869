@@ -65,6 +65,7 @@ func construir(audio: AudioCasino) -> void:
 	var activa := _icono_interruptor(true)
 	var inactiva := _icono_interruptor(false)
 	for boton in [movimiento, comentarios, consejos]:
+		boton.add_theme_stylebox_override("focus", Libro.foco_redondeado(8))
 		boton.add_theme_icon_override("checked", activa)
 		boton.add_theme_icon_override("unchecked", inactiva)
 		boton.add_theme_icon_override("checked_mirrored", activa)
@@ -106,8 +107,8 @@ func _fila_lectura(clave: String, etiqueta: String) -> HBoxContainer:
 	var limites: Dictionary = AjustesJuego.LECTURA[clave]
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 14)
-	var nombre := Label.new()
-	nombre.text = etiqueta
+	var nombre := Libro.rotulo(etiqueta, 18, Libro.PAPEL)
+	nombre.mouse_filter = Control.MOUSE_FILTER_PASS
 	nombre.custom_minimum_size.x = 170
 	fila.add_child(nombre)
 	var barra := HSlider.new()
@@ -118,8 +119,10 @@ func _fila_lectura(clave: String, etiqueta: String) -> HBoxContainer:
 	barra.accessibility_name = etiqueta
 	barra.custom_minimum_size.y = 29
 	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Libro.estilizar_deslizador(barra)
 	fila.add_child(barra)
-	var valor := Label.new()
+	var valor := Libro.rotulo("", 18, Libro.ORO)
 	valor.custom_minimum_size.x = 92
 	valor.text = _leer(clave, barra.value)
 	fila.add_child(valor)

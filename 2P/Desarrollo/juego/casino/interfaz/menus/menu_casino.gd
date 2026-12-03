@@ -377,6 +377,11 @@ func _boton(texto: String, accion: Callable) -> void:
 			boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color("dcc391"), Libro.ORO, 44))
 			boton.add_theme_stylebox_override("hover", Libro.caja_boton(Libro.PAPEL, Libro.ORO, 44))
 			boton.add_theme_stylebox_override("pressed", Libro.caja_boton(Color("c6a976"), Libro.ORO, 44, 1))
+	elif texto == "Volver" and pantalla in ["opciones", "creditos", "como_jugar", "inventario"]:
+		# A2: el cierre de una subpantalla es una pieza acotada, no una barra de todo el ancho.
+		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		boton.custom_minimum_size = Vector2(280, 44)
+		boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if con_sello:
 		var sello := Libro.rotulo("◆", 17, Libro.ORO)
 		sello.name = "Sello"

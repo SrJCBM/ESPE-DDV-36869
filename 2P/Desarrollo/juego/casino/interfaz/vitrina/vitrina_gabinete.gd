@@ -13,6 +13,8 @@ const SERVICIOS := ["eliminar", "subir", "bajar"]
 
 signal cerrada
 signal compra_realizada(id: String)
+## UI-01: la persona abrió una pieza; el consejo del tutorial ya no hace falta.
+signal pieza_consultada
 
 var campana: CampanaCasino
 var fichas: Array[FichaProducto] = []
@@ -34,11 +36,10 @@ func _ready() -> void:
 	var marco := Panel.new()
 	marco.position = Vector2(120, 70)
 	marco.size = Vector2(1200, 670)
-	var madera := Libro.caja(Color("1c120b"), Libro.ORO)
-	madera.set_border_width_all(2)
-	marco.add_theme_stylebox_override("panel", madera)
+	marco.add_theme_stylebox_override("panel", Libro.panel_casa(Color("1c120b"), Libro.ORO, 2))
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marco)
+	Libro.decorar_marco(marco)
 	var retrato := TextureRect.new()
 	retrato.texture = preload("res://historia/retratos/anfitriona_neutral.webp")
 	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -51,6 +52,7 @@ func _ready() -> void:
 	var titulo := Libro.rotulo("Gabinete de la anfitriona", 36, Libro.PAPEL, true)
 	titulo.position = Vector2(156, 86)
 	add_child(titulo)
+	Libro.filete(self, Vector2(156, 134), 1128, 0.35)
 	saldo.position = Vector2(1140, 92)
 	add_child(saldo)
 	_seccion("OBJETOS", Vector2(156, 146))
@@ -150,6 +152,7 @@ func _motivo_general(id: String) -> String:
 	return ""
 
 func _elegir(id: String) -> void:
+	pieza_consultada.emit()
 	_producto = id
 	_carta = null
 	confirmacion.text = ""

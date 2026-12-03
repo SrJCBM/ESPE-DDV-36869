@@ -48,6 +48,7 @@ Usar un ID estable por tarea, un estado vigente y una evidencia verificable o un
 | I8-09 | Balance de M1–M3 | Decidido | Julio acepta el 29 % del Dueño con la Máscara de Ignacio como coste de esa decisión. La referencia sin compras sigue en 35 %. No se cambian reglas ni precios. |
 | I8-10 | Verificación final | Verificada en 7dd982e | GUT 447/447, 4.401 aserciones, 45 scripts, cero huérfanos y sin avisos de fugas, repetido por el auditor. 24 capturas en `juego/exportaciones/qa/i8_cierre/` (`tests/qa_i8_cierre.gd`) al 100 % y al 140 %. |
 | I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Cerrada · mando físico pendiente | Tres pasadas (eb315b0, f71c8b9 y 7dd982e): H-01 a H-11 corregidos; N-1 a N-4, N-7 y N-8 corregidos; N-5 abierto (previo) y N-6 como observación. Solo eventos de mando simulados. |
+| I8-12 | Auditoría visual de interfaces (Opción A) | Implementada · pendiente de auditar | [UI-01 a UI-07](#i8-12--auditoría-visual-de-interfaces). Marcos con esquineros y sombra, acción principal en latón, cierres acotados, foco redondeado, deslizadores y barras de la casa, y la Vitrina sin el globo sobre «Comprar». GUT 457/457 (`test_interfaces_i8.gd`) y 30 capturas en `juego/exportaciones/qa/i8_interfaces/` (`tests/qa_i8_interfaces.gd`). |
 
 ## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
 
@@ -190,6 +191,24 @@ El auditor repitió H-01 a H-11 sobre `eb315b0`: GUT completo, 24 capturas y scr
 - **Kenned · primer paquete.** Resolver H-01 a H-05 y aplicar los valores por defecto de H-09 una vez validados por Julio. Entregar una revisión donde funcionen la revisita pos-M4, la decisión moral, el salto y el ciclo créditos → menú → nuevo viaje.
 - **Julio · decisiones y diseño.** Validar el motivo canónico si se omite el prólogo, confirmar cómo se conserva o se limpia una firma entre viajes y decidir si el 29 % de M3 se acepta como coste de esa ruta. Revisar la dirección visual de firma, notas, señalización de salida y CG de derrota de sombra.
 - **Kenned · segundo paquete.** Aplicar los ajustes H-06 a H-09 aprobados, completar H-10 y H-11, y pedir al auditor que repita los casos afectados sobre la misma revisión. Entregar capturas a 1024 × 576 al 100 % y 140 %, GUT y commit. El mando físico queda registrado como comprobación aparte hasta disponer de uno.
+
+## I8-12 · Auditoría visual de interfaces
+
+El auditor revisó las interfaces sobre `3abea61` («Auditoría Visual de Interfaces y Materialidad»). El menú de inicio y la mesa tienen dirección de arte; el resto se veía plano porque usaba `Libro.caja()` sin radio, sin sombra ni esquineros, botones de 844–1260 px y controles grises de Godot. Se aprobó la Opción A: cuatro primitivas compartidas y el rescate de la Vitrina.
+
+| ID | Tarea | Estado | Evidencia o pendiente |
+| --- | --- | --- | --- |
+| UI-01 | Vitrina: globo sobre «Comprar», fichas, detalle y selector planos | Corregido · pendiente de auditar | `_consejo_tienda` une el rectángulo de todas las fichas; la señal `pieza_consultada` retira el consejo. Fichas con esquinas de 6 px, bisel y hornacina; «Comprar» en latón; celdas del selector con acento de palo. Capturas `01`–`03`; GUT `test_el_consejo_de_la_vitrina_abarca_todas_las_fichas` y `test_elegir_una_pieza_retira_el_consejo`. |
+| UI-02 | Libro: cierre, pertenencias, Sonido y avisos | Corregido · pendiente de auditar | `Libro.panel_casa`, `decorar_marco` y `filete`. Alto mínimo 280 sin retrato y 460 con retrato. El cierre lleva «Volver al menú» en latón, centrado y de 320 px. Capturas `05`–`07`; GUT `test_el_cierre_del_final_tiene_marco_y_boton_principal` y `test_el_libro_ajusta_su_alto_al_contenido`. |
+| UI-03 | Deslizadores y etiquetas de Opciones y Sonido | Corregido · pendiente de auditar | `Libro.estilizar_deslizador`: riel `#13261e`, relleno de latón y pomo de marfil. Etiquetas con DM Sans en papel y oro; foco redondeado en los interruptores. Capturas `04` y `05`; GUT `test_los_deslizadores_tienen_estilo_propio`. |
+| UI-04 | Diálogo: historial, respuestas y barra | Corregido · pendiente de auditar | Velo detrás del historial, esquineros, hablante en versalitas doradas y filete entre entradas. Respuestas con esquinas de 6 px, estado pulsado y rombo en las decisiones morales. Barra separada por «·». Capturas `13` y `14`; GUT `test_el_historial_tiene_velo_y_hablante_propio`. |
+| UI-05 | Plano ampliado | Corregido · pendiente de auditar | Esquineros sobre el panel, tarima tenue, doble filete y aguja de norte. `MarcoCasa.dibujar_esquinas` se comparte con el marco. Captura `15`. |
+| UI-06 | Baraja, recompensa y foco cuadrado | Corregido · pendiente de auditar | Foco del tema con radio 8. Baraja con marco, lomo con sombra y «Volver» de 320 px centrado. Recompensa con esquineros, cita centrada y filete en la cola. Capturas `08` y `09`; GUT `test_el_foco_del_tema_es_redondeado` y `test_la_baraja_cierra_con_un_boton_acotado`. |
+| UI-07 | Modal y Lente de la mesa, jerarquía de la firma | Corregido · pendiente de auditar | `Piezas.relieve` en el cierre y la confirmación del modal y en la Lente, que lleva su icono. «Firmar la invitación» en latón frente a «Restaurar» en verde. «Volver» de Opciones, Créditos, Cómo jugar y Pertenencias acotado a 280 px. Capturas `10`–`12`; GUT `test_la_firma_distingue_la_accion_principal` y `test_el_cierre_del_modal_de_la_mesa_tiene_relieve`. |
+
+Invariantes respetados: el consejo de la tienda sigue visible hasta elegir (`test_consejos.gd`), el cierre mide menos de 526 (`test_guion_i8_b.gd`), el libro cabe en el lienzo (`test_superposiciones_i6.gd`) y los nombres de nodos de la Vitrina no cambian (`test_vitrina.gd`).
+
+Se apartan del documento: no se asignó `theme = Libro.TEMA` a Vitrina, Libro e historial; las barras se estilan con `Libro.estilizar_desplazamiento` en cada `ScrollContainer`, que no altera el tamaño de letra por defecto. El filete mide 2 px en el lienzo de 1440 porque a 1024 × 576 uno de 1 px desaparecía.
 
 ## Ilustraciones para Julio
 

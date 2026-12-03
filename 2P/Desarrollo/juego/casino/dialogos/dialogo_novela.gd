@@ -283,13 +283,15 @@ func _ready() -> void:
 	boton_saltar.add_theme_font_override("font", Libro.SANS)
 	boton_saltar.add_theme_font_size_override("font_size", 16)
 	boton_saltar.add_theme_color_override("font_color", MUTED)
-	boton_saltar.add_theme_stylebox_override("normal", Libro.caja(Color(0.04, 0.11, 0.09, 0.8), Color("645c44")))
-	boton_saltar.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
+	boton_saltar.add_theme_stylebox_override("normal", _caja_respuesta(Color(0.04, 0.11, 0.09, 0.8), Color("645c44")))
+	boton_saltar.add_theme_stylebox_override("hover", _caja_respuesta(Color("2c493b"), Libro.ORO))
+	boton_saltar.add_theme_stylebox_override("pressed", _caja_respuesta(Color("10251f"), Libro.ORO, 1))
 	boton_saltar.pressed.connect(saltar)
 	boton_saltar.hide()
 	add_child(boton_saltar)
 	barra = HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 6)
+	# UI-04: cuatro acciones separadas por un punto medio, no una sola frase apretada.
+	barra.add_theme_constant_override("separation", 14)
 	add_child(barra)
 	boton_historial = _boton_barra("Historial", abrir_historial)
 	boton_auto = _boton_barra("Auto", alternar_auto)
@@ -297,6 +299,11 @@ func _ready() -> void:
 	boton_adelantar = _boton_barra("Saltar leído", alternar_salto)
 	boton_adelantar.toggle_mode = true
 	boton_ocultar = _boton_barra("Ocultar", alternar_cuadro)
+	for indice in range(barra.get_child_count() - 1, 0, -1):
+		var punto := Libro.rotulo("·", Tipografia.MINIMA, Color(Libro.ORO, 0.55))
+		punto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		barra.add_child(punto)
+		barra.move_child(punto, indice)
 	# H-05: cada botón de la barra dice su tecla; con mando, Y, RB, LB y X.
 	for boton in barra.get_children():
 		if boton is Button and ATAJOS_TECLA.has(boton.text):
@@ -350,13 +357,29 @@ func _boton_barra(texto_boton: String, accion: Callable) -> Button:
 	barra.add_child(boton)
 	return boton
 
+## Botón de respuesta con esquinas de 6 px y bisel que se hunde al pulsarlo (UI-04).
+static func _caja_respuesta(fondo: Color, borde: Color, bisel := 3) -> StyleBoxFlat:
+	var estilo := Libro.caja_boton(fondo, borde, 14, bisel)
+	estilo.set_corner_radius_all(6)
+	return estilo
+
 func _crear_historial() -> void:
 	panel_historial = Panel.new()
 	panel_historial.position = Vector2(200, 70)
 	panel_historial.size = Vector2(BASE.x - 400, BASE.y - 140)
-	panel_historial.add_theme_stylebox_override("panel", Libro.caja(Color(0.03, 0.08, 0.065, 0.98), Libro.ORO))
+	panel_historial.add_theme_stylebox_override("panel", Libro.panel_casa(Color(0.03, 0.08, 0.065, 0.98), Libro.ORO))
 	panel_historial.hide()
 	add_child(panel_historial)
+	# UI-04: un velo detrás del panel tapa el cuadro y las cifras de la mesa.
+	var velo_historial := ColorRect.new()
+	velo_historial.name = "VeloHistorial"
+	velo_historial.color = Color(0.01, 0.03, 0.02, 0.74)
+	velo_historial.position = -panel_historial.position
+	velo_historial.size = BASE
+	velo_historial.show_behind_parent = true
+	velo_historial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_historial.add_child(velo_historial)
+	Libro.decorar_marco(panel_historial)
 	var titulo := Libro.rotulo("Historial", 30, Libro.PAPEL, true)
 	titulo.position = Vector2(36, 18)
 	panel_historial.add_child(titulo)
@@ -365,14 +388,15 @@ func _crear_historial() -> void:
 	cerrar_boton.position = Vector2(panel_historial.size.x - 150, 22)
 	cerrar_boton.size = Vector2(114, 38)
 	cerrar_boton.add_theme_font_override("font", Libro.SANS)
-	cerrar_boton.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
-	cerrar_boton.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
+	cerrar_boton.add_theme_color_override("font_color", Libro.PAPEL)
+	Libro.estilizar_boton(cerrar_boton)
 	cerrar_boton.pressed.connect(cerrar_historial)
 	panel_historial.add_child(cerrar_boton)
 	_desplazamiento = ScrollContainer.new()
 	_desplazamiento.position = Vector2(36, 76)
 	_desplazamiento.size = panel_historial.size - Vector2(72, 104)
 	_desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	Libro.estilizar_desplazamiento(_desplazamiento)
 	panel_historial.add_child(_desplazamiento)
 	_lista_historial = VBoxContainer.new()
 	_lista_historial.add_theme_constant_override("separation", 14)
@@ -860,15 +884,30 @@ func completar() -> void:
 		boton.add_theme_font_size_override("font_size", roundi((23 if _decision_dramatica else 18) * escala_texto))
 		boton.add_theme_color_override("font_color", Libro.PAPEL)
 		if _decision_dramatica:
-			boton.add_theme_stylebox_override("normal", Libro.caja(Color("211812"), Color("a17c48")))
-			boton.add_theme_stylebox_override("hover", Libro.caja(Color("3d2b1a"), Libro.ORO))
-			boton.add_theme_stylebox_override("focus", Libro.caja(Color("3d2b1a"), Libro.ORO))
+			boton.add_theme_stylebox_override("normal", _caja_respuesta(Color("211812"), Color("a17c48")))
+			boton.add_theme_stylebox_override("hover", _caja_respuesta(Color("3d2b1a"), Libro.ORO))
+			var foco_moral := _caja_respuesta(Color("3d2b1a"), Libro.ORO)
+			foco_moral.set_border_width_all(2)
+			foco_moral.border_width_bottom = 3
+			boton.add_theme_stylebox_override("focus", foco_moral)
+			boton.add_theme_stylebox_override("pressed", _caja_respuesta(Color("2a1d12"), Libro.ORO, 1))
+			# El rombo dorado acompaña al foco en las decisiones que cambian la historia.
+			var rombo := Libro.rotulo("◆", 17, Libro.ORO)
+			rombo.name = "Rombo"
+			rombo.position = Vector2(16, 0)
+			rombo.size = Vector2(20, boton.custom_minimum_size.y)
+			rombo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			rombo.hide()
+			boton.add_child(rombo)
+			boton.focus_entered.connect(rombo.show)
+			boton.focus_exited.connect(rombo.hide)
 		else:
-			boton.add_theme_stylebox_override("normal", Libro.caja(Color("19392f"), Color("645c44")))
-			boton.add_theme_stylebox_override("hover", Libro.caja(Color("2c493b"), Libro.ORO))
-			boton.add_theme_stylebox_override("focus", Libro.caja(Color("2c493b"), Libro.PAPEL))
+			boton.add_theme_stylebox_override("normal", _caja_respuesta(Color("19392f"), Color("645c44")))
+			boton.add_theme_stylebox_override("hover", _caja_respuesta(Color("2c493b"), Libro.ORO))
+			boton.add_theme_stylebox_override("focus", _caja_respuesta(Color("2c493b"), Libro.PAPEL))
+			boton.add_theme_stylebox_override("pressed", _caja_respuesta(Color("10251f"), Libro.ORO, 1))
 		if tiene_detalle:
-			for estado in [&"normal", &"hover", &"focus"]:
+			for estado in [&"normal", &"hover", &"focus", &"pressed"]:
 				var estilo := boton.get_theme_stylebox(estado)
 				estilo.content_margin_top = 12
 				estilo.content_margin_bottom = 12
@@ -1060,10 +1099,27 @@ func abrir_historial() -> void:
 	for hijo in _lista_historial.get_children():
 		_lista_historial.remove_child(hijo)
 		hijo.queue_free()
-	for linea in historial:
-		var entrada := Libro.rotulo(("%s\n%s" % [linea.nombre, linea.texto]) if not str(linea.nombre).is_empty() else str(linea.texto), roundi(18 * escala_texto), Libro.PAPEL)
-		entrada.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		entrada.custom_minimum_size.x = _lista_historial.custom_minimum_size.x
+	# UI-04: quién habla en versalitas doradas; lo que dice, debajo en papel; un filete entre
+	# entradas para escanear el historial.
+	var ancho := _lista_historial.custom_minimum_size.x
+	for indice in historial.size():
+		var linea: Dictionary = historial[indice]
+		if indice > 0:
+			var separador := ColorRect.new()
+			separador.color = Color(Libro.ORO, 0.18)
+			separador.custom_minimum_size = Vector2(ancho, 1)
+			separador.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_lista_historial.add_child(separador)
+		var entrada := VBoxContainer.new()
+		entrada.add_theme_constant_override("separation", 2)
+		entrada.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not str(linea.nombre).is_empty():
+			var quien := Libro.rotulo(str(linea.nombre).to_upper(), Tipografia.lectura(14, escala_texto), Libro.ORO)
+			entrada.add_child(quien)
+		var dicho := Libro.rotulo(str(linea.texto), roundi(18 * escala_texto), Libro.PAPEL)
+		dicho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dicho.custom_minimum_size.x = ancho
+		entrada.add_child(dicho)
 		_lista_historial.add_child(entrada)
 	panel_historial.show()
 	_desplazar_al_final.call_deferred()

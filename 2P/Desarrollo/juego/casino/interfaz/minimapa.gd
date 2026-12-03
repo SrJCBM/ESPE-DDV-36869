@@ -92,6 +92,7 @@ func _dibujar_plano() -> void:
 	var panel := Rect2(113, 90, 1214, 629)
 	draw_rect(panel, Color(0.04, 0.12, 0.09, 0.92))
 	draw_rect(panel, CONEXION, false, 1.5)
+	preload("res://mesa/marco_casa.gd").dibujar_esquinas(self, panel)
 	if _sala.is_empty():
 		return
 	var escala := Tipografia.escala()
@@ -104,10 +105,32 @@ func _dibujar_plano() -> void:
 	var a_plano := func(pos: Vector2) -> Vector2: return origen + pos * factor
 	var suelo := Rect2(a_plano.call(limites.position), limites.size * factor)
 	draw_rect(suelo, Color("c4ad83"))
+	# UI-05: pergamino arquitectónico: tarima tenue, doble filete al suelo y aguja de norte.
+	var veta := Color(0.31, 0.24, 0.14, 0.12)
+	var paso := 46.0
+	var x_tabla := suelo.position.x + paso
+	while x_tabla < suelo.end.x - 2:
+		draw_line(Vector2(x_tabla, suelo.position.y), Vector2(x_tabla, suelo.end.y), veta, 1)
+		x_tabla += paso
+	var fila := 0
+	var y_tabla := suelo.position.y + paso * 2
+	while y_tabla < suelo.end.y - 2:
+		var desfase := paso * (0.5 if fila % 2 == 0 else 0.0)
+		var x_junta := suelo.position.x + desfase + paso
+		while x_junta < suelo.end.x - 2:
+			draw_line(Vector2(x_junta - paso, y_tabla), Vector2(x_junta, y_tabla), Color(veta, 0.08), 1)
+			x_junta += paso * 2
+		y_tabla += paso * 2
+		fila += 1
 	draw_rect(suelo, Color("6f5637"), false, 2)
+	draw_rect(suelo.grow(-6), Color(0.43, 0.34, 0.22, 0.45), false, 1)
 	for mueble: Rect2 in PlanoSalas.MUEBLES.get(_sala, {}).values():
 		draw_rect(Rect2(a_plano.call(mueble.position), mueble.size * factor), Color("a48761"))
 	var tinta := Color("2c2218")
+	var aguja := Vector2(suelo.end.x - 28, suelo.position.y + 30)
+	draw_circle(aguja, 15, Color(0.43, 0.34, 0.22, 0.6), false, 1, true)
+	draw_colored_polygon(PackedVector2Array([aguja + Vector2(0, -13), aguja + Vector2(-6, 7), aguja + Vector2(0, 4), aguja + Vector2(6, 7)]), tinta)
+	draw_string(Libro.SANS, aguja + Vector2(-4, -17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tinta)
 	for punto in _puntos:
 		var pos: Vector2 = a_plano.call(Vector2(punto.pos))
 		var rotulo := _rotulo_punto(punto)
