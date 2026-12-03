@@ -148,6 +148,8 @@ func _iniciar_mano() -> ResultadoAccion:
 	partida.umbral = regla.umbral_al_iniciar(partida)
 	_objetos.mascaras_vistas.clear()
 	partida.campanadas -= 1
+	if campana != null:
+		campana.contar_campanada()
 	partida.llave_usada = false
 	_llaves_habilitadas.clear()
 	_vista_mano.limpiar()

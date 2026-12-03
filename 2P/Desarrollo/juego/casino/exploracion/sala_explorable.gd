@@ -67,6 +67,9 @@ func montar(sala: String, origen: String, campana: CampanaCasino, nombre_nota: S
 		_decorado.add_child(EntradaCasino.new())
 		_punto("puerta", EntradaCasino.UMBRAL, "Entrar al casino", "vestibulo")
 		_punto("nota", EntradaCasino.FAROLA, "Examinar la farola")
+		# Final C (guion §14.3): quien vio el vestíbulo sin entregar la invitación puede irse.
+		if not campana.recibida and campana.cumple("historia:vestibulo.pisado"):
+			_punto("casa", Vector2(640, 612), "Volver a casa")
 		entrada = EntradaCasino.UMBRAL + Vector2(0, 70) if origen == "vestibulo" else Vector2(640, 593)
 	else:
 		var arte := Sprite2D.new()

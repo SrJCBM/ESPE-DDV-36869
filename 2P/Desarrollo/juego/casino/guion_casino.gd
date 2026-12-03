@@ -8,6 +8,19 @@ const ANFITRIONA: Conversacion = preload("res://datos/dialogos/anfitriona.tres")
 const PROLOGO: Conversacion = preload("res://datos/dialogos/prologo.tres")
 const LLEGADA: Conversacion = preload("res://datos/dialogos/llegada_vestibulo.tres")
 const DERROTA: Conversacion = preload("res://datos/dialogos/derrota_v5.tres")
+## Finales del guion v5 (§14), I8: A y B tras la oferta del Dueño; C al volver a casa sin
+## entregar la invitación.
+const FINALES := {
+	"a": preload("res://datos/dialogos/final_a.tres"),
+	"b": preload("res://datos/dialogos/final_b.tres"),
+	"c": preload("res://datos/dialogos/final_c.tres"),
+}
+## Rótulo de cierre de cada final («FIN · …» del guion).
+const CIERRES := {
+	"a": "Has salido de la Casa.",
+	"b": "La Casa tiene un nuevo Dueño.",
+	"c": "No entraste. La Casa esperó.",
+}
 const CRUPIERES := {
 	"custodio": preload("res://datos/dialogos/custodio.tres"),
 	"recaudador": preload("res://datos/dialogos/recaudador.tres"),
@@ -30,6 +43,17 @@ const PROTAGONISTA := {"nombre": "Klein", "apellido": "Moretti"}
 
 ## Condiciones de los diálogos: las de la campaña y «mesa_superada» para el crupier de `sala`.
 static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bool:
+	# «a&b»: se cumplen todas (p. ej., el saludo de llegada con ecos).
+	if texto.contains("&"):
+		for parte in texto.split("&"):
+			if not condicion(parte, sala, campana):
+				return false
+		return true
+	if texto.begins_with("no:") and texto.trim_prefix("no:").begins_with("intentos>="):
+		return not condicion(texto.trim_prefix("no:"), sala, campana)
+	# Ecos de la repetición (guion §3): los intentos perdidos se guardan fuera de la partida.
+	if texto.begins_with("intentos>=") and texto.trim_prefix("intentos>=").is_valid_int():
+		return AjustesJuego.intentos() >= int(texto.trim_prefix("intentos>="))
 	if texto == "ruta_sombra":
 		return campana.ruta_sombra()
 	if texto == "mesa_superada":
@@ -42,6 +66,7 @@ static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bo
 ## Marcas del guion: el nombre del protagonista, el saludo según el tono y las cifras de la mesa.
 static func formatear(texto: String, sala: String, campana: CampanaCasino) -> String:
 	var marcas := PROTAGONISTA.duplicate()
+	marcas["campanadas_gastadas"] = campana.gastadas
 	# La anfitriona saluda según el tono de la primera respuesta (guion 7.3).
 	var tono := str(campana.historia.get("tono", ""))
 	marcas["saludo"] = str(ANFITRIONA.intervencion("saludo_" + tono).get("texto", "")) if not tono.is_empty() else ""
@@ -49,6 +74,10 @@ static func formatear(texto: String, sala: String, campana: CampanaCasino) -> St
 	if regla != null:
 		marcas.merge({"umbral": regla.umbral, "meta": regla.meta, "campanadas": campana.campanadas_de_regla(sala)})
 	return texto.format(marcas)
+
+## Final que corresponde a la decisión del Dueño: B si tomó su lugar, A en los demás casos.
+static func final_tras_m4(campana: CampanaCasino) -> String:
+	return "b" if campana.historia.get("decision.m4", "") == "ocupar" else "a"
 
 ## Línea del crupier de `sala` para la victoria o la derrota, o vacío.
 static func linea_crupier(id: String, sala: String, campana: CampanaCasino) -> String:
@@ -86,6 +115,7 @@ static func revisita(jefe: String) -> Conversacion:
 ## Escena de derrota con el crupier de `sala` y, si la hay, la imagen de la última mesa.
 static func derrota(sala: String, campana: CampanaCasino, ultima_mesa: Image) -> Conversacion:
 	var escena: Conversacion = DERROTA.duplicate(true)
+	escena.resource_name = DERROTA.resource_path # Clave estable para «Saltar leído».
 	var jefe: Conversacion = CRUPIERES[sala]
 	var pistas := {
 		"custodio": "Señor, pruebe a buscar el umbral justo. Esas manos le compran otro turno de campana.",

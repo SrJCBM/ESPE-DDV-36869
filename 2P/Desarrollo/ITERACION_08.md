@@ -4,6 +4,8 @@
 
 **Estado.** Planificada el 3 de diciembre de 2026 por Kenned en la rama `iteracion-08`, creada desde `iteracion-07` (`2d18e7c`). Godot 4.7.2. I7 sigue sin unirse a `main`, a la espera de la revisión de Julio.
 
+**Avance del 3 de diciembre (Kenned).** Hechas I8-02 a I8-07 e I8-09. I8-01 tiene la prueba de grafos, pero falta la comparación línea a línea del texto. I8-10 e I8-11 tienen su primera pasada. I8-08 espera la decisión de Julio. [Detalle](#avance-del-3-de-diciembre).
+
 **Objetivo.** Llevar al juego todo el [guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md). El recorrido jugable no cambia: las cuatro mesas, sus reglas y el balance de I7 se mantienen salvo los efectos de M1–M3, que se miden en I8-09. La iteración termina cuando cada escena del guion está en el juego o tiene anotado por qué no entra.
 
 ## Punto de partida
@@ -57,6 +59,47 @@ Todas las ilustraciones que piden los finales ya están en `juego/historia/ilust
 | Patrones | Seguir una elección de diálogo y una acción de mesa desde la entrada hasta el guardado. Las escenas y condiciones se declaran en recursos Conversacion, DialogoNovela presenta y emite señales (Observer) y CampanaCasino valida los efectos. La entrada de mesa pasa por Command, State decide qué acción es válida y Strategy concentra las reglas de los crupieres. Referenciar los componentes del [mapa de arquitectura](ARQUITECTURA_Y_PATRONES.md). |
 
 **Entrega.** Registrar por hallazgo la revisión del juego, la pantalla o el archivo y línea, los pasos, una captura o el resultado de la prueba cuando corresponda, el impacto y el criterio para verificar la corrección. Priorizar los fallos que bloquean una ruta, alteran el estado guardado o impiden completar una acción con el control previsto.
+
+## Avance del 3 de diciembre
+
+Rama `iteracion-08`. Godot 4.7.2. Los textos nuevos copian el guion v5. Solo se adaptaron a narración en primera persona las acotaciones que la pantalla necesita leer, como «Bajo los tres peldaños…» o «Su cara parpadea joven…».
+
+| Tarea | Estado | Qué cambió |
+| --- | --- | --- |
+| I8-01 | Parcial | `test_guion_i8.gd` recorre las 27 conversaciones de `datos/dialogos/`: comprueba que no tengan destinos rotos ni nodos sin entrada (salvo los que abre el código) y que existan las ilustraciones. **Falta** comparar línea a línea el texto del prólogo, las jefaturas, E1–E5 y M1–M3 con la v5. |
+| I8-02 | Hecha | `m4.tres` sigue §13: la cuenta de fichas, Leonor, la silla con sombra ≥ 2, la respuesta del Dueño a cada opción y su despedida. `final_a.tres` tiene las tres variantes por fichas, las del motivo, las del destino de Ignacio, la línea del tono burlón y la clemencia (sombra 0 e Ignacio liberado). `final_b.tres` elige al siguiente según Ignacio. Al terminar, el cierre «FIN · …» del guion y «Comenzar otro viaje». |
+| I8-03 | Hecha | `CampanaCasino.gastadas` suma una por cada mano iniciada, se guarda con la partida y M4 la muestra como `{campanadas_gastadas}`. |
+| I8-04 | Hecha | Tras pisar el vestíbulo sin entregar la invitación, la acera de la entrada ofrece «Volver a casa». Abre la confirmación de §14.3: «Todavía no» devuelve el control y «Volver a casa» lleva al final C. Al entregar la invitación, el punto desaparece. |
+| I8-05 | Hecha | Con `moral.sombra ≥ 2`, la derrota cambia la vitrina vacía por la Coleccionista. Usa `cg_derrota_manos` porque `cg_derrota_coleccionista` no existe. |
+| I8-06 | Hecha | «Saltar leído» sustituye a «Adelantar»: solo salta líneas mostradas en cualquier intento y se detiene en la primera nueva o en una elección. Lo leído se guarda en `ajustes.cfg`, sección `progreso`. «Ocultar» en la barra o el clic derecho deja ver la ilustración, y cualquier pulsación devuelve el cuadro sin avanzar. «Saltar prólogo» ya existía como «Saltar escena» y se mantiene siempre disponible, no solo tras el primer intento, para no obligar a releerlo en las pruebas con el equipo. |
+| I8-07 | Hecha | Perder suma un intento en `ajustes.cfg`, que sobrevive al borrado de la partida. Los ecos de §3 aparecen con 1, 2 y 3 intentos en P2, P4, P6, el saludo de la anfitriona, el Custodio, la vitrina de la Coleccionista y el Dueño, y en el taller tras la derrota. Las condiciones admiten `a&b` y `sombra==N` / `sombra>=N`. |
+| I8-08 | Pendiente | Decisión de Julio. |
+| I8-09 | Hecha | Medido; no se propone ajuste. Ver la tabla siguiente. |
+| I8-10 | Primera pasada | GUT 414/414 (4.149 aserciones, 43 scripts) en dos corridas sin ventana. 42 capturas a 1024 × 576 con texto al 100 % y al 140 % en `juego/exportaciones/qa/i8_finales/` (`tests/qa_finales_i8.gd`). El MCP capturó el menú y la mesa sin cambios visuales. |
+| I8-11 | Primera pasada | Diseño visual revisado en las capturas. Falta la parte de jugabilidad con mando y la segunda pasada sobre la revisión de entrega. |
+
+**Simulación I8-09.** 1.000 semillas, margen 6, mismas reglas que I7 (`--grupo=i809 --detalle`).
+
+| Estrategia | Coleccionista | Dueño | Campañas |
+| --- | ---: | ---: | ---: |
+| Sin compras | 83 % | 35 % | 23 % |
+| Sin compras · M2 acepta | 94 % | 34 % | 25 % |
+| Sin compras · M3 en la baraja | 83 % | 29 % | 19 % |
+| Sin compras · M1, M2 y M3 de sombra | 94 % | 29 % | 21 % |
+| Con compras | 99 % | 80 % | 66 % |
+| Con compras · M1 firma | 100 % | 81 % | 66 % |
+| Con compras · M1, M2 y M3 de sombra | 100 % | 69 % | 57 % |
+
+La campanada de M2 facilita la Coleccionista (83 % → 94 %) sin mover al Dueño. La Máscara de 10 de M3 sube las Quiebras del Dueño de 3,0 a 4,1 por intento y lo deja en 29 %, un punto bajo el objetivo. Se mantiene: es el coste de llevarse a Ignacio, y la ruta sin compras que no lo lleva sigue en 35 %. Las cinco fichas de M1 apenas cambian algo.
+
+**Hallazgos de la primera pasada (I8-11).**
+
+| Hallazgo | Evidencia | Estado |
+| --- | --- | --- |
+| En el final C la anfitriona salía dos veces: la figura y la de la ilustración del lecho | `11_final_c_lecho_100.png` antes de corregir | Corregido: esas líneas van sin retrato |
+| Tres pruebas daban por hecho el saludo sin ecos porque «no:» negaba la condición entera con «&» | GUT, `test_dialogos.gd` | Corregido: `CampanaCasino.cumple` resuelve «&» antes que «no:» |
+| El panel de cierre de un final queda casi vacío bajo el rótulo «FIN» | `06_final_a_propias_cierre_140.png` | Abierto: proponer un panel más bajo o los créditos |
+| No hay sonido de pájaros ni de tic | Guion §14.1 y §14.3 | Abierto: el final A usa «puerta» y el final C termina sin sonido propio |
 
 ## Orden
 

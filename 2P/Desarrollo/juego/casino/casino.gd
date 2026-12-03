@@ -134,6 +134,11 @@ func _ready() -> void:
 	pagina.add_child(globo)
 	pagina.add_child(cinematica)
 	historia.formatear = _formatear
+	# Saltar leído (I8): solo la partida real recuerda lo leído; las pruebas leen como antes.
+	for novela in [dialogo, historia]:
+		novela.lectura = func(clave: String) -> bool: return not guardado_activo or AjustesJuego.linea_leida(clave)
+		novela.registrar = func(claves: PackedStringArray) -> void:
+			if guardado_activo: AjustesJuego.marcar_leidas(claves)
 	historia.musica_cambiada.connect(_musica_del_guion)
 	cinematica.solicitud.connect(_solicitud)
 	cinematica.sonido.connect(_sonar)
@@ -310,6 +315,8 @@ func entrar(destino: String, origen := "") -> void:
 	sala = destino
 	audio.seleccionar_espacio(sala)
 	visitante.position = exploracion.montar(sala, origen, campana, NotasCasino.titulo(sala))
+	if sala == "vestibulo" and not campana.recibida:
+		campana.historia["vestibulo.pisado"] = "si"
 	_refrescar()
 	# P6: la primera vez que se pisa el vestíbulo, una cinemática lleva a la anfitriona.
 	if sala == "vestibulo" and guardado_activo and campana.cumple("no:historia:vio_vestibulo"):
@@ -359,14 +366,17 @@ func interactuar(p: Dictionary) -> void:
 		"nota": examinar()
 		"mesa": _presentar_jefe()
 		"visitante": _hablar_visitante(p.destino)
+		"casa":
+			if not campana.recibida:
+				reproducir_cinematica(GuionCasino.FINALES["c"], _tras_final_c)
 		"salida":
 			if campana.superadas == 4:
 				audio.reproducir(&"puerta")
 				if EventosNovela.visto(campana, "m4"):
-					_mostrar_final()
+					_reproducir_final()
 				else:
 					_abrir("El primer amanecer", "El portón se abre. Antes de cruzarlo, el Dueño empuja un montón de fichas hacia ti.", "", _cerrar)
-					libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _mostrar_final))
+					libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _reproducir_final))
 			else: _aviso_puerta("La verja del alba", "Falta vencer al Dueño de la Casa.")
 		"puerta":
 			if p.destino == "entrada" and campana.recibida:
@@ -394,11 +404,26 @@ func _evento_terminado(id: String, despues: Callable) -> void:
 	if despues.is_valid():
 		despues.call()
 
-func _mostrar_final() -> void:
-	var finales := {"propias": "El amanecer devuelto", "todas": "El amanecer robado",
+## Final A o B tras la oferta del Dueño (guion §14, I8). Al terminar, o al saltarlo, el cierre.
+func _reproducir_final() -> void:
+	var final_id := GuionCasino.final_tras_m4(campana)
+	reproducir_cinematica(GuionCasino.FINALES[final_id], _mostrar_cierre.bind(final_id))
+
+## Final C: solo si eligió «Volver a casa». Con «Todavía no» vuelve el control en la entrada.
+func _tras_final_c() -> void:
+	if campana.historia.has("final.c") and not campana.recibida:
+		_mostrar_cierre("c")
+
+## Cierre de un final: su nombre, el rótulo «FIN» del guion y un intento nuevo.
+func _mostrar_cierre(final_id: String) -> void:
+	var titulos := {"propias": "El amanecer devuelto", "todas": "El amanecer robado",
 		"ninguna": "El primer amanecer", "ocupar": "La medianoche eterna"}
-	var final_id: String = campana.historia.get("decision.m4", "ninguna")
-	_abrir(finales.get(final_id, "El primer amanecer"), "Fin del intento.", "", _cerrar)
+	var titulo: String = titulos.get(campana.historia.get("decision.m4", "ninguna"), "El primer amanecer")
+	if final_id == "c":
+		titulo = "La invitación sin entregar"
+	if guardado_activo:
+		PartidaGuardada.borrar()
+	_abrir(titulo, "FIN · %s" % GuionCasino.CIERRES[final_id], "", _nuevo_intento)
 	libro.opcion("Comenzar otro viaje", _nuevo_intento)
 
 func _al_cerrar_dialogo() -> void:
@@ -449,6 +474,8 @@ func _solicitud(id: String) -> void:
 		if GuionCasino.RECUERDOS.has(sala) and _condicion("mesa_superada"):
 			reproducir_cinematica(GuionCasino.RECUERDOS[sala], _volver_del_recuerdo.bind(sala))
 		return
+	if id == "historia:prologo_visto" and guardado_activo:
+		AjustesJuego.marcar_prologo_visto() # «Saltar prólogo» en los intentos siguientes.
 	if campana.atender(id):
 		if not id.begins_with("historia:") and not id.begins_with("decision:"):
 			audio.reproducir(&"sello")
@@ -573,6 +600,7 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		audio.reproducir(&"derrota", 0.72)
 		if guardado_activo:
 			PartidaGuardada.borrar()
+			AjustesJuego.sumar_intento() # Ecos de la repetición (guion §3).
 		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _nuevo_intento)
 
 ## La frase de victoria del crupier acompaña la elección; sus preguntas quedan para la revisita.

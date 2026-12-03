@@ -103,3 +103,43 @@ static func marcar_consejo(id: String) -> void:
 ## Vuelve a mostrar todos los consejos (Opciones › «Repetir los consejos»).
 static func reiniciar_consejos() -> void:
 	_escribir("tutorial", "vistos", [])
+
+## Progreso que sobrevive a la derrota (I8, guion §5): el prólogo visto, los intentos perdidos
+## (ecos de la repetición) y las líneas leídas («Saltar leído»). Va en este archivo y no en la
+## partida, que se borra al perder; `borrar()` lo reinicia junto con las preferencias.
+static func prologo_visto() -> bool:
+	return bool(_leer("progreso", "prologo_visto", false))
+
+static func marcar_prologo_visto() -> void:
+	if not prologo_visto():
+		_escribir("progreso", "prologo_visto", true)
+
+static func intentos() -> int:
+	return int(_leer("progreso", "intentos", 0))
+
+static func sumar_intento() -> void:
+	_escribir("progreso", "intentos", intentos() + 1)
+
+## Clave estable de una línea: la ruta del recurso y el id de la intervención.
+static func linea_leida(clave: String) -> bool:
+	return _leidas().has(clave)
+
+static func marcar_leidas(claves: PackedStringArray) -> void:
+	var leidas := _leidas()
+	var antes := leidas.size()
+	for clave in claves:
+		if not leidas.has(clave):
+			leidas[clave] = true
+	if leidas.size() != antes:
+		_escribir("progreso", "leidas", PackedStringArray(leidas.keys()))
+
+static var _cache_leidas := {}
+static var _cache_de: ConfigFile
+
+static func _leidas() -> Dictionary:
+	if _cache_de != _cargado():
+		_cache_de = _archivo
+		_cache_leidas.clear()
+		for clave: String in PackedStringArray(_leer("progreso", "leidas", PackedStringArray())):
+			_cache_leidas[clave] = true
+	return _cache_leidas

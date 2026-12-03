@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "anfitriona": {"nombre": "La Anfitriona", "retrato": "res://historia/retratos/anfitriona_neutral.webp", "expresiones": "res://historia/retratos/anfitriona_%s.webp"}, "klein": {"nombre": "{nombre}", "retrato": "res://historia/retratos/klein_vacio.webp", "expresiones": "res://historia/retratos/klein_%s.webp"}}
+entradas = [{"ir": "inicio"}]
+permite_omitir = true
+intervenciones = {
+"inicio": {"personaje": "narrador", "modo": "nvl", "texto": "Pesa menos de lo que esperaba. Se ajusta sola. Por dentro está tibia, como una silla que alguien acaba de dejar.", "siguiente": "luz", "pagina_nueva": true, "fondo": "mascara", "musica": "silencio", "escena": [{"sale": "todos"}]},
+"luz": {"personaje": "narrador", "modo": "nvl", "texto": "El Dueño, o lo que queda de él, camina hacia la verja. La luz lo atraviesa y no deja nada. Ni sombra, ni polvo, ni un nombre.", "siguiente": "noche"},
+"noche": {"personaje": "narrador", "modo": "nvl", "texto": "La verja se cierra. La noche vuelve a ser noche.", "siguiente": "senor", "sonido": "puerta"},
+"senor": {"personaje": "anfitriona", "texto": "«Señor.»", "siguiente": "siguiente", "fondo": "sala", "expresion": "tos", "musica": "atenuar", "escena": [{"entra": "anfitriona", "lado": "izquierda", "expresion": "tos"}]},
+"siguiente": {"personaje": "klein", "texto": "«¿Quién es el siguiente?»", "siguiente": [{"si": "historia:ignacio.destino=liberado", "ir": "mujer"}, {"ir": "nino"}]},
+"nino": {"personaje": "anfitriona", "texto": "«Un niño del hospicio de Santa Úrsula. Dedos finos.»\n\n«Ignacio lo eligió hace años, para cuando usted faltara. Tenía la página preparada.»", "siguiente": "escribiendo", "expresion": "seria"},
+"mujer": {"personaje": "anfitriona", "texto": "«Una mujer que dijo esta noche que daría lo que fuera por una mano más.»\n\n«Siempre hay alguien.»", "siguiente": "escribiendo", "expresion": "seria"},
+"escribiendo": {"personaje": "anfitriona", "texto": "«Ya la estoy escribiendo, señor.»", "siguiente": "cara", "expresion": "seria", "sonido": "sello"},
+"cara": {"personaje": "narrador", "modo": "nvl", "texto": "Me pregunto cuánto tardaré en olvidar mi cara.", "siguiente": "duele", "pagina_nueva": true, "fondo": "klein_dueno", "musica": "silencio", "escena": [{"sale": "todos"}]},
+"duele": {"personaje": "narrador", "modo": "nvl", "texto": "Me pregunto si dolerá."}
+}
+fondos = {"mascara": {"ruta": "res://historia/ilustraciones/mascara_negra.webp", "movimiento": "acercar"}, "sala": {"ruta": "res://casino/arte/dueno.webp", "movimiento": "ninguno"}, "klein_dueno": {"ruta": "res://historia/ilustraciones/klein_dueno.webp", "movimiento": "desplazar"}}

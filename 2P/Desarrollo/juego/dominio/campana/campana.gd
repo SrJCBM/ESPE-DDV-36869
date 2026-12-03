@@ -31,6 +31,9 @@ var variante_vela := true
 ## Elecciones y descubrimientos de la historia (I5-10): motivo, tono, farolero, lo ya visto…
 ## Claves y valores son textos; se guardan con la partida.
 var historia := {}
+## Campanadas que sonaron en todo el intento (I8, guion §5): cada una es un año, y son las
+## fichas propias que Klein reconoce en la oferta del Dueño (M4).
+var gastadas := 0
 var _recompensas: Array[CartaDef] = []
 var azar_recompensas := RandomNumberGenerator.new()
 
@@ -61,8 +64,18 @@ func recibir_invitacion() -> void:
 
 ## Condiciones de progreso que usan los diálogos: «sin_invitacion», «con_invitacion»,
 ## «sellos==N», «sellos>=N», «historia:clave=valor» y «historia:clave» (la clave existe).
+## «sombra==N» y «sombra>=N» comparan `moral.sombra`; «a&b» exige ambas.
 ## «no:» delante niega cualquier otra. Una condición desconocida no se cumple.
 func cumple(condicion: String) -> bool:
+	# «a&b»: todas a la vez. Se resuelve antes que «no:», que niega solo su parte.
+	if condicion.contains("&"):
+		for parte in condicion.split("&"):
+			if not cumple(parte):
+				return false
+		return true
+	# Los ecos (`intentos>=N`) dependen del progreso entre intentos, que lee GuionCasino.
+	if condicion.begins_with("intentos>="):
+		return false
 	if condicion.begins_with("no:"):
 		return not cumple(condicion.trim_prefix("no:"))
 	if condicion.begins_with("historia:"):
@@ -73,6 +86,11 @@ func cumple(condicion: String) -> bool:
 	match condicion:
 		"sin_invitacion": return not recibida
 		"con_invitacion": return recibida
+	for prefijo in ["sombra==", "sombra>="]:
+		if condicion.begins_with(prefijo) and condicion.trim_prefix(prefijo).is_valid_int():
+			var sombra := int(historia.get("moral.sombra", "0"))
+			var valor := int(condicion.trim_prefix(prefijo))
+			return sombra == valor if prefijo == "sombra==" else sombra >= valor
 	if condicion.begins_with("sellos==") and condicion.trim_prefix("sellos==").is_valid_int():
 		return superadas == int(condicion.trim_prefix("sellos=="))
 	if condicion.begins_with("sellos>=") and condicion.trim_prefix("sellos>=").is_valid_int():
@@ -105,6 +123,10 @@ func atender(solicitud: String) -> bool:
 		else: amuletos.append(id)
 		return true
 	return false
+
+## La mesa avisa de cada campanada que suena al iniciar una mano.
+func contar_campanada() -> void:
+	gastadas += 1
 
 func ruta_sombra() -> bool:
 	return int(historia.get("moral.sombra", "0")) >= 2
@@ -167,7 +189,7 @@ func a_datos() -> Dictionary:
 		"recibida": recibida, "saldo": saldo, "superadas": superadas, "lentes": lentes,
 		"amuletos": Array(amuletos), "baraja": cartas, "ajustadas": ajustadas.duplicate(),
 		"ganadas": ganadas.keys(), "retiradas": retiradas.duplicate(true),
-		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(),
+		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
 	}
 
 ## Reconstruye un intento desde `a_datos()`. Descarta lo que no sea válido (palos,
@@ -176,6 +198,7 @@ static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	var c := CampanaCasino.new()
 	c.recibida = bool(datos.get("recibida", false))
 	c.saldo = maxi(0, int(datos.get("saldo", 0)))
+	c.gastadas = maxi(0, int(datos.get("gastadas", 0)))
 	c.superadas = clampi(int(datos.get("superadas", 0)), 0, MESAS.size())
 	c.lentes = clampi(int(datos.get("lentes", 0)), 0, maximo_llevado("lente"))
 	c.variante_vela = bool(datos.get("variante_vela", true))

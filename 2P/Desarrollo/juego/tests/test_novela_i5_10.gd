@@ -432,7 +432,8 @@ func test_i7_decision_centrada_al_140_por_ciento_y_silencio_de_guion() -> void:
 	h.reducido = true
 	h.saltar()
 	assert_true(h.visible, "Una decisión moral no se puede omitir")
-	for _paso in range(2):
+	# I8: la oferta sigue el guion v5 (inicio, cuenta, trato, Leonor y, con sombra, la silla).
+	for _paso in range(4):
 		h.completar()
 		h.avanzar()
 	var musica := AudioServer.get_bus_index(&"Musica")
@@ -440,7 +441,6 @@ func test_i7_decision_centrada_al_140_por_ciento_y_silencio_de_guion() -> void:
 	assert_true(AudioServer.is_bus_mute(musica) and AudioServer.is_bus_mute(ambiente))
 	assert_eq(h.actual, "silla")
 	h.completar()
-	h.avanzar()
 	await get_tree().process_frame
 	assert_eq(h.botones.size(), 4)
 	assert_true(h._velo_decision.visible)
@@ -448,7 +448,7 @@ func test_i7_decision_centrada_al_140_por_ciento_y_silencio_de_guion() -> void:
 	assert_lte(h.respuestas.get_rect().end.y, h._caja.position.y, "Las opciones no tapan la intervención")
 	h.elegir(3)
 	assert_eq(juego.campana.historia["decision.m4"], "ocupar")
-	assert_eq(h.fondo_actual, "ocupar")
+	assert_eq(h.actual, "ocupar", "El Dueño agradece antes del final B")
 	h.avanzar()
 	assert_false(h.visible)
 	assert_eq(juego.audio._musica_guion, "normal")

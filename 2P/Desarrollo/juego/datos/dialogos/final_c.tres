@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Conversacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://casino/dialogos/conversacion.gd" id="1_conv"]
+
+[resource]
+script = ExtResource("1_conv")
+personajes = {"narrador": {"nombre": ""}, "anfitriona": {"nombre": "La Anfitriona", "retrato": "res://historia/retratos/anfitriona_neutral.webp", "expresiones": "res://historia/retratos/anfitriona_%s.webp"}, "klein": {"nombre": "{nombre}", "retrato": "res://historia/retratos/klein_vacio.webp", "expresiones": "res://historia/retratos/klein_%s.webp"}}
+entradas = [{"ir": "inicio"}]
+permite_omitir = true
+intervenciones = {
+"inicio": {"personaje": "narrador", "modo": "nvl", "texto": "La puerta sigue entreabierta detrás de mí. Dentro, alguien baraja. Delante, la calle ha vuelto: la niebla, el puerto, mi farola.", "siguiente": "irme", "pagina_nueva": true, "fondo": "fachada", "musica": "atenuar"},
+"irme": {"personaje": "narrador", "modo": "nvl", "texto": "Podría irme. Nadie me lo ha prohibido. Eso es lo más inquietante.", "decision": "ruta", "opciones": [{"texto": "Volver a casa.", "ir": "peldanos", "solicitud": "historia:final.c"}, {"texto": "Todavía no.", "ir": ""}]},
+"peldanos": {"personaje": "narrador", "modo": "nvl", "texto": "Bajo los tres peldaños. Detrás de mí, la puerta se cierra con suavidad, casi con educación. El rótulo de la fachada se apaga letra a letra.", "siguiente": "taller", "sonido": "puerta", "musica": "silencio"},
+"taller": {"personaje": "narrador", "modo": "nvl", "texto": "Llego al taller antes del amanecer. Los treinta y dos relojes vuelven a andar en cuanto cruzo la puerta, todos a la vez, como si nada.", "siguiente": "juzgado", "pagina_nueva": true, "fondo": "taller"},
+"juzgado": {"personaje": "narrador", "modo": "nvl", "texto": "A las nueve viene el juzgado y se lo lleva todo. Me quedo con la lupa, la ropa y la ficha de marfil, que no consigo tirar. La tiro tres veces al puerto. Tres veces la encuentro en el bolsillo del chaleco.", "siguiente": "sobres"},
+"sobres": {"personaje": "narrador", "modo": "nvl", "texto": "Cada noche, a las doce menos un minuto, los relojes de donde viva se paran. Tres golpes en la puerta. Un sobre negro en el escalón.", "siguiente": "mudanzas", "pagina_nueva": true, "fondo": "sobres"},
+"mudanzas": {"personaje": "narrador", "modo": "nvl", "texto": "Me mudé a otra calle. Luego a otra ciudad. Luego a otro país. El cartero de la Casa es más puntual que el de Correos.", "siguiente": "cajones"},
+"cajones": {"personaje": "narrador", "modo": "nvl", "texto": "No lo abrí nunca. Lo guardo en un cajón. Tengo cuatro mil trescientos sobres en cajones.", "siguiente": "ochenta"},
+"ochenta": {"personaje": "narrador", "modo": "nvl", "texto": "Tengo ochenta y un años. Esta noche me cuesta respirar.", "siguiente": "no_llaman", "pagina_nueva": true, "fondo": "dormitorio"},
+"no_llaman": {"personaje": "narrador", "modo": "nvl", "texto": "Los relojes se paran a las doce menos un minuto. No llaman a la puerta.", "siguiente": "hora"},
+"hora": {"personaje": "anfitriona", "texto": "«Llegas a la hora exacta.»", "siguiente": "no_fui", "fondo": "lecho", "retrato": "", "escena": [{"sale": "todos"}]},
+"no_fui": {"personaje": "klein", "texto": "«No fui.»", "siguiente": "esperar", "retrato": ""},
+"esperar": {"personaje": "anfitriona", "texto": "«No hacía falta.»\n\n«La Casa sabe esperar. Y tú ya no tienes más noches que gastar en decir que no.»", "retrato": "", "opciones": [{"texto": "…", "ir": ""}]}
+}
+fondos = {"fachada": {"ruta": "res://historia/ilustraciones/fachada_casa.webp", "movimiento": "desplazar"}, "taller": {"ruta": "res://historia/ilustraciones/taller_ferrer.webp", "movimiento": "desplazar"}, "sobres": {"ruta": "res://historia/ilustraciones/sobres_en_los_umbrales.webp", "movimiento": "desplazar"}, "dormitorio": {"ruta": "res://historia/ilustraciones/dormitorio_klein_viejo.webp", "movimiento": "desplazar"}, "lecho": {"ruta": "res://historia/ilustraciones/anfitriona_en_el_lecho.webp", "movimiento": "desplazar"}}

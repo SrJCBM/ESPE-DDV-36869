@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## godot --headless --path . --script res://tests/sim_campana.gd -- --semillas=1000
 ##   --margen=6           solo ese margen (por omisión 4, 6 y 8)
-##   --grupo=i702         conjunto de estrategias: base (por omisión), i702, i703 o todas
+##   --grupo=i702         conjunto de estrategias: base (por omisión), i702, i703, i809, curva, moneda o todas
 ##   --cambio=clave=valor cambia un dato en memoria antes de simular; se puede repetir.
 ##                        mesa.<id>.<meta|campanadas|umbral>=N · objeto.<id>.<precio|usos_por_mesa|fichas_por_uso|maximo_llevado>=N
 ##   --detalle            añade Quiebras, campanadas restantes, fichas y compras por estrategia
@@ -47,6 +47,18 @@ const GRUPOS := {
 		{"nombre": "Sin objeto, compra", "inicial": "", "compras": ["corona", "prudente", "lente"]},
 		{"nombre": "Moneda ni compras", "inicial": "moneda", "compras": []},
 		{"nombre": "Moneda, compra", "inicial": "moneda", "compras": ["corona", "prudente", "lente"]},
+	],
+	## I8-09: efectos de juego de las decisiones morales. «decisiones» elige la opción de M1–M3
+	## al terminar la mesa correspondiente: M1 firmar da 5 fichas, M2 aceptar una campanada en la
+	## Coleccionista y M3 «en la baraja» añade una Máscara de 10.
+	"i809": [
+		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
+		{"nombre": "Sin compras · M2 acepta", "inicial": "", "compras": [], "decisiones": {"m2": "aceptar"}},
+		{"nombre": "Sin compras · M3 en la baraja", "inicial": "", "compras": [], "decisiones": {"m3": "en_la_baraja"}},
+		{"nombre": "Sin compras · M1, M2 y M3 de sombra", "inicial": "", "compras": [], "decisiones": {"m1": "firmar", "m2": "aceptar", "m3": "en_la_baraja"}},
+		{"nombre": "Sin objeto, compra", "inicial": "", "compras": ["corona", "prudente", "lente"]},
+		{"nombre": "Compra · M1 firma", "inicial": "", "compras": ["corona", "prudente", "lente"], "decisiones": {"m1": "firmar"}},
+		{"nombre": "Compra · M1, M2 y M3 de sombra", "inicial": "", "compras": ["corona", "prudente", "lente"], "decisiones": {"m1": "firmar", "m2": "aceptar", "m3": "en_la_baraja"}},
 	],
 	## Barridos de un parámetro: la referencia sin compras y la política de tienda sin objeto inicial.
 	"curva": [
@@ -162,6 +174,9 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 	var compras: Array = estrategia.get("compras", estrategia.get("amuletos", []))
 	for indice in range(4):
 		if indice > 0:
+			var decision := "m%d" % indice
+			if estrategia.get("decisiones", {}).has(decision):
+				c.atender("decision:%s:%s" % [decision, estrategia.decisiones[decision]])
 			ir_de_compras(c, compras, indice, registro)
 		c.iniciar(CampanaCasino.MESAS[indice])
 		var m := ControladorMesa.new()

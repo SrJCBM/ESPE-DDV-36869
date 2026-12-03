@@ -122,6 +122,16 @@ var _pulso_retrato: Tween
 var _figura_animada: TextureRect
 var _entrada_retrato: Tween
 var salto_total_habilitado := true
+## «Saltar leído» (I8, guion §5): `lectura` recibe la clave de una línea y dice si ya se leyó
+## en cualquier intento; `registrar` recibe las claves mostradas al cerrar. Sin `lectura`, todo
+## cuenta como leído y el salto llega hasta la próxima elección, como antes.
+var lectura := Callable()
+var registrar := Callable()
+var _leida := true
+var _mostradas := PackedStringArray()
+## «Ocultar cuadro»: deja ver la ilustración. Cualquier pulsación lo devuelve.
+var cuadro_oculto := false
+var boton_ocultar: Button
 var _hablante := ""
 var musica_dramatica := "normal"
 
@@ -284,8 +294,9 @@ func _ready() -> void:
 	boton_historial = _boton_barra("Historial", abrir_historial)
 	boton_auto = _boton_barra("Auto", alternar_auto)
 	boton_auto.toggle_mode = true
-	boton_adelantar = _boton_barra("Adelantar", alternar_salto)
+	boton_adelantar = _boton_barra("Saltar leído", alternar_salto)
 	boton_adelantar.toggle_mode = true
+	boton_ocultar = _boton_barra("Ocultar", alternar_cuadro)
 	_crear_historial()
 	_aplicar_modo()
 	hide()
@@ -406,6 +417,8 @@ func abrir(datos: Conversacion, condicion: Callable, movimiento_reducido := fals
 	boton_auto.set_pressed_no_signal(false)
 	boton_adelantar.set_pressed_no_signal(false)
 	panel_historial.hide()
+	_mostradas.clear()
+	mostrar_cuadro()
 	show()
 	_mostrar(inicio)
 	return true
@@ -439,6 +452,9 @@ func _formato(cadena: String) -> String:
 
 func _mostrar(id: String) -> void:
 	actual = id
+	var clave := clave_linea(id)
+	_leida = not lectura.is_valid() or bool(lectura.call(clave)) or _mostradas.has(clave)
+	_mostradas.append(clave)
 	var linea := conversacion.intervencion(id)
 	var nuevo_modo := str(linea.get("modo", "adv"))
 	var continuar_pagina: bool = modo == "nvl" and nuevo_modo == "nvl" and not linea.get("pagina_nueva", false)
@@ -895,6 +911,10 @@ func _process(delta: float) -> void:
 	if not visible or panel_historial.visible:
 		return
 	var adelantar := saltando or Input.is_key_pressed(KEY_CTRL)
+	if adelantar and not _leida:
+		# Saltar leído: una línea nueva detiene el salto y se lee a su ritmo.
+		_detener_salto()
+		adelantar = false
 	if adelantar:
 		_espera += delta
 		if not _opciones.is_empty():
@@ -971,6 +991,38 @@ func _detener_salto() -> void:
 	saltando = false
 	boton_adelantar.set_pressed_no_signal(false)
 
+## Clave estable de una línea para «Saltar leído»: el recurso y el id de la intervención.
+func clave_linea(id: String) -> String:
+	var origen := conversacion.resource_path if not conversacion.resource_path.is_empty() else conversacion.resource_name
+	return "%s#%s" % [origen, id]
+
+func _registrar_lectura() -> void:
+	if registrar.is_valid() and not _mostradas.is_empty():
+		registrar.call(_mostradas)
+	_mostradas.clear()
+
+## Controles de lectura que se ocultan para mirar la ilustración.
+func _interfaz_lectura() -> Array[CanvasItem]:
+	var lista: Array[CanvasItem] = [_sombra, _marco_nvl, _caja, _placa, nombre, texto, _pagina_desplazable,
+		indicacion, respuestas, barra, cara, retrato, _velo_decision, boton_saltar]
+	if is_instance_valid(_anexo):
+		lista.append(_anexo)
+	return lista.filter(func(nodo: CanvasItem) -> bool: return nodo != null)
+
+func alternar_cuadro() -> void:
+	if cuadro_oculto:
+		mostrar_cuadro()
+		return
+	cuadro_oculto = true
+	_detener_salto()
+	for nodo in _interfaz_lectura():
+		nodo.modulate.a = 0.0
+
+func mostrar_cuadro() -> void:
+	cuadro_oculto = false
+	for nodo in _interfaz_lectura():
+		nodo.modulate.a = 1.0
+
 func abrir_historial() -> void:
 	for hijo in _lista_historial.get_children():
 		_lista_historial.remove_child(hijo)
@@ -992,6 +1044,7 @@ func cerrar_historial() -> void:
 func cerrar() -> void:
 	if not visible:
 		return
+	_registrar_lectura()
 	panel_historial.hide()
 	hide()
 	poner_anexo(null)
@@ -1001,11 +1054,16 @@ func cerrar() -> void:
 func saltar() -> void:
 	if not visible or not permitir_saltar or not salto_total_habilitado:
 		return
+	_registrar_lectura()
 	hide()
 	saltado.emit()
 
 func _gui_input(evento: InputEvent) -> void:
 	if not evento is InputEventMouseButton or not evento.pressed:
+		return
+	if cuadro_oculto or evento.button_index == MOUSE_BUTTON_RIGHT:
+		alternar_cuadro()
+		accept_event()
 		return
 	if evento.button_index == MOUSE_BUTTON_WHEEL_UP and modo != "nvl" and barra.visible and not panel_historial.visible:
 		abrir_historial()
@@ -1016,6 +1074,10 @@ func _gui_input(evento: InputEvent) -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
+		return
+	if cuadro_oculto:
+		mostrar_cuadro()
+		get_viewport().set_input_as_handled()
 		return
 	if panel_historial.visible:
 		if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR):
