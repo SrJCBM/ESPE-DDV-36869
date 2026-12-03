@@ -34,6 +34,9 @@ var historia := {}
 ## Campanadas que sonaron en todo el intento (I8, guion §5): cada una es un año, y son las
 ## fichas propias que Klein reconoce en la oferta del Dueño (M4).
 var gastadas := 0
+## Nombre firmado en la invitación (I8-08). Vacío: el nombre por defecto del guion.
+var nombre := ""
+var apellido := ""
 var _recompensas: Array[CartaDef] = []
 var azar_recompensas := RandomNumberGenerator.new()
 
@@ -190,6 +193,7 @@ func a_datos() -> Dictionary:
 		"amuletos": Array(amuletos), "baraja": cartas, "ajustadas": ajustadas.duplicate(),
 		"ganadas": ganadas.keys(), "retiradas": retiradas.duplicate(true),
 		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
+		"nombre": nombre, "apellido": apellido,
 	}
 
 ## Reconstruye un intento desde `a_datos()`. Descarta lo que no sea válido (palos,
@@ -199,6 +203,8 @@ static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	c.recibida = bool(datos.get("recibida", false))
 	c.saldo = maxi(0, int(datos.get("saldo", 0)))
 	c.gastadas = maxi(0, int(datos.get("gastadas", 0)))
+	c.nombre = str(datos.get("nombre", "")).left(24)
+	c.apellido = str(datos.get("apellido", "")).left(24)
 	c.superadas = clampi(int(datos.get("superadas", 0)), 0, MESAS.size())
 	c.lentes = clampi(int(datos.get("lentes", 0)), 0, maximo_llevado("lente"))
 	c.variante_vela = bool(datos.get("variante_vela", true))

@@ -69,6 +69,7 @@ func test_todas_las_conversaciones_tienen_destinos_validos_y_ningun_nodo_suelto(
 		assert_eq(conversacion.errores(), PackedStringArray(), archivo)
 		var alcanzados := {}
 		var pila: Array = conversacion.entradas.map(func(e: Dictionary) -> String: return str(e.get("ir", "")))
+		pila.append_array(ENTRADAS_DE_CODIGO) # Lo que encadenan la victoria o la derrota también cuenta.
 		while not pila.is_empty():
 			var id: String = pila.pop_back()
 			if id.is_empty() or alcanzados.has(id) or not conversacion.intervenciones.has(id):

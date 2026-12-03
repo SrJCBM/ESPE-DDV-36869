@@ -377,8 +377,9 @@ func test_examinar_abre_una_escena_con_la_ilustracion_y_la_descripcion() -> void
 
 func test_cada_nota_jugable_tiene_una_ilustracion_importada() -> void:
 	for sala: String in NotasCasino.NOTAS:
-		assert_true(NotasCasino.ILUSTRACIONES_NOTAS.has("nota_" + sala), sala)
-		assert_true(ResourceLoader.exists("res://historia/ilustraciones/nota_%s.webp" % sala, "Texture2D"), sala)
+		var fondo: String = NotasCasino.FONDOS_NOTAS.get(sala, "nota_" + sala)
+		assert_true(NotasCasino.ILUSTRACIONES_NOTAS.has(fondo), sala)
+		assert_true(ResourceLoader.exists("res://historia/ilustraciones/%s.webp" % fondo, "Texture2D"), sala)
 	for variante: String in NotasCasino.NOTAS_VARIANTES:
 		assert_true(NotasCasino.ILUSTRACIONES_NOTAS.has("nota_" + variante), variante)
 		assert_true(ResourceLoader.exists("res://historia/ilustraciones/nota_%s.webp" % variante, "Texture2D"), variante)

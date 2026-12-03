@@ -21,6 +21,17 @@ const CIERRES := {
 	"b": "La Casa tiene un nuevo Dueño.",
 	"c": "No entraste. La Casa esperó.",
 }
+## La anfitriona en la vitrina (guion §7.4): una línea al abrirla, sin repetir la anterior, otra
+## al comprar y otra cuando faltan fichas.
+const TIENDA_APERTURA := [
+	"Mira sin prisa. Las fichas no se cobran en años; las campanadas sí.",
+	"Retirar una carta también es una decisión. Y si es una Máscara, quizá un favor.",
+	"La Corona premia a quien se planta sin saber lo que tiene. Así ganó el Dueño su noche.",
+	"Todo lo de esta vitrina perteneció a alguien. Ninguno vino a reclamarlo.",
+	"Todo tiene precio. Hasta lo que te regalé.",
+]
+const TIENDA_COMPRA := ["Anotado.", "Que te dure más que a su último dueño.", "Bien."]
+const TIENDA_SIN_SALDO := "Te faltan fichas. La Casa no fía. Para eso está el Recaudador, y su interés es otro."
 const CRUPIERES := {
 	"custodio": preload("res://datos/dialogos/custodio.tres"),
 	"recaudador": preload("res://datos/dialogos/recaudador.tres"),
@@ -63,9 +74,34 @@ static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bo
 		return campana.cumple(texto) or campana.cumple("historia:garantia")
 	return campana.cumple(texto)
 
+## Resumen del viaje bajo el rótulo «FIN» (I8-11): quién firmó, cuánto costó la noche, qué fue de
+## Ignacio y qué ruta tomó. Solo cuenta lo que ocurrió; el final C no llegó a ninguna mesa.
+static func resumen_final(campana: CampanaCasino, final_id: String) -> String:
+	var nombre := formatear("{nombre} {apellido}", "", campana)
+	var noche := AjustesJuego.intentos() + 1
+	var lineas := PackedStringArray()
+	if final_id == "c":
+		lineas.append("%s no presentó la invitación." % nombre)
+		lineas.append("La silla de la última mesa sigue vacía.")
+	else:
+		lineas.append("%s · %s campanadas gastadas · %s de 4 sellos." % [nombre, campana.gastadas, campana.superadas])
+		var destino := str(campana.historia.get("ignacio.destino", ""))
+		var ignacio := {"liberado": "Ignacio Ferrer descansa: su Máscara es polvo blanco.",
+			"en_la_baraja": "Ignacio Ferrer viaja en tu baraja.",
+			"vitrina": "Ignacio Ferrer sigue tras el cristal de la Coleccionista."}
+		if ignacio.has(destino):
+			lineas.append(ignacio[destino])
+		lineas.append("Ruta de sombra." if campana.ruta_sombra() else "Ruta del alba.")
+	lineas.append("Noche número %s." % noche if noche > 1 else "Primera noche.")
+	return "\n".join(lineas)
+
 ## Marcas del guion: el nombre del protagonista, el saludo según el tono y las cifras de la mesa.
 static func formatear(texto: String, sala: String, campana: CampanaCasino) -> String:
 	var marcas := PROTAGONISTA.duplicate()
+	if not campana.nombre.is_empty():
+		marcas["nombre"] = campana.nombre
+	if not campana.apellido.is_empty():
+		marcas["apellido"] = campana.apellido
 	marcas["campanadas_gastadas"] = campana.gastadas
 	# La anfitriona saluda según el tono de la primera respuesta (guion 7.3).
 	var tono := str(campana.historia.get("tono", ""))
@@ -84,7 +120,20 @@ static func linea_crupier(id: String, sala: String, campana: CampanaCasino) -> S
 	var conversacion: Conversacion = CRUPIERES.get(sala)
 	if conversacion == null:
 		return ""
-	return formatear(str(conversacion.intervencion(id).get("texto", "")), sala, campana)
+	# Sigue la cadena de `siguiente` (con sus condiciones): la victoria de la Coleccionista y la
+	# del Dueño continúan en otra línea del guion (I8-01).
+	var partes := PackedStringArray()
+	var actual := id
+	var evaluar := func(texto: String) -> bool: return condicion(texto, sala, campana)
+	for _paso in range(4):
+		var texto := str(conversacion.intervencion(actual).get("texto", ""))
+		if texto.is_empty():
+			break
+		partes.append(texto)
+		actual = conversacion.siguiente(actual, evaluar)
+		if actual.is_empty():
+			break
+	return formatear(" ".join(partes), sala, campana)
 
 ## Conversación de un visitante con los retratos de la etapa que corresponde al progreso.
 static func visitante(id: String, superadas: int) -> Conversacion:

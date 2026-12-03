@@ -22,6 +22,7 @@ var saldo := SaldoFichas.new(32, 24)
 var confirmacion: Label
 var _producto := ""
 var _carta: CartaEnPartida
+var _ultima_linea := -1
 
 func _init() -> void:
 	name = "VitrinaGabinete"
@@ -82,10 +83,13 @@ func _ready() -> void:
 	selector.motivo_consultado.connect(func(texto: String) -> void: detalle.aviso.text = texto)
 	add_child(selector)
 	selector.visibility_changed.connect(func() -> void: retrato.visible = not selector.visible)
+	# La voz de la anfitriona y la confirmación de compra comparten la franja inferior.
 	confirmacion = Libro.rotulo("", 18, Libro.ORO)
 	confirmacion.name = "Confirmacion"
-	confirmacion.position = Vector2(156, 690)
-	confirmacion.size = Vector2(700, 30)
+	confirmacion.position = Vector2(156, 672)
+	confirmacion.size = Vector2(860, 56)
+	confirmacion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	confirmacion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(confirmacion)
 	var salir := Libro.rotulo("%s · volver al mostrador" % Acciones.tecla(Acciones.VOLVER), 16, Color("b9a98a"))
 	salir.position = Vector2(1040, 700)
@@ -100,12 +104,21 @@ func abrir(sesion: CampanaCasino) -> void:
 	campana = sesion
 	_producto = ""
 	_carta = null
-	confirmacion.text = ""
+	confirmacion.text = linea_apertura()
 	show()
 	_actualizar()
 	detalle.vaciar()
 	selector.hide()
 	fichas[0].grab_focus()
+
+## Una línea de la anfitriona al abrir, distinta de la de la última vez (guion §7.4).
+func linea_apertura() -> String:
+	var lineas := GuionCasino.TIENDA_APERTURA
+	var indice := randi() % lineas.size()
+	if indice == _ultima_linea:
+		indice = (indice + 1) % lineas.size()
+	_ultima_linea = indice
+	return "«%s»" % lineas[indice]
 
 func cerrar() -> void:
 	hide()
@@ -151,6 +164,8 @@ func _elegir(id: String) -> void:
 		return
 	selector.hide()
 	detalle.presentar(objeto, objeto.efecto(), _motivo(id, null), campana.saldo, true)
+	if campana.saldo < objeto.precio:
+		confirmacion.text = "«%s»" % GuionCasino.TIENDA_SIN_SALDO
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 
@@ -168,7 +183,7 @@ func _confirmar() -> void:
 		return
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
 	var vendido := _producto
-	confirmacion.text = "Comprado · %s" % objeto.nombre
+	confirmacion.text = "Comprado · %s · «%s»" % [objeto.nombre, GuionCasino.TIENDA_COMPRA.pick_random()]
 	compra_realizada.emit(vendido)
 	_actualizar()
 	_volver_al_catalogo()

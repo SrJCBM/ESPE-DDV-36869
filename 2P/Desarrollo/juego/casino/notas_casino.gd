@@ -10,8 +10,14 @@ const NOTAS := {
 	"custodio": ["El péndulo", "Hay diez muescas en la caja. El péndulo solo avanza cuando alguien empieza una mano. Bajo cada muesca hay un nombre rayado."],
 	"recaudador": ["El libro mayor", "Las primeras dos cartas de cada mano figuran como cortesía. Junto a cada petición posterior aparece una ficha de tinta roja. Una página tiene tu nombre en el encabezado y, debajo, otro nombre tachado."],
 	"coleccionista": ["El expositor", "Las piezas más valiosas ocupan el estante superior. En caso de empate, la etiqueta lleva la fecha de la última adquisición. Hay una vitrina vacía, limpia, con una etiqueta en blanco."],
-	"dueno": ["La inscripción", "El sol está tallado en el suelo, pero la luz que pasa bajo el portón es real. Alrededor del sol hay arañazos. Alguien intentó arrastrarse hasta él."]
+	"dueno": ["La inscripción", "El sol está tallado en el suelo, pero la luz que pasa bajo el portón es real. Alrededor del sol hay arañazos. Alguien intentó arrastrarse hasta él."],
+	# Segunda nota del vestíbulo y las de los pasillos (I8-01).
+	"jugadores": ["Los jugadores", "No levantan la vista. Tienen los dedos de porcelana. Sobre sus mesas, todas las cartas son Máscaras, y algunas Máscaras tienen la cara de quien las juega."],
+	"pasillo_custodio": ["El péndulo grande", "Un péndulo de latón cuelga sobre la puerta. No se mueve. En el marco hay rayas, una por cada visitante que entró. Dejas de contar en la trescientas. Las últimas están frescas."],
+	"pasillo_recaudador": ["La caja fuerte", "Una caja fuerte empotrada con un rótulo: «Años en depósito». Al apoyar la mano en el metal, se oye dentro un murmullo de muchas voces contando hacia atrás."],
 }
+## Ilustración de las notas cuyo id no coincide con el de la sala.
+const FONDOS_NOTAS := {"pasillo_custodio": "nota_pendulo_grande", "pasillo_recaudador": "nota_caja_fuerte"}
 ## Variantes del guion: la farola según lo que se habló con el farolero en el prólogo, y el
 ## reloj del vestíbulo cuando ya tiene sellos ({n}).
 const NOTAS_VARIANTES := {
@@ -31,6 +37,9 @@ const ILUSTRACIONES_NOTAS := {
 	"nota_recaudador": "Una página del libro mayor: dos líneas de cortesía, fichas de tinta roja y un encabezado con un nombre tachado debajo de otro.",
 	"nota_coleccionista": "El estante superior del expositor con sus etiquetas fechadas y, al lado, una vitrina vacía y limpia con la etiqueta en blanco.",
 	"nota_dueno": "El sol tallado en el mármol negro, rodeado de arañazos como de uñas, y la línea de luz real bajo el portón.",
+	"nota_jugadores": "Una mesa de jugadores de porcelana con la vista baja; todas sus cartas son Máscaras.",
+	"nota_pendulo_grande": "El péndulo de latón quieto sobre la puerta y el marco lleno de rayas, las últimas recientes.",
+	"nota_caja_fuerte": "Una caja fuerte empotrada con el rótulo «Años en depósito».",
 }
 
 static func titulo(sala: String) -> String:
@@ -49,7 +58,8 @@ static func escena(sala: String, campana: CampanaCasino) -> Conversacion:
 		"vestibulo":
 			if campana.superadas > 0: variante = "vestibulo_sellos"
 	var texto: String = NOTAS[sala][1] if variante.is_empty() else str(NOTAS_VARIANTES[variante]).format({"n": mini(campana.superadas, 3)})
-	return conversacion_nota("nota_" + (sala if variante.is_empty() else variante), NOTAS[sala][0], texto)
+	var fondo: String = FONDOS_NOTAS.get(sala, "nota_" + (sala if variante.is_empty() else variante))
+	return conversacion_nota(fondo, NOTAS[sala][0], texto)
 
 static func conversacion_nota(fondo: String, titulo_nota: String, texto: String) -> Conversacion:
 	var datos := Conversacion.new()

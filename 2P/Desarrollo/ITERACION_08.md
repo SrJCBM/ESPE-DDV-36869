@@ -2,9 +2,9 @@
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Iteración 07](ITERACION_07.md) · [Guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md)
 
-**Estado.** Planificada el 3 de diciembre de 2026 por Kenned en la rama `iteracion-08`, creada desde `iteracion-07` (`2d18e7c`). Godot 4.7.2. I7 sigue sin unirse a `main`, a la espera de la revisión de Julio.
+**Estado.** Planificada el 3 de diciembre de 2026 por Kenned en la rama `iteracion-08`, creada desde `iteracion-07` (`2d18e7c`). Godot 4.7.2. I7 ya está en `main` (`bf20a74`, «Cierre de I7»).
 
-**Avance del 3 de diciembre (Kenned).** Hechas I8-02 a I8-07 e I8-09. I8-01 tiene la prueba de grafos, pero falta la comparación línea a línea del texto. I8-10 e I8-11 tienen su primera pasada. I8-08 espera la decisión de Julio. [Detalle](#avance-del-3-de-diciembre).
+**Avance del 3 de diciembre (Kenned).** Hechas I8-01 a I8-09. I8-10 tiene su segunda pasada de capturas. De I8-11 quedan la sesión con mando físico y la segunda auditoría sobre la revisión de entrega. [Detalle](#avance-del-3-de-diciembre) · [Cotejo del guion](#i8-01--cotejo-del-guion-v5).
 
 **Objetivo.** Llevar al juego todo el [guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md). El recorrido jugable no cambia: las cuatro mesas, sus reglas y el balance de I7 se mantienen salvo los efectos de M1–M3, que se miden en I8-09. La iteración termina cuando cada escena del guion está en el juego o tiene anotado por qué no entra.
 
@@ -66,17 +66,17 @@ Rama `iteracion-08`. Godot 4.7.2. Los textos nuevos copian el guion v5. Solo se 
 
 | Tarea | Estado | Qué cambió |
 | --- | --- | --- |
-| I8-01 | Parcial | `test_guion_i8.gd` recorre las 27 conversaciones de `datos/dialogos/`: comprueba que no tengan destinos rotos ni nodos sin entrada (salvo los que abre el código) y que existan las ilustraciones. **Falta** comparar línea a línea el texto del prólogo, las jefaturas, E1–E5 y M1–M3 con la v5. |
+| I8-01 | Hecha | `test_guion_i8.gd` recorre las 27 conversaciones (sin destinos rotos ni nodos sin entrada, con sus ilustraciones). Un script comparó cada línea entre comillas y cada párrafo `[NVL]` de §6–§14 con el texto del juego: 46 líneas no coincidían. Se restauró lo que faltaba y se anotaron las adaptaciones; el detalle está en [Cotejo del guion v5](#i8-01--cotejo-del-guion-v5). `test_guion_i8_b.gd` comprueba lo restaurado. |
 | I8-02 | Hecha | `m4.tres` sigue §13: la cuenta de fichas, Leonor, la silla con sombra ≥ 2, la respuesta del Dueño a cada opción y su despedida. `final_a.tres` tiene las tres variantes por fichas, las del motivo, las del destino de Ignacio, la línea del tono burlón y la clemencia (sombra 0 e Ignacio liberado). `final_b.tres` elige al siguiente según Ignacio. Al terminar, el cierre «FIN · …» del guion y «Comenzar otro viaje». |
 | I8-03 | Hecha | `CampanaCasino.gastadas` suma una por cada mano iniciada, se guarda con la partida y M4 la muestra como `{campanadas_gastadas}`. |
 | I8-04 | Hecha | Tras pisar el vestíbulo sin entregar la invitación, la acera de la entrada ofrece «Volver a casa». Abre la confirmación de §14.3: «Todavía no» devuelve el control y «Volver a casa» lleva al final C. Al entregar la invitación, el punto desaparece. |
 | I8-05 | Hecha | Con `moral.sombra ≥ 2`, la derrota cambia la vitrina vacía por la Coleccionista. Usa `cg_derrota_manos` porque `cg_derrota_coleccionista` no existe. |
 | I8-06 | Hecha | «Saltar leído» sustituye a «Adelantar»: solo salta líneas mostradas en cualquier intento y se detiene en la primera nueva o en una elección. Lo leído se guarda en `ajustes.cfg`, sección `progreso`. «Ocultar» en la barra o el clic derecho deja ver la ilustración, y cualquier pulsación devuelve el cuadro sin avanzar. «Saltar prólogo» ya existía como «Saltar escena» y se mantiene siempre disponible, no solo tras el primer intento, para no obligar a releerlo en las pruebas con el equipo. |
 | I8-07 | Hecha | Perder suma un intento en `ajustes.cfg`, que sobrevive al borrado de la partida. Los ecos de §3 aparecen con 1, 2 y 3 intentos en P2, P4, P6, el saludo de la anfitriona, el Custodio, la vitrina de la Coleccionista y el Dueño, y en el taller tras la derrota. Las condiciones admiten `a&b` y `sombra==N` / `sombra>=N`. |
-| I8-08 | Pendiente | Decisión de Julio. |
+| I8-08 | Hecha | Pantalla **Firma** antes del prólogo de una partida nueva (`casino/interfaz/firma/firma_invitacion.gd`). Tiene el texto de la invitación en grande y translúcido bajo un haz de luz fría, con «D. Ignacio Ferrer» tachado y el nombre nuevo escrito a la vez que se teclea. Debajo, el rótulo «Firma» con su ornamento, dos campos (Nombre y Apellido) con subrayado discontinuo y una línea de luz que sigue al campo enfocado. Vienen escritos con el último nombre firmado, o con Klein Moretti. Con mando basta pulsar A en «Firmar». Esc o B devuelve el nombre del guion. Solo admite letras con tildes, espacios, apóstrofos, guiones y puntos, hasta 16 caracteres por campo. El nombre se guarda en la partida y en `ajustes.cfg` y se mantiene en cada intento nuevo. **Decisión:** Klein Moretti sigue por defecto; el aviso del parecido con *Lord of the Mysteries* queda en §16 del guion para Julio. |
 | I8-09 | Hecha | Medido; no se propone ajuste. Ver la tabla siguiente. |
-| I8-10 | Primera pasada | GUT 414/414 (4.149 aserciones, 43 scripts) en dos corridas sin ventana. 42 capturas a 1024 × 576 con texto al 100 % y al 140 % en `juego/exportaciones/qa/i8_finales/` (`tests/qa_finales_i8.gd`). El MCP capturó el menú y la mesa sin cambios visuales. |
-| I8-11 | Primera pasada | Diseño visual revisado en las capturas. Falta la parte de jugabilidad con mando y la segunda pasada sobre la revisión de entrega. |
+| I8-10 | Segunda pasada | GUT 426/426 (4.273 aserciones, 44 scripts) sin ventana. 42 capturas de los finales en `juego/exportaciones/qa/i8_finales/` (`tests/qa_finales_i8.gd`) y 28 de la firma, los cierres, la vitrina, las notas nuevas y la victoria completa de la Coleccionista en `juego/exportaciones/qa/i8_firma/` (`tests/qa_i8_firma.gd`), a 1024 × 576 con texto al 100 % y al 140 %. El MCP capturó el menú y la mesa sin cambios visuales. |
+| I8-11 | Primera pasada y mejoras | Diseño visual revisado en las capturas y cerrados los dos hallazgos abiertos (panel de cierre y sonidos). La firma tiene prueba de foco y de botón B con eventos de mando. Falta la sesión con un mando físico y la segunda pasada sobre la revisión de entrega. |
 
 **Simulación I8-09.** 1.000 semillas, margen 6, mismas reglas que I7 (`--grupo=i809 --detalle`).
 
@@ -98,8 +98,51 @@ La campanada de M2 facilita la Coleccionista (83 % → 94 %) sin mover al Dueño
 | --- | --- | --- |
 | En el final C la anfitriona salía dos veces: la figura y la de la ilustración del lecho | `11_final_c_lecho_100.png` antes de corregir | Corregido: esas líneas van sin retrato |
 | Tres pruebas daban por hecho el saludo sin ecos porque «no:» negaba la condición entera con «&» | GUT, `test_dialogos.gd` | Corregido: `CampanaCasino.cumple` resuelve «&» antes que «no:» |
-| El panel de cierre de un final queda casi vacío bajo el rótulo «FIN» | `06_final_a_propias_cierre_140.png` | Abierto: proponer un panel más bajo o los créditos |
-| No hay sonido de pájaros ni de tic | Guion §14.1 y §14.3 | Abierto: el final A usa «puerta» y el final C termina sin sonido propio |
+| El panel de cierre de un final queda casi vacío bajo el rótulo «FIN» | `06_final_a_propias_cierre_140.png` | Corregido: el panel es más bajo (400 en lugar de 526) y añade un resumen del viaje (nombre, campanadas gastadas, sellos, destino de Ignacio, ruta y número de noche) y los créditos. Evidencia: `i8_firma/04_cierre_a_140.png` |
+| No hay sonido de pájaros ni de tic | Guion §14.1 y §14.3 | Corregido: `tic.wav` y `pajaros.wav`, sintetizados como el resto del banco. «Tic» suena en E1, en E3 y al cerrar el final C; «Pájaros», al ceder la verja en el final A |
+
+## I8-01 · Cotejo del guion v5
+
+Un script extrajo las líneas entre comillas latinas, los párrafos `[NVL]` y las respuestas de las tablas de §6–§14. Las buscó, normalizadas, en los textos de `datos/dialogos/`, `datos/reacciones/` y los scripts del casino. De unas 900 líneas, 46 no aparecían tal cual. Al revisarlas a mano, las que faltaban de verdad se restauraron; el resto son adaptaciones para la pantalla o falsos positivos (la misma línea con `{meta}` en lugar de la cifra, o con otro formato).
+
+**Restauradas.**
+
+| Escena | Qué faltaba |
+| --- | --- |
+| §7.1 Oferta | «Tómate tu tiempo. Aquí sobra.» al elegir «Pensarlo un momento» |
+| §7.4 Tienda | Las cinco líneas de la anfitriona al abrir la vitrina (al azar, sin repetir la anterior), las tres de compra y la de falta de fichas |
+| §8.3 Coleccionista | La línea del maestro tras la victoria si `motivo = ignacio` o `lore.garantia`, y la pregunta posvictoria «¿Qué hará con el sitio de Ferrer?», con sus tres respuestas según `ignacio.destino` |
+| §8.4 Dueño | «Pero antes de que salgas, relojero, escucha una última oferta.» al final de la victoria. La revisita «Sigues aquí…». La pregunta «¿Usted puede perder?», que aparece si se preguntó a la anfitriona si puede salir. «¿Por qué no se despide usted de ella?» después de M4 |
+| §11 Notas | «Los jugadores» en el vestíbulo, «El péndulo grande» en el pasillo del Custodio y «La caja fuerte» en el del Recaudador, con sus ilustraciones ya existentes (`nota_jugadores`, `nota_pendulo_grande`, `nota_caja_fuerte`) |
+| E1 | «Creo que le recuerdas al mayor.», la opción completa «Siga mirándolos. Yo voy a salir.» y el «Ve.» tras la tos |
+| E2 | «La boca se mueve, pero quien habla es él…», con la voz en su propio párrafo, y «la caja fuerte de la pared» |
+| E3 | «No lo sientas.» |
+| E4 sombra | El reproche del Dueño según lo que se hizo: «Cobraste al cadete», «Aceptaste el año del notario», «Dejaste a tu maestro donde estaba». Cada frase aparece solo si se tomó esa decisión |
+| E4 alba | «Muchacho. ¿Sigues ahí?», «No te guié por bondad», «Nadie sale», «Lo guardo para el día en que alguien salga» y «No. No me perdones.» |
+| M2 | «Uno. No lo quiero.» y «Su palma está tibia; un segundo después ya no.» |
+| M3 | «Sin vitrina, sin baraja, sin nada.» y la hija tras la máscara, cada una en su párrafo. La rotura completa y las tres respuestas de la Coleccionista: «Una pieza de diez. Hecha polvo. Vete de mi sala.», «Ahora sí te pareces a nosotros.» y «Qué cruel. Me gusta.» |
+
+Para que las líneas encadenadas de la victoria se lean en el panel de victoria, `GuionCasino.linea_crupier` sigue ahora la cadena de `siguiente` con sus condiciones.
+
+**Adaptaciones y falsos positivos.**
+
+| Escena | Guion | Juego | Motivo |
+| --- | --- | --- | --- |
+| §8.1, §8.3 Derrota | «La décima campanada.» · «Duodécima campanada.» | «La última campanada.» | Las campanadas cambian con M2 y con la curva de I7; el ordinal fijo podría no coincidir |
+| §8.3 Derrota | «Os pondré juntos.» | «Os pondré juntos, a ti y a tu maestro.» | La acción de abrir la vitrina no se muestra; la frase la explica |
+| §8.x Victorias | «Doscientos», «Cuatrocientos»… | `{meta}` | La cifra sale de la regla de la mesa |
+| E5 | «Cada una dice el suyo» | «Cada una de las Máscaras dice el suyo» | Sin la acotación de la baraja, «cada una» no tiene referente |
+| P3 | La tarjeta con el nombre tachado | «tachado» en el texto | El cuadro no muestra tachado; la firma de I8-08 sí lo muestra |
+| §9 Reacciones | Once líneas cortas | Iguales en `reacciones.tres` | Falsos positivos: el script solo leía cadenas largas fuera de los diálogos |
+
+## Ilustraciones para Julio
+
+El juego funciona sin ellas: cada una tiene hoy un sustituto.
+
+| Id | Dónde | Descripción | Sustituto actual |
+| --- | --- | --- | --- |
+| `cg_derrota_coleccionista` | Fin del intento con `moral.sombra ≥ 2` (§14.4) | La Coleccionista abre una vitrina vacía junto a la de Ignacio; las manos de {nombre} ya son porcelana | `cg_derrota_manos` |
+| `firma_invitacion` *(opcional)* | Fondo de la pantalla Firma (I8-08) | Primer plano de la pluma de la anfitriona sobre la invitación, con «D. Ignacio Ferrer» tachado y el hueco del nombre nuevo, en penumbra y con un haz de luz fría desde arriba a la izquierda. Sin texto legible, porque el juego lo escribe encima | Retrato `klein_neutral` en penumbra y el texto dibujado por el juego |
 
 ## Orden
 

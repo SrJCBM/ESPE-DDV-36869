@@ -7,11 +7,11 @@ script = ExtResource("1_conv")
 personajes = {"narrador": {"nombre": ""}, "anfitriona": {"nombre": "La Anfitriona", "retrato": "res://historia/retratos/anfitriona_seria.webp", "expresiones": "res://historia/retratos/anfitriona_%s.webp"}}
 entradas = [{"ir": "inicio"}]
 intervenciones = {
-"inicio": {"personaje": "narrador", "texto": "Las doce y un minuto. Es lo más lejos que ha llegado la noche en siglos.", "siguiente": "baraja", "modo": "nvl", "fondo": "reloj", "pagina_nueva": true, "musica": "silencio", "efecto": "temblor_fuerte"},
+"inicio": {"personaje": "narrador", "texto": "Las doce y un minuto. Es lo más lejos que ha llegado la noche en siglos.", "siguiente": "baraja", "modo": "nvl", "fondo": "reloj", "pagina_nueva": true, "musica": "silencio", "efecto": "temblor_fuerte", "sonido": "tic"},
 "baraja": {"personaje": "narrador", "texto": "En el bolsillo, la baraja se calienta. Las Máscaras susurran. No entiendo las palabras. Creo que rezan. Creo que alguna se ríe.", "siguiente": "nombre", "modo": "nvl", "musica": "silencio"},
 "nombre": {"personaje": "anfitriona", "texto": "Me llamo Leonor. Hace mucho que no lo digo en voz alta.", "siguiente": "precio", "expresion": "tos", "sonido": "campana", "musica": "atenuar"},
 "precio": {"personaje": "anfitriona", "texto": "El médico me dio hasta el amanecer. Él no quiso que amaneciera. Apostó la noche entera para que yo no terminara de morir. Si le ganas, amanece. Y yo termino.", "fondo": "lecho", "opciones": [{"texto": "Lo siento.", "ir": "pena"}, {"texto": "¿Quiere que pierda?", "ir": "eleccion"}, {"texto": "Entonces usted escribió mi invitación.", "ir": "letra"}]},
-"pena": {"personaje": "anfitriona", "texto": "Llevo siglos tosiendo. Llevo siglos escribiendo nombres. Estoy cansada, relojero.", "expresion": "compasiva"},
+"pena": {"personaje": "anfitriona", "texto": "No lo sientas. Llevo siglos tosiendo. Llevo siglos escribiendo nombres. Estoy cansada, relojero.", "expresion": "compasiva"},
 "eleccion": {"personaje": "anfitriona", "texto": "Quiero que alguien elija por mí. Él nunca me lo preguntó."},
 "letra": {"personaje": "anfitriona", "texto": "Con mi letra. Como todas. Si te sirve de algo, la tuya me costó.", "expresion": "seria"}
 }

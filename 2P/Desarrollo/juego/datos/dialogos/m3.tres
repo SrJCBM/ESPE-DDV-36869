@@ -8,10 +8,14 @@ personajes = {"narrador": {"nombre": ""}, "coleccionista": {"nombre": "La Colecc
 entradas = [{"ir": "inicio"}]
 permite_omitir = false
 intervenciones = {
-"inicio": {"personaje": "coleccionista", "texto": "Te lo prometí. Mira de cerca. Puedo dártelo. Una pieza de diez en tu baraja te serviría ante el Dueño.", "siguiente": "oferta", "fondo": "vitrina"},
-"oferta": {"personaje": "coleccionista", "texto": "O puedes romperla. Dicen que entonces se acaba. Del todo. Yo no pude romper el cristal de mi hija, ni siquiera cuando dejó de respirar.", "decision": "moral", "musica": "atenuar", "expresion": "madre", "opciones": [{"texto": "Romperla.", "ir": "polvo", "solicitud": "decision:m3:liberado"}, {"texto": "Llevarlo conmigo.", "ir": "baraja", "solicitud": "decision:m3:en_la_baraja"}, {"texto": "Que se quede en la vitrina.", "ir": "cristal", "solicitud": "decision:m3:vitrina"}]},
-"polvo": {"personaje": "narrador", "texto": "La porcelana se parte. Durante un instante oigo su voz, por fin libre del frío. «Gracias, chico». Los fragmentos se vuelven polvo blanco.", "modo": "nvl", "fondo": "rota", "musica": "silencio", "sonido": "porcelana"},
-"baraja": {"personaje": "narrador", "texto": "La guardo con las demás. Está caliente. Lo voy a usar. Él me usó a mí.", "modo": "nvl"},
-"cristal": {"personaje": "narrador", "texto": "Le doy la espalda. Le oigo llorar hasta que cierro la puerta.", "modo": "nvl"}
+"inicio": {"personaje": "coleccionista", "texto": "Te lo prometí. Mira de cerca. Puedo dártelo. Una pieza de diez en tu baraja… te serviría ante el Dueño.", "siguiente": "oferta", "fondo": "vitrina", "expresion": "codicia"},
+"oferta": {"personaje": "coleccionista", "texto": "O puedes romperla. Dicen que entonces se acaba. Del todo. Sin vitrina, sin baraja, sin nada.", "decision": "moral", "musica": "atenuar", "expresion": "madre", "siguiente": "hija"},
+"hija": {"personaje": "coleccionista", "expresion": "madre", "texto": "Yo no pude romper el cristal de mi hija. Ni siquiera cuando ya no respiraba. Tú decides si eres mejor que yo.", "opciones": [{"texto": "Romperla.", "ir": "polvo", "solicitud": "decision:m3:liberado"}, {"texto": "Llevarlo conmigo.", "ir": "baraja", "solicitud": "decision:m3:en_la_baraja"}, {"texto": "Que se quede en la vitrina.", "ir": "cristal", "solicitud": "decision:m3:vitrina"}]},
+"polvo": {"personaje": "narrador", "texto": "La porcelana se parte en mis manos sin ruido. Durante un instante oigo su voz, por fin libre del frío: «Gracias, chico». Luego nada. Los fragmentos se vuelven polvo blanco y se me escurren entre los dedos.", "modo": "nvl", "fondo": "rota", "musica": "silencio", "sonido": "porcelana", "siguiente": "polvo_furia"},
+"polvo_furia": {"personaje": "coleccionista", "expresion": "furia", "texto": "Una pieza de diez. Hecha polvo. Vete de mi sala."},
+"baraja": {"personaje": "narrador", "texto": "La guardo con las demás. Está caliente. Lo voy a usar. Él me usó a mí.", "modo": "nvl", "siguiente": "baraja_deleite"},
+"baraja_deleite": {"personaje": "coleccionista", "expresion": "deleite", "texto": "Ahora sí te pareces a nosotros."},
+"cristal": {"personaje": "narrador", "texto": "Le doy la espalda. Le oigo llorar hasta que cierro la puerta.", "modo": "nvl", "siguiente": "cristal_hastio"},
+"cristal_hastio": {"personaje": "coleccionista", "expresion": "hastio", "texto": "Qué cruel. Me gusta."}
 }
 fondos = {"vitrina": {"ruta": "res://historia/ilustraciones/cg_vitrina_ignacio.webp", "movimiento": "desplazar"}, "rota": {"ruta": "res://historia/ilustraciones/mascara_rota.webp", "movimiento": "desplazar"}}

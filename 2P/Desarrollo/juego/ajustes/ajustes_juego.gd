@@ -114,6 +114,14 @@ static func marcar_prologo_visto() -> void:
 	if not prologo_visto():
 		_escribir("progreso", "prologo_visto", true)
 
+## Último nombre firmado en la invitación (I8-08): lo hereda cada intento nuevo.
+static func protagonista() -> Dictionary:
+	return {"nombre": str(_leer("progreso", "nombre", "")), "apellido": str(_leer("progreso", "apellido", ""))}
+
+static func guardar_protagonista(nombre: String, apellido: String) -> void:
+	_escribir("progreso", "nombre", nombre)
+	_escribir("progreso", "apellido", apellido)
+
 static func intentos() -> int:
 	return int(_leer("progreso", "intentos", 0))
 

@@ -101,6 +101,10 @@ func test_cerrar_antes_de_elegir_permite_retomar_la_oferta() -> void:
 	var juego = _casino()
 	_abrir_oferta(juego)
 	juego.dialogo.elegir(3)
+	# I8-01: la anfitriona responde «Tómate tu tiempo. Aquí sobra.» y el diálogo se cierra.
+	assert_eq(juego.dialogo.actual, "pensar")
+	juego.dialogo.completar()
+	juego.dialogo.avanzar()
 	assert_false(juego.dialogo.visible, "Pensarlo cierra el diálogo")
 	assert_false(juego.campana.recibida)
 	_abrir_oferta(juego)

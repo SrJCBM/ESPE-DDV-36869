@@ -4,7 +4,7 @@ extends RefCounted
 const Libro := preload("res://casino/interfaz/libro.gd")
 
 static func resolver(evento: InputEvent, pantalla: StringName, libro: Libro, cerrar_libro: Callable) -> StringName:
-	if not Acciones.es_pulsacion(evento) or pantalla in [&"menu", &"baraja", &"recompensa"]:
+	if not Acciones.es_pulsacion(evento) or pantalla in [&"menu", &"firma", &"baraja", &"recompensa"]:
 		return &""
 	if pantalla == &"mapa":
 		return &"mapa" if evento.is_action_pressed(Acciones.MAPA) or evento.is_action_pressed(Acciones.VOLVER) else &""

@@ -30,6 +30,8 @@ const FIGURAS := {
 		{"id": "anfitriona", "pies": Vector2(650, 174), "alto": 84.0, "sombra": 0.0},
 	],
 }
+## Notas de los pasillos: el péndulo sobre la puerta del Custodio y la caja fuerte del banco.
+const NOTAS_PASILLO := {"pasillo_custodio": Vector2(800, 318), "pasillo_recaudador": Vector2(1085, 330)}
 ## Los jefes, sentados tras su mesa: la silla tapa la sombra.
 const FIGURA_JEFE := {"pies": Vector2(640, 310), "alto": 95.0, "sombra": 0.0}
 
@@ -62,6 +64,8 @@ func montar(sala: String, origen: String, campana: CampanaCasino, nombre_nota: S
 		for destino: String in PlanoGaleria.puertas(sala):
 			var accion := "Entrar · %s" % CampanaCasino.NOMBRES[destino]
 			_punto("puerta", PlanoGaleria.punto(sala, destino), accion, destino)
+		if NotasCasino.NOTAS.has(sala):
+			_punto("nota", NOTAS_PASILLO[sala], "Examinar " + NotasCasino.titulo(sala).to_lower(), sala)
 		entrada = PlanoGaleria.entrada(sala, origen)
 	elif sala == "entrada":
 		_decorado.add_child(EntradaCasino.new())
@@ -101,6 +105,7 @@ func _agregar_interacciones(sala: String, nombre_nota: String, campana: CampanaC
 		"vestibulo":
 			_punto("anfitriona", Vector2(985, 279), "Hablar")
 			_punto("nota", Vector2(640, 190), "Examinar el reloj")
+			_punto("nota", Vector2(300, 470), "Examinar a los jugadores", "jugadores")
 		"tienda":
 			_punto("tienda", Vector2(645, 290), "Abrir vitrina")
 			_punto("nota", Vector2(168, 385), "Examinar la vitrina")

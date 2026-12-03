@@ -1901,7 +1901,7 @@ Para cuando el equipo elija pasar del guion al juego:
 
 | Tema | Propuesta | Decide |
 | --- | --- | --- |
-| Nombre por defecto | **Klein Moretti**, elegido por Julio. **Aviso:** es el nombre del protagonista de la novela *Lord of the Mysteries*, que también es victoriana y usa cartas, máscaras y relojes. Para un proyecto evaluado conviene confirmarlo con el docente o elegir uno propio. Se cambia en un solo sitio cuando exista la elección de nombre | Julio |
+| Nombre por defecto | **Klein Moretti**, elegido por Julio. **Aviso:** es el nombre del protagonista de la novela *Lord of the Mysteries*, que también es victoriana y usa cartas, máscaras y relojes. Para un proyecto evaluado conviene confirmarlo con el docente o elegir uno propio. **I8-08:** la elección de nombre ya existe (pantalla «Firma» antes del prólogo) y Klein Moretti es el valor por defecto; cambiarlo es tocar `GuionCasino.PROTAGONISTA` | Julio |
 | Ciudad | **Corvera**, puerto ficticio de finales del siglo XIX | Julio |
 | La garantía de Ignacio | Se revela al jugador en la apertura y al protagonista en el libro del Recaudador. Alternativa: que en la apertura Ignacio solo susurre, para que también sea sorpresa para el jugador | Julio |
 | Envejecimiento al salir | Depende de las fichas del Dueño: joven si recupera sus años, viejo si no toca nada. Es solo narrativo; no cambia reglas | Julio |

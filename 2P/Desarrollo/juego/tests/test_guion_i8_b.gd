@@ -1,0 +1,217 @@
+extends GutTest
+## I8, segunda parte: cotejo del guion v5 (I8-01), firma del nombre (I8-08), panel de cierre con
+## resumen y los efectos «tic» y «pajaros».
+
+const FirmaInvitacion := preload("res://casino/interfaz/firma/firma_invitacion.gd")
+const VitrinaGabinete := preload("res://casino/interfaz/vitrina/vitrina_gabinete.gd")
+
+var _ruta_previa := ""
+
+func before_all() -> void:
+	_ruta_previa = AjustesJuego.ruta
+
+func after_all() -> void:
+	AjustesJuego.ruta = _ruta_previa
+
+func before_each() -> void:
+	AjustesJuego.ruta = "user://ajustes_test_guion_i8_b.cfg"
+	AjustesJuego.borrar()
+
+func after_each() -> void:
+	AjustesJuego.borrar()
+	await get_tree().process_frame
+
+func _casino():
+	var juego = load("res://casino/casino.tscn").instantiate()
+	juego.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	juego.size = Vector2(1440, 810)
+	add_child_autofree(juego)
+	juego.guardado_activo = false
+	return juego
+
+static func _dialogo(id: String) -> Conversacion:
+	return load("res://datos/dialogos/%s.tres" % id)
+
+## Textos que se leen sin elegir desde `inicio`, siguiendo las condiciones de la campaña.
+static func _textos(conversacion: Conversacion, desde: String, campana: CampanaCasino, sala := "") -> String:
+	var evaluar := func(c: String) -> bool: return GuionCasino.condicion(c, sala, campana)
+	var textos := PackedStringArray()
+	var id := desde
+	while not id.is_empty() and textos.size() < 40:
+		textos.append(str(conversacion.intervencion(id).get("texto", "")))
+		id = conversacion.siguiente(id, evaluar)
+	return " | ".join(textos)
+
+# --- I8-01 · cotejo del texto ---
+
+func test_victorias_completas_del_guion() -> void:
+	var campana := CampanaCasino.new()
+	campana.superadas = 3
+	var sin_motivo := GuionCasino.linea_crupier("victoria", "coleccionista", campana)
+	assert_false(sin_motivo.contains("tu maestro abrió los ojos"), "Sin motivo, la Coleccionista no habla del maestro")
+	campana.historia["motivo"] = "ignacio"
+	var con_motivo := GuionCasino.linea_crupier("victoria", "coleccionista", campana)
+	assert_true(con_motivo.begins_with("«700…"), con_motivo)
+	assert_true(con_motivo.ends_with("No sé si pidiendo perdón o pidiendo que perdieras.»"), con_motivo)
+	var dueno := GuionCasino.linea_crupier("victoria", "dueno", campana)
+	assert_true(dueno.ends_with("escucha una última oferta.»"), dueno)
+	assert_eq(_dialogo("dueno").intervencion("revisita").texto, "«Sigues aquí. La verja no se cerrará por esperar un poco. Ya no.»")
+
+func test_preguntas_nuevas_de_coleccionista_y_dueno() -> void:
+	var campana := CampanaCasino.new()
+	var evaluar := func(c: String) -> bool: return GuionCasino.condicion(c, "dueno", campana)
+	var textos := func(conversacion: Conversacion, id: String) -> Array:
+		return conversacion.opciones(id, evaluar).map(func(o: Dictionary) -> String: return o.texto)
+	assert_false(textos.call(_dialogo("dueno"), "preguntas").has("¿Usted puede perder?"))
+	campana.historia["anfitriona_puede_salir"] = "si"
+	assert_true(textos.call(_dialogo("dueno"), "preguntas").has("¿Usted puede perder?"))
+	assert_eq(_dialogo("anfitriona").intervencion("respuesta_7").solicitud, "historia:anfitriona_puede_salir")
+	assert_false(textos.call(_dialogo("dueno"), "preguntas_revisita").has("¿Por qué no se despide usted de ella?"))
+	campana.historia["decision.m4"] = "propias"
+	assert_true(textos.call(_dialogo("dueno"), "preguntas_revisita").has("¿Por qué no se despide usted de ella?"))
+	for destino in ["vitrina", "liberado", "en_la_baraja"]:
+		campana.historia["ignacio.destino"] = destino
+		var opciones := _dialogo("coleccionista").opciones("preguntas_revisita", evaluar)
+		var ferrer := opciones.filter(func(o: Dictionary) -> bool: return o.texto == "¿Qué hará con el sitio de Ferrer?")
+		assert_eq(ferrer.size(), 1, destino)
+		assert_eq(ferrer[0].ir, "pos_ferrer_" + destino)
+
+func test_eventos_y_decisiones_restaurados() -> void:
+	var campana := CampanaCasino.new()
+	assert_string_ends_with(_dialogo("e1").intervencion("mateo").texto, "Creo que le recuerdas al mayor.")
+	assert_eq(_dialogo("e1").intervencion("salir_tos").texto, "Ve.")
+	assert_string_contains(_textos(_dialogo("e2"), "voz", campana), "desde muy lejos: | «Yo también salí")
+	assert_string_starts_with(_dialogo("e3").intervencion("pena").texto, "No lo sientas.")
+	assert_string_contains(_dialogo("m2").intervencion("oferta").texto, "un año. Uno. No lo quiero.")
+	assert_eq(_dialogo("m3").intervencion("polvo_furia").texto, "Una pieza de diez. Hecha polvo. Vete de mi sala.")
+	assert_eq(_dialogo("m3").intervencion("baraja_deleite").texto, "Ahora sí te pareces a nosotros.")
+	assert_eq(_dialogo("m3").intervencion("cristal_hastio").texto, "Qué cruel. Me gusta.")
+	assert_eq(_dialogo("m3").opciones("hija", func(_c: String) -> bool: return true).size(), 3)
+	# El farolero cuenta toda la verdad antes de las opciones.
+	assert_string_contains(_textos(_dialogo("e4"), "alba", campana), "Muchacho. ¿Sigues ahí? Te debo una verdad. | No te guié por bondad.")
+
+func test_e4_sombra_reprocha_solo_lo_que_hiciste() -> void:
+	var campana := CampanaCasino.new()
+	campana.historia = {"decision.m1": "firmar", "ignacio.destino": "vitrina"}
+	var texto := _textos(_dialogo("e4"), "sombra", campana)
+	assert_string_contains(texto, "Cobraste al cadete. | Dejaste a tu maestro donde estaba. | Has aprendido")
+	assert_false(texto.contains("notario"))
+	campana.historia = {"decision.m2": "aceptar", "ignacio.destino": "en_la_baraja"}
+	texto = _textos(_dialogo("e4"), "sombra", campana)
+	assert_string_contains(texto, "Aceptaste el año del notario. | Has aprendido")
+	assert_false(texto.contains("cadete") or texto.contains("maestro donde"))
+
+func test_pensarlo_un_momento_tiene_respuesta() -> void:
+	var oferta := _dialogo("anfitriona").opciones("oferta", func(_c: String) -> bool: return true)
+	var pensar := oferta.filter(func(o: Dictionary) -> bool: return o.texto == "Pensarlo un momento")
+	assert_eq(pensar[0].ir, "pensar")
+	assert_eq(_dialogo("anfitriona").intervencion("pensar").texto, "«Tómate tu tiempo. Aquí sobra.»")
+
+func test_notas_nuevas_con_su_ilustracion() -> void:
+	var campana := CampanaCasino.new()
+	for clave in ["jugadores", "pasillo_custodio", "pasillo_recaudador"]:
+		var escena := NotasCasino.escena(clave, campana)
+		assert_not_null(escena, clave)
+		var fondo: String = escena.intervencion("nota").fondo
+		assert_true(ResourceLoader.exists("res://historia/ilustraciones/%s.webp" % fondo), fondo)
+	assert_eq(NotasCasino.escena("pasillo_custodio", campana).intervencion("nota").fondo, "nota_pendulo_grande")
+	var juego = _casino()
+	juego.entrar("vestibulo")
+	var notas: Array = juego.exploracion.puntos.filter(func(p: Dictionary) -> bool: return p.tipo == "nota")
+	assert_eq(notas.size(), 2, "El reloj y los jugadores")
+	juego._entregar()
+	juego.entrar("pasillo_custodio", "vestibulo")
+	notas = juego.exploracion.puntos.filter(func(p: Dictionary) -> bool: return p.tipo == "nota")
+	assert_eq(notas.size(), 1)
+	assert_eq(notas[0].accion, "Examinar el péndulo grande")
+	juego.interactuar(notas[0])
+	assert_true(juego.cinematica.activa, "La nota del pasillo abre su ilustración")
+
+func test_vitrina_habla_sin_repetir_y_avisa_sin_saldo() -> void:
+	var juego = _casino()
+	juego._entregar()
+	juego.campana.saldo = 0
+	juego.tienda()
+	var vitrina: VitrinaGabinete = juego.vitrina
+	assert_true(vitrina.confirmacion.text.begins_with("«"), vitrina.confirmacion.text)
+	var anterior: String = vitrina.confirmacion.text
+	for i in range(12):
+		var nueva := vitrina.linea_apertura()
+		assert_ne(nueva, anterior, "No repite la línea anterior")
+		anterior = nueva
+	vitrina._elegir("corona")
+	assert_eq(vitrina.confirmacion.text, "«%s»" % GuionCasino.TIENDA_SIN_SALDO)
+
+# --- I8-08 · firma del nombre ---
+
+func test_limpiar_nombre_largo_tildes_y_marcas() -> void:
+	assert_eq(FirmaInvitacion.limpiar("  José   Ñúñez ", "Klein"), "José Ñúñez")
+	assert_eq(FirmaInvitacion.limpiar("Maximiliano-Bartolomé", "Klein").length(), FirmaInvitacion.MAXIMO)
+	assert_eq(FirmaInvitacion.limpiar("{nombre}", "Klein"), "nombre", "Sin llaves que el guion tome por marcas")
+	assert_eq(FirmaInvitacion.limpiar("   ", "Klein"), "Klein")
+	assert_eq(FirmaInvitacion.limpiar("O'Connor", "Moretti"), "O'Connor")
+
+func test_firma_sustituye_el_nombre_y_sobrevive() -> void:
+	var juego = _casino()
+	var firma: FirmaInvitacion = juego.firma
+	firma.abrir({}, true)
+	assert_eq(firma.nombre.text, "Klein", "Por defecto, el nombre del guion")
+	assert_true(firma.nombre.has_focus())
+	firma.nombre.text = "Ágata"
+	firma.apellido.text = "Villalobos-Iturriaga"
+	watch_signals(firma)
+	juego.guardado_activo = true
+	firma.firmar()
+	juego.guardado_activo = false
+	assert_signal_emitted(firma, "firmada")
+	assert_false(firma.visible)
+	assert_eq(juego.campana.nombre, "Ágata")
+	assert_eq(juego.campana.apellido, "Villalobos-Iturr")
+	assert_eq(GuionCasino.formatear("D. {nombre} {apellido}", "", juego.campana), "D. Ágata Villalobos-Iturr")
+	assert_eq(AjustesJuego.protagonista().nombre, "Ágata", "La próxima firma lo trae escrito")
+	# El nombre viaja con la partida guardada y con el intento siguiente.
+	var copia := CampanaCasino.desde_datos(juego.campana.a_datos())
+	assert_eq(copia.nombre, "Ágata")
+	juego._intento_en_blanco()
+	assert_eq(juego.campana.nombre, "Ágata")
+
+func test_firma_con_mando_acepta_el_nombre_previo() -> void:
+	var juego = _casino()
+	var firma: FirmaInvitacion = juego.firma
+	firma.abrir({"nombre": "Lía", "apellido": "Soto"}, true)
+	assert_eq(juego.pantallas.superior(), &"firma")
+	var cancelar := InputEventJoypadButton.new()
+	cancelar.button_index = JOY_BUTTON_B
+	cancelar.pressed = true
+	firma._unhandled_input(cancelar)
+	assert_eq(firma.nombre.text, "Klein", "Esc devuelve el nombre del guion")
+	assert_true(firma.boton_firmar.has_focus(), "y deja el foco en Firmar para el mando")
+	firma.boton_firmar.pressed.emit()
+	assert_eq(juego.campana.nombre, "Klein")
+
+# --- Mejoras abiertas de I8-11 ---
+
+func test_cierre_con_resumen_del_viaje() -> void:
+	var juego = _casino()
+	juego._entregar()
+	juego.campana.superadas = 4
+	juego.campana.gastadas = 37
+	juego.campana.nombre = "Lía"
+	juego.campana.apellido = "Soto"
+	juego.campana.historia.merge({"decision.m4": "propias", "ignacio.destino": "liberado", "moral.sombra": "0"}, true)
+	juego._mostrar_cierre("a")
+	var texto: String = juego.libro.cuerpo.text
+	assert_string_starts_with(texto, "FIN · Has salido de la Casa.")
+	assert_string_contains(texto, "Lía Soto · 37 campanadas gastadas · 4 de 4 sellos.")
+	assert_string_contains(texto, "Ignacio Ferrer descansa")
+	assert_string_contains(texto, "Ruta del alba.")
+	assert_string_contains(texto, "La Última Mesa · Kenned, Julio y Ariel")
+	assert_lt(juego.libro.size.y, 526.0, "Más bajo que un aviso: ya no queda vacío")
+	assert_true(GuionCasino.resumen_final(juego.campana, "c").contains("no presentó la invitación"))
+
+func test_sonidos_nuevos_del_guion() -> void:
+	for id in [&"tic", &"pajaros"]:
+		assert_true(AudioCasino.SONIDOS.has(id), str(id))
+	assert_eq(_dialogo("e1").intervencion("inicio").sonido, "tic")
+	assert_eq(_dialogo("e3").intervencion("inicio").sonido, "tic")
+	assert_eq(_dialogo("final_a").intervencion("verja").sonido, "pajaros")

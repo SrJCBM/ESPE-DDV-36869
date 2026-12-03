@@ -17,6 +17,7 @@ const MenuCasino := preload("res://casino/interfaz/menus/menu_casino.gd")
 const VistaBaraja := preload("res://casino/interfaz/baraja/vista_baraja.gd")
 const InventarioCampana := preload("res://casino/interfaz/inventario_campana.gd")
 const Cinematica := preload("res://casino/dialogos/cinematica.gd")
+const FirmaInvitacion := preload("res://casino/interfaz/firma/firma_invitacion.gd")
 ## Lienzo de diseño; el proyecto lo escala a la ventana (Proyecto › Pantalla › Estirar).
 const SesionGuardada := preload("res://casino/sesion_guardada_casino.gd")
 const EnrutadorEntrada := preload("res://casino/entrada_casino_ui.gd")
@@ -52,6 +53,7 @@ var recompensa := PantallaRecompensa.new()
 var dialogo := DialogoNovela.new()
 ## Escena de cinemática (prólogo, llegada al vestíbulo): pantalla completa con fundidos.
 var cinematica := Cinematica.new()
+var firma := FirmaInvitacion.new()
 ## Su diálogo; solo se deja con «Saltar».
 var historia: Control:
 	get: return cinematica.dialogo
@@ -133,6 +135,8 @@ func _ready() -> void:
 	recompensa.naipe_volteado.connect(func() -> void: audio.reproducir(&"naipe"))
 	pagina.add_child(globo)
 	pagina.add_child(cinematica)
+	pagina.add_child(firma)
+	firma.firmada.connect(_al_firmar)
 	historia.formatear = _formatear
 	# Saltar leído (I8): solo la partida real recuerda lo leído; las pruebas leen como antes.
 	for novela in [dialogo, historia]:
@@ -180,6 +184,7 @@ func _ready() -> void:
 ## De la más alta a la más baja. El velo acompaña al libro, la vitrina y la recompensa.
 func _registrar_pantallas() -> void:
 	pantallas.registrar(&"menu", func() -> bool: return menu.visible, menu)
+	pantallas.registrar(&"firma", func() -> bool: return firma.visible, firma)
 	pantallas.registrar(&"baraja", func() -> bool: return vista_baraja.visible, vista_baraja)
 	pantallas.registrar(&"cinematica", func() -> bool: return cinematica.activa, cinematica)
 	pantallas.registrar(&"mesa", func() -> bool: return is_instance_valid(mesa))
@@ -197,7 +202,7 @@ func _registrar_pantallas() -> void:
 ## las cartas de la mesa. Las capas sin control propio (mesa, mapa) dejan todo como estaba.
 func _limitar_foco() -> void:
 	# La capa abierta que se dibuja más arriba: «Ver baraja» desde la pausa queda sobre el menú.
-	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo]
+	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma]
 	var capa: Control = null
 	for i in range(get_child_count() - 1, -1, -1):
 		var hijo := get_child(i)
@@ -273,7 +278,21 @@ func _entrar_desde_menu() -> void:
 		_intento_en_blanco()
 	_reanudar()
 	if guardado_activo:
-		iniciar_prologo()
+		abrir_firma()
+
+## Firma de la invitación (I8-08) antes del prólogo de una partida nueva.
+func abrir_firma() -> void:
+	visitante.bloqueado = true
+	firma.abrir(AjustesJuego.protagonista(), AjustesJuego.movimiento_reducido())
+
+func _al_firmar(nombre: String, apellido: String) -> void:
+	audio.reproducir(&"sello")
+	campana.nombre = nombre
+	campana.apellido = apellido
+	if guardado_activo:
+		AjustesJuego.guardar_protagonista(nombre, apellido)
+	visitante.bloqueado = false
+	iniciar_prologo()
 
 func _continuar_desde_menu() -> void:
 	continuar()
@@ -363,7 +382,7 @@ func interactuar(p: Dictionary) -> void:
 	match p.tipo:
 		"anfitriona": _recepcion()
 		"tienda": tienda()
-		"nota": examinar()
+		"nota": examinar(p.get("destino", ""))
 		"mesa": _presentar_jefe()
 		"visitante": _hablar_visitante(p.destino)
 		"casa":
@@ -421,9 +440,13 @@ func _mostrar_cierre(final_id: String) -> void:
 	var titulo: String = titulos.get(campana.historia.get("decision.m4", "ninguna"), "El primer amanecer")
 	if final_id == "c":
 		titulo = "La invitación sin entregar"
+		audio.reproducir(&"tic") # Guion §14.3: un tic enorme; después, silencio.
 	if guardado_activo:
 		PartidaGuardada.borrar()
-	_abrir(titulo, "FIN · %s" % GuionCasino.CIERRES[final_id], "", _nuevo_intento)
+	# Más bajo que un aviso, con el resumen del viaje y los créditos: antes quedaba vacío.
+	_preparar_libro()
+	var texto := "FIN · %s\n\n%s\n\nLa Última Mesa · Kenned, Julio y Ariel" % [GuionCasino.CIERRES[final_id], GuionCasino.resumen_final(campana, final_id)]
+	libro.presentar(titulo, texto, "", _nuevo_intento, 400.0)
 	libro.opcion("Comenzar otro viaje", _nuevo_intento)
 
 func _al_cerrar_dialogo() -> void:
@@ -511,8 +534,9 @@ func _actualizar_mezcla_dialogo() -> void:
 	audio.marcar_musica_guion(activo.musica_dramatica if activo.visible else "normal")
 
 ## Examinar una nota: escena de novela visual con la ilustración del objeto y su descripción.
-func examinar() -> void:
-	var escena := NotasCasino.escena(sala, campana)
+## `nota` elige una de las notas de la sala (los jugadores del vestíbulo); vacía, la de la sala.
+func examinar(nota := "") -> void:
+	var escena := NotasCasino.escena(nota if not nota.is_empty() else sala, campana)
 	if escena != null:
 		reproducir_cinematica(escena)
 
@@ -636,7 +660,11 @@ func _nuevo_intento() -> void:
 
 ## Intento nuevo en memoria, sin tocar la partida guardada.
 func _intento_en_blanco() -> void:
+	var firmado := AjustesJuego.protagonista() if guardado_activo else {"nombre": campana.nombre, "apellido": campana.apellido}
 	campana = CampanaCasino.new()
+	# La noche se repite con el mismo nombre en la invitación.
+	campana.nombre = str(firmado.nombre)
+	campana.apellido = str(firmado.apellido)
 	_cerrar()
 	entrar("entrada")
 

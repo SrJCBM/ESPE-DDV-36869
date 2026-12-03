@@ -1,0 +1,239 @@
+extends Control
+## Firma de la invitación (I8-08): antes del prólogo de una partida nueva, el jugador escribe
+## el nombre y el apellido que la anfitriona pondrá en lugar del de Ignacio Ferrer. El texto de
+## la invitación flota al fondo, bajo un haz de luz fría, y se reescribe mientras se teclea.
+## Con los campos vacíos se usa el nombre del guion (Klein Moretti). Con mando basta pulsar A
+## sobre «Firmar»: los campos ya traen el último nombre firmado.
+
+signal firmada(nombre: String, apellido: String)
+
+const Libro := preload("res://casino/interfaz/libro.gd")
+const MAXIMO := 16 ## Caracteres por campo: cabe en la placa del cuadro de diálogo al 140 %.
+const TINTA := Color("bfe3ea") ## Luz fría del haz; el oro queda para el botón.
+const FONDO := Color("070d0f")
+
+var nombre := LineEdit.new()
+var apellido := LineEdit.new()
+var boton_firmar := Button.new()
+var movimiento_reducido := false
+var _invitacion := RichTextLabel.new()
+var _retrato := TextureRect.new()
+var _haz := Polygon2D.new()
+var _linea := Linea.new()
+var _defecto := {"nombre": "Klein", "apellido": "Moretti"}
+var _tiempo := 0.0
+var _firmando := false
+
+## Ornamento «── ◆ Firma ◆ ──», el subrayado discontinuo de cada campo y la línea de luz
+## con su destello, que sigue al campo enfocado.
+class Linea extends Control:
+	var foco := 0.0 ## 0: nombre, 1: apellido, 2: botón.
+	var brillo := 0.0
+	var campos: Array[Rect2] = []
+	func _draw() -> void:
+		var tinta := Color("bfe3ea")
+		var centro := size.x * 0.5
+		# Ornamento del rótulo: dos trazos con rombos y una curva a cada lado.
+		for lado in [-1.0, 1.0]:
+			var a := Vector2(centro + lado * 74.0, 22.0)
+			var b := Vector2(centro + lado * 300.0, 22.0)
+			draw_line(a, b, Color(tinta, 0.75), 1.5, true)
+			_rombo(a + Vector2(lado * 8.0, 0), 5.0, tinta)
+			_rombo(b, 3.5, Color(tinta, 0.8))
+			var curva := PackedVector2Array()
+			for i in range(13):
+				var t := float(i) / 12.0
+				curva.append(Vector2(lerpf(a.x + lado * 40.0, b.x - lado * 40.0, t), 22.0 - sin(t * TAU) * 7.0))
+			draw_polyline(curva, Color(tinta, 0.5), 1.2, true)
+		# Subrayado discontinuo bajo cada campo.
+		for campo in campos:
+			var x := campo.position.x
+			while x < campo.end.x:
+				draw_line(Vector2(x, campo.end.y), Vector2(minf(x + 14.0, campo.end.x), campo.end.y), Color(tinta, 0.85), 2.0)
+				x += 26.0
+		# Línea de luz bajo los campos, con un destello en el campo activo.
+		if campos.size() == 2:
+			var y := campos[0].end.y + 30.0
+			var izquierda := campos[0].position.x - 60.0
+			var derecha := campos[1].end.x + 60.0
+			draw_line(Vector2(izquierda, y), Vector2(derecha, y), Color(tinta, 0.35), 6.0, true)
+			draw_line(Vector2(izquierda, y), Vector2(derecha, y), Color(tinta, 0.9), 1.6, true)
+			var objetivo := campos[0].get_center().x if foco < 0.5 else campos[1].get_center().x
+			if foco > 1.5:
+				objetivo = centro
+			draw_circle(Vector2(objetivo, y), 9.0 + brillo * 6.0, Color(tinta, 0.22 + brillo * 0.3))
+			draw_circle(Vector2(objetivo, y), 4.0, Color(1, 1, 1, 0.95))
+	func _rombo(p: Vector2, r: float, color: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), color)
+
+func _init() -> void:
+	name = "FirmaInvitacion"
+	size = Vector2(1440, 810)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	hide()
+
+func _ready() -> void:
+	var fondo := ColorRect.new()
+	fondo.color = FONDO
+	fondo.size = size
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fondo)
+	# El protagonista, a la izquierda y en penumbra, como en la escena de la pluma de P0.
+	_retrato.texture = preload("res://historia/retratos/klein_neutral.webp")
+	_retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_retrato.position = Vector2(0, 90)
+	_retrato.size = Vector2(520, 720)
+	_retrato.modulate = Color(0.42, 0.62, 0.66, 0.55)
+	_retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_retrato)
+	# Haz de luz diagonal que cae sobre la invitación.
+	_haz.polygon = PackedVector2Array([Vector2(560, 0), Vector2(830, 0), Vector2(1240, 810), Vector2(700, 810)])
+	_haz.vertex_colors = PackedColorArray([Color(TINTA, 0.30), Color(TINTA, 0.22), Color(TINTA, 0.0), Color(TINTA, 0.02)])
+	add_child(_haz)
+	# El texto de la invitación, grande y translúcido; se reescribe con el nombre tecleado.
+	_invitacion.bbcode_enabled = true
+	_invitacion.scroll_active = false
+	_invitacion.fit_content = true
+	_invitacion.position = Vector2(560, 34)
+	_invitacion.size = Vector2(840, 220)
+	_invitacion.add_theme_font_override("normal_font", Libro.SERIF)
+	_invitacion.add_theme_font_override("italics_font", Libro.SERIF)
+	_invitacion.add_theme_font_size_override("normal_font_size", Tipografia.tamano(30))
+	_invitacion.add_theme_font_size_override("italics_font_size", Tipografia.tamano(30))
+	_invitacion.add_theme_color_override("default_color", Color(TINTA, 0.32))
+	_invitacion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_invitacion)
+	_linea.position = Vector2(560, 300)
+	_linea.size = Vector2(840, 260)
+	_linea.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_linea)
+	var rotulo := Libro.rotulo("Firma", 34, TINTA, true)
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo.position = Vector2(560, 296)
+	rotulo.size = Vector2(840, 50)
+	add_child(rotulo)
+	var pedido := Libro.rotulo("Escribe tu nombre en la invitación.", 19, Color(TINTA, 0.9))
+	pedido.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pedido.position = Vector2(560, 350)
+	pedido.size = Vector2(840, 30)
+	add_child(pedido)
+	_campo(nombre, "Nombre", Vector2(620, 404))
+	_campo(apellido, "Apellido", Vector2(1010, 404))
+	_linea.campos.assign([Rect2(60, 104, 330, 46), Rect2(450, 104, 330, 46)])
+	nombre.text_submitted.connect(func(_t: String) -> void: apellido.grab_focus())
+	apellido.text_submitted.connect(func(_t: String) -> void: firmar())
+	for campo in [nombre, apellido]:
+		campo.text_changed.connect(func(_t: String) -> void: _reescribir())
+		campo.focus_entered.connect(_seguir_foco)
+	boton_firmar.text = "Firmar la invitación"
+	boton_firmar.custom_minimum_size = Vector2(300, 52)
+	boton_firmar.position = Vector2(830, 570)
+	Libro.estilizar_boton(boton_firmar)
+	boton_firmar.pressed.connect(firmar)
+	boton_firmar.focus_entered.connect(_seguir_foco)
+	add_child(boton_firmar)
+	var ayuda := Libro.rotulo("Vacío: %s %s · %s · firmar" % [_defecto.nombre, _defecto.apellido, Acciones.tecla(Acciones.ACEPTAR)], 15, Color(TINTA, 0.6))
+	ayuda.name = "Ayuda"
+	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ayuda.position = Vector2(560, 636)
+	ayuda.size = Vector2(840, 26)
+	add_child(ayuda)
+	nombre.focus_neighbor_bottom = boton_firmar.get_path()
+	apellido.focus_neighbor_bottom = boton_firmar.get_path()
+	boton_firmar.focus_neighbor_top = nombre.get_path()
+
+func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
+	campo.placeholder_text = marcador
+	campo.max_length = MAXIMO
+	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	campo.position = posicion
+	campo.size = Vector2(330, 46)
+	campo.add_theme_font_override("font", Libro.SERIF)
+	campo.add_theme_font_size_override("font_size", Tipografia.tamano(30))
+	campo.add_theme_color_override("font_color", Color.WHITE)
+	campo.add_theme_color_override("font_placeholder_color", Color(TINTA, 0.4))
+	campo.add_theme_color_override("caret_color", TINTA)
+	campo.add_theme_color_override("selection_color", Color(TINTA, 0.3))
+	var vacio := StyleBoxEmpty.new()
+	for estilo in [&"normal", &"read_only"]:
+		campo.add_theme_stylebox_override(estilo, vacio)
+	var foco := StyleBoxFlat.new()
+	foco.bg_color = Color(TINTA, 0.07)
+	foco.set_corner_radius_all(4)
+	campo.add_theme_stylebox_override(&"focus", foco)
+	add_child(campo)
+
+## Abre la firma con el último nombre firmado (o el del guion) ya escrito y seleccionado.
+func abrir(previo: Dictionary, reducido := false) -> void:
+	movimiento_reducido = reducido
+	_firmando = false
+	modulate.a = 1.0
+	nombre.text = str(previo.get("nombre", "")) if not str(previo.get("nombre", "")).is_empty() else _defecto.nombre
+	apellido.text = str(previo.get("apellido", "")) if not str(previo.get("apellido", "")).is_empty() else _defecto.apellido
+	_reescribir()
+	show()
+	nombre.grab_focus()
+	nombre.select_all()
+
+## Nombre limpio: solo letras (con tildes), espacios, apóstrofos, guiones y puntos; sin llaves
+## que el guion pudiera tomar por marcas. Vacío, el del guion.
+static func limpiar(texto: String, defecto: String) -> String:
+	var permitido := RegEx.create_from_string("[^\\p{L}\\p{M} '’\\-\\.]")
+	var limpio := permitido.sub(texto, "", true)
+	limpio = " ".join(limpio.split(" ", false)).strip_edges().left(MAXIMO)
+	return limpio if not limpio.is_empty() else defecto
+
+func firmar() -> void:
+	if _firmando:
+		return
+	_firmando = true
+	var n := limpiar(nombre.text, _defecto.nombre)
+	var a := limpiar(apellido.text, _defecto.apellido)
+	nombre.text = n
+	apellido.text = a
+	_reescribir()
+	if movimiento_reducido or not is_inside_tree():
+		_terminar(n, a)
+		return
+	_linea.foco = 2.0
+	var tween := create_tween()
+	tween.tween_property(_linea, "brillo", 1.0, 0.25)
+	tween.tween_interval(0.25)
+	tween.tween_property(self, "modulate:a", 0.0, 0.45)
+	tween.finished.connect(_terminar.bind(n, a))
+
+func _terminar(n: String, a: String) -> void:
+	hide()
+	modulate.a = 1.0
+	firmada.emit(n, a)
+
+func _reescribir() -> void:
+	var n := limpiar(nombre.text, _defecto.nombre)
+	var a := limpiar(apellido.text, _defecto.apellido)
+	_invitacion.text = "[i]La Casa tiene el honor de invitar a[/i] [s]D. Ignacio Ferrer[/s] [i]D. %s %s a la última mesa. Acudo por mi propia voluntad. La deuda no espera.[/i]" % [n.replace("[", ""), a.replace("[", "")]
+
+func _seguir_foco() -> void:
+	var dueno := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	_linea.foco = 0.0 if dueno == nombre else (1.0 if dueno == apellido else 2.0)
+	_linea.queue_redraw()
+
+func _process(delta: float) -> void:
+	if not visible or movimiento_reducido:
+		return
+	_tiempo += delta
+	_invitacion.position.y = 34.0 + sin(_tiempo * 0.5) * 4.0
+	if not _firmando:
+		_linea.brillo = 0.5 + sin(_tiempo * 2.4) * 0.5
+	_linea.queue_redraw()
+
+## Esc deja el nombre por defecto en los campos; no cierra la firma, que no tiene «atrás».
+func _unhandled_input(evento: InputEvent) -> void:
+	if not visible or not Acciones.es_pulsacion(evento):
+		return
+	if evento.is_action_pressed(Acciones.VOLVER):
+		nombre.text = _defecto.nombre
+		apellido.text = _defecto.apellido
+		_reescribir()
+		boton_firmar.grab_focus()
+		get_viewport().set_input_as_handled()
