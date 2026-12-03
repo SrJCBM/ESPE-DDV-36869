@@ -77,6 +77,10 @@ var boton_adelantar: Button
 var panel_historial: Panel
 var _lista_historial: VBoxContainer
 var _desplazamiento: ScrollContainer
+## O-1: el historial toma el foco en «Cerrar» y lo devuelve a la opción de detrás al cerrarse.
+var boton_cerrar_historial: Button
+var _foco_antes_del_historial: Control
+const PASO_HISTORIAL := 60
 var _espera := 0.0
 var retrato: TextureRect
 var nombre: Label
@@ -373,7 +377,7 @@ func _crear_historial() -> void:
 	# UI-04: un velo detrás del panel tapa el cuadro y las cifras de la mesa.
 	var velo_historial := ColorRect.new()
 	velo_historial.name = "VeloHistorial"
-	velo_historial.color = Color(0.01, 0.03, 0.02, 0.74)
+	velo_historial.color = Color(0.01, 0.03, 0.02, 0.88)
 	velo_historial.position = -panel_historial.position
 	velo_historial.size = BASE
 	velo_historial.show_behind_parent = true
@@ -392,6 +396,13 @@ func _crear_historial() -> void:
 	Libro.estilizar_boton(cerrar_boton)
 	cerrar_boton.pressed.connect(cerrar_historial)
 	panel_historial.add_child(cerrar_boton)
+	# Las flechas desplazan el historial en lugar de buscar las opciones de detrás.
+	for lado in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		cerrar_boton.set_focus_neighbor(lado, ^".")
+	cerrar_boton.focus_next = ^"."
+	cerrar_boton.focus_previous = ^"."
+	cerrar_boton.gui_input.connect(_desplazar_historial)
+	boton_cerrar_historial = cerrar_boton
 	_desplazamiento = ScrollContainer.new()
 	_desplazamiento.position = Vector2(36, 76)
 	_desplazamiento.size = panel_historial.size - Vector2(72, 104)
@@ -1121,14 +1132,39 @@ func abrir_historial() -> void:
 		dicho.custom_minimum_size.x = ancho
 		entrada.add_child(dicho)
 		_lista_historial.add_child(entrada)
+	if not panel_historial.visible:
+		var foco := get_viewport().gui_get_focus_owner()
+		_foco_antes_del_historial = foco if foco != boton_cerrar_historial else null
 	panel_historial.show()
+	boton_cerrar_historial.grab_focus()
 	_desplazar_al_final.call_deferred()
 
 func _desplazar_al_final() -> void:
 	_desplazamiento.scroll_vertical = int(_desplazamiento.get_v_scroll_bar().max_value)
 
 func cerrar_historial() -> void:
+	if not panel_historial.visible:
+		return
 	panel_historial.hide()
+	var anterior := _foco_antes_del_historial
+	_foco_antes_del_historial = null
+	if is_instance_valid(anterior) and anterior.is_visible_in_tree():
+		anterior.grab_focus()
+	elif boton_cerrar_historial.has_focus():
+		boton_cerrar_historial.release_focus()
+
+func _desplazar_historial(evento: InputEvent) -> void:
+	var paso := 0
+	if evento.is_action_pressed("ui_up", true): paso = -PASO_HISTORIAL
+	elif evento.is_action_pressed("ui_down", true): paso = PASO_HISTORIAL
+	elif evento.is_action_pressed("ui_page_up", true): paso = -int(_desplazamiento.size.y)
+	elif evento.is_action_pressed("ui_page_down", true): paso = int(_desplazamiento.size.y)
+	elif evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right") or evento.is_action_pressed("ui_focus_next") or evento.is_action_pressed("ui_focus_prev"):
+		boton_cerrar_historial.accept_event()
+		return
+	if paso != 0:
+		_desplazamiento.scroll_vertical += paso
+		boton_cerrar_historial.accept_event()
 
 func cerrar() -> void:
 	if not visible:

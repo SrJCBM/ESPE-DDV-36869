@@ -155,3 +155,39 @@ func test_el_cierre_del_modal_de_la_mesa_tiene_relieve() -> void:
 	assert_eq(normal.get_corner_radius(CORNER_TOP_LEFT), 9)
 	assert_eq(normal.border_width_bottom, 3)
 	assert_eq((boton.get_theme_stylebox("focus") as StyleBoxFlat).get_corner_radius(CORNER_TOP_LEFT), 9)
+
+## O-1: el historial toma el foco, las flechas lo desplazan y al cerrar vuelve la opción.
+func test_el_historial_toma_y_devuelve_el_foco() -> void:
+	var juego = _casino()
+	juego.entrar("vestibulo")
+	juego._recepcion()
+	var d = juego.dialogo
+	for _i in range(30):
+		if not d.botones.is_empty(): break
+		d.completar()
+		d.avanzar()
+	assert_false(d.botones.is_empty(), "Hay opciones detrás")
+	d.botones[0].grab_focus()
+	for _i in range(30):
+		d.historial.append({"nombre": "", "texto": "Línea de relleno para desplazar el historial."})
+	d.abrir_historial()
+	await get_tree().process_frame
+	assert_eq(get_viewport().gui_get_focus_owner(), d.boton_cerrar_historial)
+	d._desplazamiento.scroll_vertical = 0
+	var abajo := InputEventAction.new()
+	abajo.action = "ui_down"
+	abajo.pressed = true
+	d._desplazar_historial(abajo)
+	assert_gt(d._desplazamiento.scroll_vertical, 0, "La flecha desplaza el historial")
+	assert_eq(get_viewport().gui_get_focus_owner(), d.boton_cerrar_historial, "El foco no pasa a las opciones")
+	d.cerrar_historial()
+	assert_eq(get_viewport().gui_get_focus_owner(), d.botones[0], "Vuelve a la opción")
+
+## O-2: la tira deja sitio al anillo de foco de la primera carta.
+func test_la_tira_de_la_baraja_no_recorta_el_foco() -> void:
+	var juego = _casino()
+	juego.ver_baraja()
+	var vista = juego.vista_baraja
+	var margen: MarginContainer = vista.filas[0].get_parent()
+	assert_gte(margen.get_theme_constant("margin_left"), 3)
+	assert_gte(margen.get_theme_constant("margin_top"), 3)

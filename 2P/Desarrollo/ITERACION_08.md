@@ -48,7 +48,7 @@ Usar un ID estable por tarea, un estado vigente y una evidencia verificable o un
 | I8-09 | Balance de M1–M3 | Decidido | Julio acepta el 29 % del Dueño con la Máscara de Ignacio como coste de esa decisión. La referencia sin compras sigue en 35 %. No se cambian reglas ni precios. |
 | I8-10 | Verificación final | Verificada en 7dd982e | GUT 447/447, 4.401 aserciones, 45 scripts, cero huérfanos y sin avisos de fugas, repetido por el auditor. 24 capturas en `juego/exportaciones/qa/i8_cierre/` (`tests/qa_i8_cierre.gd`) al 100 % y al 140 %. |
 | I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Cerrada · mando físico pendiente | Tres pasadas (eb315b0, f71c8b9 y 7dd982e): H-01 a H-11 corregidos; N-1 a N-4, N-7 y N-8 corregidos; N-5 abierto (previo) y N-6 como observación. Solo eventos de mando simulados. |
-| I8-12 | Auditoría visual de interfaces (Opción A) | Verificada · cerrada en 88f6ca8 | [UI-01 a UI-07](#i8-12--auditoría-visual-de-interfaces). Marcos con esquineros y sombra, acción principal en latón, cierres acotados, foco redondeado, deslizadores y barras de la casa, y la Vitrina sin el globo sobre «Comprar». GUT 457/457 (`test_interfaces_i8.gd`) y 30 capturas en `juego/exportaciones/qa/i8_interfaces/` (`tests/qa_i8_interfaces.gd`). El auditor repitió GUT y revisó las 30 capturas: sin bloqueantes; quedan tres observaciones cosméticas (O-1 a O-3). |
+| I8-12 | Auditoría visual de interfaces (Opción A) | Verificada · cerrada en 88f6ca8 | [UI-01 a UI-07](#i8-12--auditoría-visual-de-interfaces). Marcos con esquineros y sombra, acción principal en latón, cierres acotados, foco redondeado, deslizadores y barras de la casa, y la Vitrina sin el globo sobre «Comprar». GUT 457/457 (`test_interfaces_i8.gd`) y 30 capturas en `juego/exportaciones/qa/i8_interfaces/` (`tests/qa_i8_interfaces.gd`). El auditor repitió GUT y revisó las 30 capturas: sin bloqueantes. Sus tres observaciones cosméticas (O-1 a O-3) quedan corregidas y pendientes de auditar. |
 
 ## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
 
@@ -208,13 +208,13 @@ El auditor revisó las interfaces sobre `3abea61` («Auditoría Visual de Interf
 
 Invariantes respetados: el consejo de la tienda sigue visible hasta elegir (`test_consejos.gd`), el cierre mide menos de 526 (`test_guion_i8_b.gd`), el libro cabe en el lienzo (`test_superposiciones_i6.gd`) y los nombres de nodos de la Vitrina no cambian (`test_vitrina.gd`).
 
-El auditor aprobó I8-12 sobre `88f6ca8`. Repitió GUT en limpio (46 scripts, 457/457, 4.471 aserciones, sin huérfanos ni avisos de fugas) y revisó las 30 capturas. Dejó tres observaciones cosméticas, no bloqueantes:
+El auditor aprobó I8-12 sobre `88f6ca8`. Repitió GUT en limpio (46 scripts, 457/457, 4.471 aserciones, sin huérfanos ni avisos de fugas) y revisó las 30 capturas. Dejó tres observaciones cosméticas, no bloqueantes, que se corrigieron después (GUT 459/459, 4.478 aserciones, sin huérfanos):
 
 | ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| O-1 | Foco detrás del historial | Observación · opcional | Con el historial abierto sobre una elección, el foco sigue en la primera opción y las flechas la mueven en lugar de desplazar el historial. Propuesta: enfocar «Cerrar» al abrir, devolver el foco al cerrar y subir el velo a 0,88. |
-| O-2 | Anillo de foco recortado en la baraja | Observación · opcional | La tira de cada palo recorta los 3 px del anillo en la primera carta. Propuesta: margen interno de 4 px en la fila. |
-| O-3 | Icono de la Lente y «Volver al casino» | Observación · opcional | El icono de la Lente trae su recuadro oscuro dentro de la pastilla; «Volver al casino» de Sonido conserva el ancho completo de la lista. |
+| O-1 | Foco detrás del historial | Corregido · pendiente de auditar | Al abrir, el foco pasa a «Cerrar»; las flechas y Re Pág/Av Pág desplazan el historial y no salen del panel; al cerrar vuelve la opción que tenía el foco. Velo a 0,88. GUT `test_el_historial_toma_y_devuelve_el_foco`; captura `14`. |
+| O-2 | Anillo de foco recortado en la baraja | Corregido · pendiente de auditar | La tira de cada palo es 4 px mayor por cada lado y la fila va en un `MarginContainer` de 4 px. GUT `test_la_tira_de_la_baraja_no_recorta_el_foco`; captura `08`. |
+| O-3 | Icono de la Lente y «Volver al casino» | Corregido · pendiente de auditar | La Lente usa un glifo de 24 px en latón dibujado por código (`TableroMesa.icono_lente`). «Volver al casino» mide 320 px y va centrado. Capturas `11` y `05`. |
 
 Se apartan del documento: no se asignó `theme = Libro.TEMA` a Vitrina, Libro e historial; las barras se estilan con `Libro.estilizar_desplazamiento` en cada `ScrollContainer`, que no altera el tamaño de letra por defecto. El filete mide 2 px en el lienzo de 1440 porque a 1024 × 576 uno de 1 px desaparecía.
 

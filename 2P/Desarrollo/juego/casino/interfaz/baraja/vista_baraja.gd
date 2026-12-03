@@ -17,6 +17,7 @@ const MARCO := Rect2(60, 50, 1320, 710)
 const FILAS := Rect2(520, 153, 810, 520) ## Zona de las cuatro filas de cartas.
 const CARTA := Vector2(96, 102)
 const ALTO_FILA := 130.0
+const MARGEN_FOCO := 4
 const MUTED := Color("b9ad91")
 const VERDE := Color("9fc7a2")
 
@@ -108,9 +109,11 @@ func _ready() -> void:
 		var nombre_palo := Libro.rotulo(Palos.NOMBRES[Palos.TODOS[indice]].to_upper(), 13, Libro.ORO)
 		nombre_palo.position = posicion - Vector2(0, 23)
 		lienzo.add_child(nombre_palo)
+		# O-2: la tira deja 4 px alrededor de las cartas para que el anillo de foco (3 px fuera
+		# de la carta) no se recorte en la primera de cada fila.
 		var tira := ScrollContainer.new()
-		tira.position = posicion
-		tira.size = Vector2(FILAS.size.x, CARTA.y + 5)
+		tira.position = posicion - Vector2(MARGEN_FOCO, MARGEN_FOCO)
+		tira.size = Vector2(FILAS.size.x + MARGEN_FOCO * 2, CARTA.y + 5 + MARGEN_FOCO * 2)
 		tira.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		tira.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		tira.follow_focus = true
@@ -119,7 +122,11 @@ func _ready() -> void:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 8)
 		fila.theme = preload("res://temas/mesa.tres")
-		tira.add_child(fila)
+		var margen := MarginContainer.new()
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			margen.add_theme_constant_override(lado, MARGEN_FOCO)
+		tira.add_child(margen)
+		margen.add_child(fila)
 		filas.append(fila)
 	boton_volver = Button.new()
 	boton_volver.text = "Volver"

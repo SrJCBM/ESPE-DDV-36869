@@ -724,7 +724,11 @@ func _sonido() -> void:
 	var aire := Control.new()
 	aire.custom_minimum_size.y = 10
 	libro.lista.add_child(aire)
-	libro.opcion("Volver al casino", _cerrar)
+	# O-3: el cierre de Sonido es una pieza acotada, como en Opciones y en el cierre del final.
+	var volver := libro.opcion("Volver al casino", _cerrar)
+	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	volver.custom_minimum_size.x = 320
+	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 ## Tras la derrota (H-04): «Revivir el camino» repite el prólogo abreviado (desde los golpes
 ## en la puerta del taller) para que se oigan los ecos de P2 y P4; «Nuevo intento», la entrada.

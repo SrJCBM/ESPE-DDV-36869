@@ -97,9 +97,9 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 		# UI-07: un consumible que se pulsa, no un subtítulo flotante.
 		Piezas.estilo_modal(boton_lente)
 		Piezas.relieve(boton_lente)
-		boton_lente.icon = load("res://casino/arte/objeto_lente.webp")
-		boton_lente.expand_icon = true
-		boton_lente.add_theme_constant_override("icon_max_width", 26)
+		# O-3: el arte de la vitrina trae su fondo oscuro; aquí basta un glifo de lente en latón.
+		boton_lente.icon = icono_lente()
+		boton_lente.add_theme_constant_override("h_separation", 10)
 	Piezas.imagen(lienzo, retrato, Rect2(22, 124, 356, 534), true)
 	_construir_regla()
 	bocadillo = BocadilloCrupier.new()
@@ -286,3 +286,27 @@ func _construir_regla() -> void:
 	placa_regla = PlacaRegla.new()
 	lienzo.add_child(placa_regla)
 	regla_texto = placa_regla.texto
+
+static var _glifo_lente: ImageTexture
+
+## Lente de mano de 24 px: aro y mango en latón sobre fondo transparente.
+static func icono_lente() -> ImageTexture:
+	if _glifo_lente != null:
+		return _glifo_lente
+	var imagen := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
+	var centro := Vector2(9.5, 9.5)
+	var mango_a := Vector2(15.0, 15.0)
+	var mango_b := Vector2(21.5, 21.5)
+	for y in range(24):
+		for x in range(24):
+			var p := Vector2(x + 0.5, y + 0.5)
+			var aro := absf(p.distance_to(centro) - 6.5)
+			var t := clampf((p - mango_a).dot(mango_b - mango_a) / mango_a.distance_squared_to(mango_b), 0.0, 1.0)
+			var mango := p.distance_to(mango_a.lerp(mango_b, t))
+			var alfa := maxf(clampf(1.8 - aro, 0.0, 1.0), clampf(2.4 - mango, 0.0, 1.0))
+			if p.distance_to(centro) < 5.5:
+				alfa = maxf(alfa, 0.18)
+			if alfa > 0.0:
+				imagen.set_pixel(x, y, Color(Piezas.ORO, alfa))
+	_glifo_lente = ImageTexture.create_from_image(imagen)
+	return _glifo_lente
