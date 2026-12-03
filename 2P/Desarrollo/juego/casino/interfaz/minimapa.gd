@@ -1,24 +1,10 @@
 extends Control
-## Plano de la sala y posición real del visitante. M alterna la vista de todo el casino.
+## Plano de la sala y posición real del visitante. M amplía la sala con sus puntos y salidas.
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const AREA := Rect2(1136, 64, 208, 143)
 const PLANO := Rect2(1148, 76, 184, 102)
 const MUNDO := Vector2(1280, 720)
-const CENTROS := {
-	"entrada": Vector2(215, 442),
-	"vestibulo": Vector2(408, 442),
-	"pasillo_custodio": Vector2(604, 442),
-	"pasillo_recaudador": Vector2(800, 442),
-	"pasillo_coleccionista": Vector2(996, 442),
-	"pasillo_dueno": Vector2(1192, 442),
-	"custodio": Vector2(604, 281),
-	"recaudador": Vector2(800, 281),
-	"coleccionista": Vector2(996, 281),
-	"dueno": Vector2(1192, 281),
-	"tienda": Vector2(800, 588),
-	"salida": Vector2(1192, 182),
-}
 const NOMBRES := {
 	"entrada": "Entrada",
 	"vestibulo": "Vestíbulo",
@@ -33,6 +19,8 @@ const NOMBRES := {
 	"tienda": "Gabinete",
 	"salida": "Salida",
 }
+## Zona del panel ampliado donde se dibuja la sala, con su proporción.
+const SALA_AMPLIADA := Rect2(170, 180, 1100, 440)
 const CONEXION := Color("a78b59")
 const PAPEL := Color("f4e5c8")
 
@@ -96,39 +84,69 @@ func _dibujar_sala() -> void:
 	var rotulo := Acciones.rotulo_previo("Plano", Acciones.MAPA)
 	draw_string(Libro.SANS, Vector2(AREA.position.x, 195), rotulo, HORIZONTAL_ALIGNMENT_CENTER, AREA.size.x, 17, tinta)
 
+## Plano ampliado (M): solo la sala en la que está el visitante, con sus muebles, lo que se puede
+## examinar o hablar y adónde lleva cada puerta. El recorrido entero ya no se dibuja: se pidió ver
+## la sala, no todo el casino.
 func _dibujar_plano() -> void:
 	draw_rect(Rect2(0, 0, 1440, 810), Color(0.02, 0.05, 0.04, 0.82))
 	var panel := Rect2(113, 90, 1214, 629)
 	draw_rect(panel, Color(0.04, 0.12, 0.09, 0.92))
 	draw_rect(panel, CONEXION, false, 1.5)
-	draw_string(Libro.SERIF, Vector2(160, 155), "Plano del casino", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PAPEL)
-	_unir("entrada", "vestibulo")
-	_unir("dueno", "salida")
-	for sala: String in PlanoGaleria.PADRE:
-		_unir(sala, PlanoGaleria.PADRE[sala])
-	for i in range(1, PlanoGaleria.ORDEN.size()):
-		_unir(PlanoGaleria.ORDEN[i - 1], PlanoGaleria.ORDEN[i])
-	for sala: String in CENTROS:
-		var centro: Vector2 = CENTROS[sala]
-		var caja := Rect2(centro - Vector2(77, 22), Vector2(154, 44))
-		var indice := CampanaCasino.MESAS.find(sala)
-		var objetivo := sala == _objetivo()
-		var superada := indice >= 0 and indice < _superadas
-		var cerrada := (indice >= 0 and (not _recibida or indice > _superadas)) or int(CampanaCasino.ACCESO.get(sala, 0)) > _superadas
-		cerrada = cerrada or (sala == "salida" and _superadas < 4) or (sala == "entrada" and _recibida)
-		var borde := Libro.ORO if sala == _sala or objetivo else CONEXION
-		var fondo_caja := Color("453721") if objetivo else (Color("203d31") if superada else Color("132b24"))
-		draw_rect(caja, fondo_caja)
-		draw_rect(caja, borde, false, 2 if sala == _sala or objetivo else 1)
-		var marca := "◆ " if objetivo else ("✓ " if superada else ("× " if cerrada else ""))
-		_centrar(marca + str(NOMBRES[sala]), centro + Vector2(0, 5), caja.size.x, 17, Color("adad97") if cerrada else PAPEL)
-		if sala == _sala:
-			draw_circle(caja.position + Vector2(8, 8), 3, PAPEL, true, -1, true)
-	_centrar("◆ Objetivo     ✓ Superada     × Cerrada     • Estás aquí", Vector2(720, 631), 580, 16)
-	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 674), 250, 16)
+	if _sala.is_empty():
+		return
+	draw_string(Libro.SERIF, Vector2(160, 155), str(CampanaCasino.NOMBRES.get(_sala, NOMBRES.get(_sala, _sala))), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PAPEL)
+	draw_string(Libro.SANS, Vector2(780, 150), "◆ Objetivo: %s" % NOMBRES.get(_objetivo(), ""), HORIZONTAL_ALIGNMENT_RIGHT, 500, 18, Libro.ORO)
+	var caja := SALA_AMPLIADA
+	var limites := PlanoSalas.limites(_sala)
+	var factor := minf(caja.size.x / limites.size.x, caja.size.y / limites.size.y)
+	var origen := caja.position + (caja.size - limites.size * factor) / 2.0 - limites.position * factor
+	var a_plano := func(pos: Vector2) -> Vector2: return origen + pos * factor
+	var suelo := Rect2(a_plano.call(limites.position), limites.size * factor)
+	draw_rect(suelo, Color("c4ad83"))
+	draw_rect(suelo, Color("6f5637"), false, 2)
+	for mueble: Rect2 in PlanoSalas.MUEBLES.get(_sala, {}).values():
+		draw_rect(Rect2(a_plano.call(mueble.position), mueble.size * factor), Color("a48761"))
+	var tinta := Color("2c2218")
+	for punto in _puntos:
+		var pos: Vector2 = a_plano.call(Vector2(punto.pos))
+		var rotulo := _rotulo_punto(punto)
+		if punto.tipo in ["puerta", "salida"]:
+			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), tinta)
+			draw_rect(Rect2(pos - Vector2.ONE * 7, Vector2.ONE * 14), Libro.ORO, false, 2)
+		else:
+			draw_circle(pos, 7, Color("77502c"), true, -1, true)
+			draw_circle(pos, 7, PAPEL, false, 2, true)
+		_rotular(rotulo, pos, suelo)
+	var jugador: Vector2 = a_plano.call(_posicion)
+	draw_circle(jugador, 11, tinta)
+	draw_circle(jugador, 7, Color("f7e6be"))
+	_centrar("•  Estás aquí      ■  Puerta      ●  Se puede examinar o hablar", Vector2(720, 650), 640, 16)
+	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 690), 250, 16)
 
-func _unir(origen: String, destino: String) -> void:
-	draw_line(CENTROS[origen], CENTROS[destino], CONEXION, 2, true)
+## Qué dice cada punto del plano ampliado: adónde lleva una puerta o qué se hace en él.
+func _rotulo_punto(punto: Dictionary) -> String:
+	var destino := str(punto.get("destino", ""))
+	if punto.tipo in ["puerta", "salida"]:
+		if punto.tipo == "salida":
+			return "Portón"
+		return "→ %s" % NOMBRES.get(destino, destino)
+	match str(punto.tipo):
+		"mesa": return "Mesa del crupier"
+		"anfitriona": return "La anfitriona"
+		"tienda": return "Vitrina"
+	return str(punto.get("accion", ""))
+
+## Rótulo junto al punto, con fondo oscuro para leerse sobre el suelo y sin salirse de la sala.
+func _rotular(texto: String, pos: Vector2, suelo: Rect2) -> void:
+	if texto.is_empty():
+		return
+	var tamano := Libro.SANS.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16) + Vector2(12, 6)
+	var esquina := pos + Vector2(12, -tamano.y / 2.0)
+	if esquina.x + tamano.x > suelo.end.x:
+		esquina.x = pos.x - 12 - tamano.x
+	esquina.y = clampf(esquina.y, suelo.position.y + 2, suelo.end.y - tamano.y - 2)
+	draw_rect(Rect2(esquina, tamano), Color(0.07, 0.12, 0.09, 0.86))
+	draw_string(Libro.SANS, esquina + Vector2(6, tamano.y - 8), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, PAPEL)
 
 func _objetivo() -> String:
 	if not _recibida:

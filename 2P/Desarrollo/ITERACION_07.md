@@ -34,6 +34,16 @@
 4. **M1–M3:** su efecto en la curva no se simuló.
 5. **I7-09:** separar la puesta en escena de `DialogoNovela` (unas 200 líneas: fondos, efectos y retratos) sigue siendo opcional y no se hizo.
 
+### Correcciones visuales tras jugar (3 de diciembre de 2026)
+
+| Problema | Cambio |
+| --- | --- |
+| En el prólogo, las preguntas en NVL se centraban encima del texto y lo tapaban | Van al pie de la página, alineadas con el texto, y la página se acorta y baja hasta el final para que la pregunta se lea entera. Las decisiones M1–M4, con velo, siguen centradas. |
+| El plano ampliado (M) mostraba todo el recorrido del casino | Muestra solo la sala actual, con sus muebles, lo que se puede examinar o hablar y adónde lleva cada puerta («→ Pasillo I»), además del objetivo. |
+| En la presentación de la Coleccionista, el umbral, la meta y las campanadas quedaban detrás del retrato | Las cifras van a la derecha, sobre el borde del cuadro, con un fondo oscuro para leerse sobre cualquier sala. |
+
+`tests/test_correcciones_visuales_i7.gd` (3 pruebas) y capturas con `tests/qa_correcciones_i7.gd` en `juego/exportaciones/qa/i7_correcciones/`. Pasan 401 de 401 pruebas GUT, con 3.613 aserciones.
+
 ## Entregas
 
 | ID | Entrega | Estado | Cómo comprobarla |

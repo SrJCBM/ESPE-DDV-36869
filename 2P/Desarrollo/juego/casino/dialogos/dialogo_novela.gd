@@ -419,9 +419,13 @@ func poner_anexo(control: Control) -> void:
 	_anexo = control
 	if control == null:
 		return
-	control.position = _caja.position + Vector2(340, -78)
 	add_child(control)
 	move_child(control, _caja.get_index())
+	# A la derecha, sobre el borde del cuadro: a la izquierda quedaba detrás del retrato del
+	# crupier (las cifras de la Coleccionista no se leían).
+	control.reset_size()
+	var ancho := control.get_combined_minimum_size().x
+	control.position = Vector2(_caja.position.x + _caja.size.x - ancho - 40, _caja.position.y - 78)
 	control.visible = modo == "adv"
 
 func escribiendo() -> bool:
@@ -857,7 +861,14 @@ func _colocar_respuestas() -> void:
 		return
 	var alto := maxf(respuestas.size.y, respuestas.get_combined_minimum_size().y)
 	var tope := _caja.position.y - 24
-	if _decision_dramatica or modo == "nvl":
+	if modo == "nvl" and not _decision_dramatica:
+		# Las preguntas normales de la narración van al pie de la página, alineadas con el texto, y la
+		# página se acorta para que ningún párrafo quede debajo de las opciones (antes se centraban
+		# encima del texto y lo tapaban).
+		respuestas.position = Vector2(PAGINA.position.x, PAGINA.end.y - alto)
+		_pagina_desplazable.size.y = maxf(120.0, respuestas.position.y - 24.0 - PAGINA.position.y)
+		_desplazar_pagina.call_deferred(actual)
+	elif _decision_dramatica or modo == "nvl":
 		respuestas.position.y = minf((BASE.y - alto) * 0.5, tope - alto) if modo == "adv" else (BASE.y - alto) * 0.5
 	else:
 		respuestas.position.y = tope - alto - 10
@@ -873,6 +884,8 @@ func _desplazar_pagina(linea: String) -> void:
 
 func _quitar_respuestas() -> void:
 	_velo_decision.hide()
+	if modo == "nvl":
+		_pagina_desplazable.size = PAGINA.size
 	for boton in botones:
 		respuestas.remove_child(boton)
 		boton.queue_free()
