@@ -51,6 +51,43 @@ func test_las_puertas_solo_muestran_el_control_al_acercarse() -> void:
 	juego.actualizar_exploracion()
 	assert_eq(juego.pista.text, "E · Entrar")
 
+func test_pista_y_barra_reaccionan_al_dispositivo_en_uso() -> void:
+	var juego = _casino()
+	juego.entrar("vestibulo")
+	juego.visitante.position = Vector2(985, 300)
+	juego.actualizar_exploracion()
+	var mando := InputEventJoypadButton.new()
+	mando.button_index = JOY_BUTTON_RIGHT_STICK
+	mando.pressed = true
+	juego.get_viewport().push_input(mando)
+	await get_tree().process_frame
+	assert_eq(juego.pista.text, "✕ · Hablar")
+	assert_eq(juego.dialogo.boton_historial.text, "Historial · △")
+	var ruido := InputEventJoypadMotion.new()
+	ruido.axis_value = 0.08
+	juego.get_viewport().push_input(ruido)
+	assert_eq(juego.dialogo.boton_historial.text, "Historial · △")
+	var raton := InputEventMouseMotion.new()
+	raton.relative = Vector2(8, 0)
+	juego.get_viewport().push_input(raton)
+	await get_tree().process_frame
+	assert_eq(juego.pista.text, "Hablar")
+	assert_eq(juego.dialogo.boton_historial.text, "Historial")
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_SHIFT
+	tecla.pressed = true
+	juego.get_viewport().push_input(tecla)
+	await get_tree().process_frame
+	assert_eq(juego.pista.text, "E · Hablar")
+	assert_eq(juego.dialogo.boton_historial.text, "Historial · Q")
+
+func test_aviso_de_puerta_no_presenta_un_hablante() -> void:
+	var juego = _casino()
+	juego._aviso_puerta("El Recaudador", "Falta el primer Sello.")
+	assert_true(juego.dialogo.visible)
+	assert_false(juego.dialogo.nombre.visible)
+	assert_eq(juego.dialogo.texto.text, "Falta el primer Sello.")
+
 func test_la_presentacion_del_crupier_muestra_tres_cifras_y_tomar_asiento() -> void:
 	var juego = _casino()
 	juego._entregar()

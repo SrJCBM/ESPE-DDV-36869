@@ -4,12 +4,14 @@ extends ScrollContainer
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const ACENTOS := preload("res://cartas/carta_ui.gd").ACENTOS
+const ARTE := preload("res://cartas/carta_ui.gd").ARTE
 
 signal carta_elegida(carta: CartaEnPartida)
 signal motivo_consultado(texto: String)
 
 var rejilla := GridContainer.new()
 var botones: Array[Button] = []
+var audio: AudioCasino
 
 func _init() -> void:
 	name = "SelectorCartas"
@@ -27,7 +29,8 @@ func _init() -> void:
 ## StyleBoxFlat tiene un solo color de borde: el acento del palo es un filete propio encima
 ## del borde izquierdo (ver presentar).
 static func _celda(fondo: Color, borde: Color, bisel := 2) -> StyleBoxFlat:
-	var estilo := Libro.caja_boton(fondo, borde, 14, bisel)
+	var estilo := Libro.caja_boton(fondo, borde, 7, bisel)
+	estilo.content_margin_right = 7
 	estilo.set_corner_radius_all(5)
 	estilo.border_width_left = 3
 	return estilo
@@ -43,7 +46,18 @@ func presentar(servicio: String, campana: CampanaCasino) -> void:
 		if motivo == "Fichas insuficientes.": motivo = ""
 		var boton := Button.new()
 		boton.custom_minimum_size = Vector2(116, 58)
-		boton.text = "%s\n%s" % [_valor(carta), Palos.NOMBRES.get(carta.definicion.palo, "")]
+		var valor := carta.definicion.valor_impreso
+		var vista := str(valor)
+		if motivo.is_empty():
+			match servicio:
+				"subir": vista = "%s → %s" % [valor, valor + 1]
+				"bajar": vista = "%s → %s" % [valor, valor - 1]
+				"eliminar": vista = "%s → ∅" % valor
+		boton.text = "%s\n%s" % [vista, Palos.NOMBRES.get(carta.definicion.palo, "")]
+		boton.icon = ARTE.get(carta.definicion.palo)
+		boton.expand_icon = true
+		boton.add_theme_constant_override("icon_max_width", 20)
+		boton.add_theme_constant_override("h_separation", 4)
 		boton.add_theme_font_size_override("font_size", Tipografia.MINIMA)
 		var acento: Color = ACENTOS.get(carta.definicion.palo, Libro.ORO)
 		boton.add_theme_stylebox_override("normal", _celda(Color("2a1c12"), Color("6b5634")))
@@ -68,6 +82,8 @@ func presentar(servicio: String, campana: CampanaCasino) -> void:
 		boton.focus_entered.connect(motivo_consultado.emit.bind(lectura))
 		boton.mouse_entered.connect(motivo_consultado.emit.bind(lectura))
 		boton.pressed.connect(carta_elegida.emit.bind(carta))
+		if audio != null:
+			audio.vincular_boton(boton)
 		rejilla.add_child(boton)
 		botones.append(boton)
 

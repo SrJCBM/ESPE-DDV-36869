@@ -252,8 +252,9 @@ func test_ver_baraja_refleja_ganadas_ajustes_y_retiros() -> void:
 	juego.ver_baraja()
 	var textos := PackedStringArray()
 	for linea in juego.vista_baraja.resumen.get_children():
-		if linea is Label:
-			textos.append(linea.text)
+		if linea is HBoxContainer:
+			if linea.get_child(0) is Label:
+				textos.append("%s: %s" % [linea.get_child(1).text, linea.get_child(2).text])
 			textos.append(linea.tooltip_text)
 	var resumen := "\n".join(textos)
 	assert_string_contains(resumen, "Ganadas como recompensa: 1")
@@ -373,8 +374,9 @@ func test_ver_baraja_senala_la_vela_doble() -> void:
 	assert_eq(marcadas.size(), 1)
 	var resumen := PackedStringArray()
 	for linea in juego.vista_baraja.resumen.get_children():
-		if linea is Label: resumen.append(linea.text)
-	assert_string_contains("\n".join(resumen), "Velas de Racha ×2: 1")
+		if linea is HBoxContainer and linea.get_child(0) is Label:
+			resumen.append("%s: %s" % [linea.get_child(1).text, linea.get_child(2).text])
+	assert_string_contains("\n".join(resumen), "Velas de Racha doble: 1")
 
 func test_sin_variante_la_oferta_es_la_de_siempre() -> void:
 	var c := CampanaCasino.new()

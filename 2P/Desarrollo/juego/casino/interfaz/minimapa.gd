@@ -1,6 +1,8 @@
 extends Control
 ## Plano de la sala y posición real del visitante. M amplía la sala con sus puntos y salidas.
 
+signal alternar_solicitado
+
 const Libro := preload("res://casino/interfaz/libro.gd")
 const AREA := Rect2(1136, 64, 208, 143)
 const PLANO := Rect2(1148, 76, 184, 102)
@@ -21,6 +23,7 @@ const NOMBRES := {
 }
 ## Zona del panel ampliado donde se dibuja la sala, con su proporción.
 const SALA_AMPLIADA := Rect2(170, 180, 1100, 440)
+const CIERRE := Rect2(520, 665, 400, 44)
 const CONEXION := Color("a78b59")
 const PAPEL := Color("f4e5c8")
 
@@ -35,8 +38,18 @@ var _superadas := 0
 var _recibida := false
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	accessibility_name = "Plano del casino"
+	DispositivoEntrada.cambiado.connect(queue_redraw)
+
+func _has_point(punto: Vector2) -> bool:
+	return (CIERRE if ampliado else AREA).has_point(punto)
+
+func _gui_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT and evento.pressed:
+		accept_event()
+		alternar_solicitado.emit()
 
 func presentar(sala: String, posicion: Vector2, puntos: Array[Dictionary], campana: CampanaCasino) -> void:
 	if sala == _sala and posicion == _posicion and puntos == _puntos and campana.superadas == _superadas and campana.recibida == _recibida:
@@ -81,7 +94,7 @@ func _dibujar_sala() -> void:
 	var jugador := PLANO.position + _posicion * factor
 	draw_circle(jugador, 5, tinta)
 	draw_circle(jugador, 3.3, Color("f7e6be"))
-	var rotulo := Acciones.rotulo_previo("Plano", Acciones.MAPA)
+	var rotulo := Acciones.aviso("Plano", Acciones.MAPA)
 	draw_string(Libro.SANS, Vector2(AREA.position.x, 195), rotulo, HORIZONTAL_ALIGNMENT_CENTER, AREA.size.x, 17, tinta)
 
 ## Plano ampliado (M): solo la sala en la que está el visitante, con sus muebles, lo que se puede
@@ -146,7 +159,7 @@ func _dibujar_plano() -> void:
 	draw_circle(jugador, 11, tinta)
 	draw_circle(jugador, 7, Color("f7e6be"))
 	_centrar("•  Estás aquí      ■  Puerta o salida      ●  Se puede examinar o hablar", Vector2(720, 652), 1000, Tipografia.lectura(16, escala))
-	_centrar("%s / %s · Volver" % [Acciones.tecla(Acciones.MAPA), Acciones.tecla(Acciones.VOLVER)], Vector2(720, 694), 400, Tipografia.lectura(16, escala))
+	_centrar(Acciones.aviso("Volver", Acciones.VOLVER), Vector2(720, 694), CIERRE.size.x, Tipografia.lectura(16, escala))
 
 ## Qué dice cada punto del plano ampliado: adónde lleva una puerta o qué se hace en él.
 func _rotulo_punto(punto: Dictionary) -> String:

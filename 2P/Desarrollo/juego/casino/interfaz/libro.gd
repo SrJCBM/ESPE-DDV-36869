@@ -14,6 +14,7 @@ var lista: VBoxContainer
 var cuerpo: Label
 var cierre: Callable
 var primero: Button
+var audio: AudioCasino
 const ANCHO := 920.0
 ## UI-02: sin retrato el panel parte bajo y crece con la lista; con retrato, cabe la imagen.
 const ALTO_MINIMO := 280.0
@@ -274,6 +275,8 @@ func opcion(texto: String, accion: Callable, habilitada := true) -> Button:
 	estilizar_boton(boton)
 	boton.disabled = not habilitada
 	boton.pressed.connect(accion)
+	if audio != null:
+		audio.vincular_boton(boton)
 	lista.add_child(boton)
 	if habilitada and primero == null:
 		primero = boton

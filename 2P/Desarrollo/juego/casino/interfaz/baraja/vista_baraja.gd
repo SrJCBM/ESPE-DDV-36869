@@ -31,6 +31,7 @@ var _tiras: Array[ScrollContainer] = []
 var filas: Array[HBoxContainer] = []
 var boton_volver: Button
 var cartas: Array[Button] = []
+var audio: AudioCasino
 var _ultimos: Dictionary = {}
 
 func _ready() -> void:
@@ -138,6 +139,8 @@ func _ready() -> void:
 	boton_volver.add_theme_color_override("font_color", Libro.PAPEL)
 	Libro.estilizar_boton(boton_volver)
 	boton_volver.pressed.connect(cerrar)
+	if audio != null:
+		audio.vincular_boton(boton_volver)
 	lienzo.add_child(boton_volver)
 	resized.connect(_adaptar)
 	_adaptar()
@@ -179,12 +182,10 @@ func presentar(datos: Dictionary) -> void:
 	for palo: String in Palos.TODOS:
 		resumen.add_child(_fila_palo(palo, por_palo[palo].size()))
 	resumen.add_child(_separador())
-	resumen.add_child(_linea("Ganadas como recompensa: %s" % ganadas, VERDE if ganadas else MUTED))
-	resumen.add_child(_linea("Con el valor ajustado: %s" % ajustadas, Libro.ORO if ajustadas else MUTED))
-	if dobles:
-		resumen.add_child(_linea("Velas de Racha ×2: %s" % dobles, Libro.ORO))
-	var texto_retiros := "Retiradas en la tienda: %s" % retiradas.size()
-	var rotulo_retiros := _linea(texto_retiros, MUTED)
+	resumen.add_child(_metrica("◆", "Ganadas como recompensa", ganadas, VERDE))
+	resumen.add_child(_metrica("±", "Con el valor ajustado", ajustadas, Libro.ORO))
+	resumen.add_child(_metrica("×2", "Velas de Racha doble", dobles, Libro.ORO))
+	var rotulo_retiros := _metrica("−", "Retiradas en la tienda", retiradas.size(), MUTED)
 	var nombres := PackedStringArray()
 	for retirada: Dictionary in retiradas:
 		nombres.append("%s de %s" % [retirada.valor, Palos.NOMBRES.get(retirada.palo, "")])
@@ -194,10 +195,13 @@ func presentar(datos: Dictionary) -> void:
 	if datos.get("en_mano", false):
 		resumen.add_child(_separador())
 		resumen.add_child(_linea("Las Máscaras quedan boca abajo durante la mano.", MUTED))
+	var maximo := maxi(1, ocultas)
+	for cantidad: int in por_valor.values():
+		maximo = maxi(maximo, cantidad)
 	for valor in range(10, 0, -1):
-		valores.add_child(_cuenta(str(valor), int(por_valor.get(valor, 0))))
+		valores.add_child(_cuenta(str(valor), int(por_valor.get(valor, 0)), maximo))
 	if ocultas:
-		valores.add_child(_cuenta("?", ocultas))
+		valores.add_child(_cuenta("?", ocultas, maximo))
 	for indice in Palos.TODOS.size():
 		_tiras[indice].set_deferred("scroll_horizontal", 0)
 		_llenar_fila(filas[indice], por_palo[Palos.TODOS[indice]])
@@ -232,6 +236,8 @@ func _llenar_fila(fila: HBoxContainer, lista: Array) -> void:
 		carta.focus_entered.connect(consultar)
 		carta.mouse_entered.connect(consultar)
 		carta.pressed.connect(consultar)
+		if audio != null:
+			audio.vincular_boton(carta)
 		cartas.append(carta)
 
 func _detalle_carta(datos: Dictionary) -> String:
@@ -268,11 +274,37 @@ func _linea(texto: String, color: Color) -> Label:
 	etiqueta.custom_minimum_size.x = resumen.size.x
 	return etiqueta
 
-func _cuenta(valor: String, cantidad: int) -> HBoxContainer:
+func _metrica(glifo: String, texto: String, cantidad: int, acento: Color) -> HBoxContainer:
+	var fila := HBoxContainer.new()
+	var icono := Libro.rotulo(glifo, 16, acento)
+	icono.custom_minimum_size.x = 28
+	fila.add_child(icono)
+	var nombre := Libro.rotulo(texto, 16, Libro.PAPEL)
+	nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_child(nombre)
+	fila.add_child(Libro.rotulo(str(cantidad), 17, acento if cantidad else MUTED))
+	return fila
+
+func _cuenta(valor: String, cantidad: int, maximo: int) -> HBoxContainer:
 	var fila := HBoxContainer.new()
 	var marca := Libro.rotulo(valor, 18, Libro.PAPEL, true)
-	marca.custom_minimum_size.x = 36
+	marca.custom_minimum_size.x = 20
 	fila.add_child(marca)
+	var barra := ProgressBar.new()
+	barra.show_percentage = false
+	barra.custom_minimum_size = Vector2(30, 6)
+	barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color("304238")
+	fondo.set_corner_radius_all(3)
+	var lleno := fondo.duplicate() as StyleBoxFlat
+	lleno.bg_color = Libro.ORO
+	barra.add_theme_stylebox_override("background", fondo)
+	barra.add_theme_stylebox_override("fill", lleno)
+	barra.max_value = maximo
+	barra.value = cantidad
+	fila.add_child(barra)
 	fila.add_child(Libro.rotulo(str(cantidad), 18, Libro.ORO if cantidad else MUTED))
 	return fila
 

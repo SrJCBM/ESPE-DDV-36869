@@ -96,7 +96,11 @@ func presentar(cartas: Array, llaves: Array, movimiento_reducido: bool, completa
 func _desplazar_al_final(revision: int) -> void:
 	# Los Containers necesitan ordenar sus hijos antes de conocer el rango final.
 	var arbol := get_tree()
+	if arbol == null:
+		return
 	await arbol.process_frame
+	if not is_inside_tree():
+		return
 	await arbol.process_frame
 	if is_inside_tree() and revision == _revision and not _dialogo_abierto.call():
 		scroll.scroll_horizontal = ceili(scroll.get_h_scroll_bar().max_value)

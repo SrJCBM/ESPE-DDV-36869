@@ -7,6 +7,8 @@ const LETRA := preload("res://recursos/fuentes/DMSans.ttf")
 
 var icono := TextureRect.new()
 var cifra := Label.new()
+var _saldo: int = -1
+var _pulso: Tween
 
 func _init(lado := 30.0, tamano_letra := 20) -> void:
 	name = "Saldo"
@@ -25,7 +27,21 @@ func _init(lado := 30.0, tamano_letra := 20) -> void:
 	cifra.custom_minimum_size.x = tamano_letra * 1.9
 	add_child(cifra)
 
-func presentar(saldo: int) -> void:
+func presentar(saldo: int, reducido := false) -> void:
+	if reducido and _pulso != null:
+		_pulso.kill()
+		_pulso = null
+		icono.scale = Vector2.ONE
+	var cambio := _saldo >= 0 and _saldo != saldo
+	_saldo = saldo
 	cifra.text = str(saldo)
 	tooltip_text = "%s %s" % [saldo, "ficha" if saldo == 1 else "fichas"]
 	icono.tooltip_text = tooltip_text
+	if cambio and not reducido and is_visible_in_tree():
+		if _pulso != null:
+			_pulso.kill()
+		icono.pivot_offset = icono.size * 0.5
+		icono.scale = Vector2.ONE
+		_pulso = create_tween().set_trans(Tween.TRANS_SINE)
+		_pulso.tween_property(icono, "scale", Vector2.ONE * 1.16, 0.09)
+		_pulso.tween_property(icono, "scale", Vector2.ONE, 0.15)

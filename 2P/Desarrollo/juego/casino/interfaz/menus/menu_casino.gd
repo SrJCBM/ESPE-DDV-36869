@@ -395,10 +395,7 @@ func _boton(texto: String, accion: Callable) -> void:
 		boton.focus_exited.connect(sello.hide)
 	boton.pressed.connect(accion)
 	if audio != null:
-		boton.mouse_entered.connect(func() -> void:
-			if not boton.disabled: audio.reproducir(&"foco_menu", 1.30)
-		)
-		boton.pressed.connect(func() -> void: audio.reproducir(&"interfaz"))
+		audio.vincular_boton(boton)
 	_contenido.add_child(boton)
 	botones.append(boton)
 	if botones.size() == 1 and pantalla != "opciones":

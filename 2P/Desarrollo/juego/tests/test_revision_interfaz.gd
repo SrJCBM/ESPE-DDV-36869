@@ -163,11 +163,16 @@ func test_con_mando_se_pide_carta_y_se_pausa() -> void:
 	assert_true(juego.menu.visible, "Start pausa")
 	assert_eq(juego.menu.pantalla, "pausa")
 
-func test_los_textos_nombran_la_tecla_del_mapa_de_entrada() -> void:
-	assert_string_contains(Consejos.texto("pedir"), "P: otra carta")
+func test_los_consejos_nombran_el_atajo_y_el_acceso_a_la_guia_lleva_icono() -> void:
 	var juego = _casino()
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_SHIFT
+	tecla.pressed = true
+	juego.get_viewport().push_input(tecla)
+	assert_string_contains(Consejos.texto("pedir"), "P · otra carta")
 	_sentar(juego)
-	assert_string_contains(juego.mesa.boton_ayuda.text, "· " + Acciones.tecla(Acciones.AYUDA))
+	assert_eq(juego.mesa.boton_ayuda.text, "CÓMO JUGAR")
+	assert_not_null(juego.mesa.boton_ayuda.icon)
 
 # --- Letra mínima ---
 

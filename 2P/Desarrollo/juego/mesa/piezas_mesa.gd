@@ -70,6 +70,7 @@ static func boton_accion(padre: Node, nombre: String, rect: Rect2, primario: boo
 	atajo.add_theme_stylebox_override("panel", borde)
 	boton.add_child(atajo)
 	var letra := etiqueta(atajo, tecla, Rect2(0, 0, 28, 28), 16, TINTA if primario else MARFIL)
+	letra.name = "Glifo"
 	letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var titulo := etiqueta(boton, "", Rect2(46, (rect.size.y - 30) * 0.5, rect.size.x - 58, 30), 17, TINTA if primario else MARFIL)
@@ -102,6 +103,15 @@ static func boton_accion(padre: Node, nombre: String, rect: Rect2, primario: boo
 	ficha.hide()
 	return boton
 
+static func atajo_accion(boton: Button, glifo: String) -> void:
+	var atajo: Panel = boton.get_node("Atajo")
+	var letra: Label = atajo.get_node("Glifo")
+	var titulo: Label = boton.get_node("Etiqueta")
+	var coste: Label = boton.get_node("Coste")
+	letra.text = glifo
+	atajo.visible = not glifo.is_empty()
+	texto_accion(boton, titulo.text, coste.text)
+
 static func texto_accion(boton: Button, titulo: String, detalle: String) -> void:
 	var nombre: Label = boton.get_node("Etiqueta")
 	var coste: Label = boton.get_node("Coste")
@@ -113,7 +123,8 @@ static func texto_accion(boton: Button, titulo: String, detalle: String) -> void
 	# se acorta para no cruzarse con ella.
 	var alto := boton.size.y
 	nombre.position.y = (alto - 30) * 0.5
-	nombre.size.x = boton.size.x - 56 - (ANCHO_FICHA + 4 if not detalle.is_empty() else 0.0)
+	nombre.position.x = 46.0 if boton.get_node("Atajo").visible else 16.0
+	nombre.size.x = boton.size.x - nombre.position.x - 10.0 - (ANCHO_FICHA + 4 if not detalle.is_empty() else 0.0)
 	coste.visible = false
 	ficha.visible = not detalle.is_empty()
 	if ficha.visible:

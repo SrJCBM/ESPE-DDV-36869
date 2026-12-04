@@ -20,6 +20,9 @@ var _caja := Rect2()
 var lado := "arriba"
 var _punta := Vector2.ZERO
 var _latido: Tween
+var _objetivo := Rect2()
+var _ancla := Rect2()
+var _a_la_derecha := false
 
 func _init() -> void:
 	name = "GloboConsejo"
@@ -45,13 +48,37 @@ func _init() -> void:
 	texto.add_theme_color_override("font_color", PAPEL)
 	add_child(texto)
 	hide()
+	DispositivoEntrada.cambiado.connect(_actualizar_texto)
 
 ## Muestra `frase` señalando `objetivo`, un rectángulo en las coordenadas de este globo, que
 ## queda enmarcado. `ancla` (si no está vacía) es la parte a la que apunta la flecha, para no
 ## tapar un título; con `a_la_derecha`, el globo se pone a su derecha.
 func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false, ancla := Rect2(), a_la_derecha := false) -> void:
-	var punto := objetivo if ancla.size == Vector2.ZERO else ancla
 	id = nuevo_id
+	_objetivo = objetivo
+	_ancla = ancla
+	_a_la_derecha = a_la_derecha
+	_colocar(frase)
+	show()
+	if _latido != null and _latido.is_valid():
+		_latido.kill()
+	modulate.a = 1.0
+	anillo.modulate.a = 1.0
+	if not reducido:
+		modulate.a = 0.0
+		_latido = create_tween()
+		_latido.tween_property(self, "modulate:a", 1.0, 0.25)
+		_latido.tween_callback(func() -> void:
+			_latido = create_tween().set_loops()
+			_latido.tween_property(anillo, "modulate:a", 0.35, 0.7).set_trans(Tween.TRANS_SINE)
+			_latido.tween_property(anillo, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE))
+
+func _actualizar_texto() -> void:
+	if visible and id == "pedir":
+		_colocar(Consejos.texto(id))
+
+func _colocar(frase: String) -> void:
+	var punto := _objetivo if _ancla.size == Vector2.ZERO else _ancla
 	texto.text = frase
 	accessibility_name = "Consejo: " + frase
 	var fuente := texto.get_theme_font("font")
@@ -59,7 +86,7 @@ func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false
 	var alto := 54.0
 	var x: float
 	var y: float
-	if a_la_derecha and punto.end.x + SEPARACION + ancho <= LIENZO.x - MARGEN:
+	if _a_la_derecha and punto.end.x + SEPARACION + ancho <= LIENZO.x - MARGEN:
 		lado = "derecha"
 		x = punto.end.x + SEPARACION
 		y = clampf(punto.get_center().y - alto * 0.5, MARGEN, LIENZO.y - alto - MARGEN)
@@ -74,22 +101,9 @@ func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false
 	_caja = Rect2(x, y, ancho, alto)
 	texto.position = _caja.position
 	texto.size = _caja.size
-	anillo.position = objetivo.position - Vector2(6, 6)
-	anillo.size = objetivo.size + Vector2(12, 12)
-	show()
+	anillo.position = _objetivo.position - Vector2(6, 6)
+	anillo.size = _objetivo.size + Vector2(12, 12)
 	queue_redraw()
-	if _latido != null and _latido.is_valid():
-		_latido.kill()
-	modulate.a = 1.0
-	anillo.modulate.a = 1.0
-	if not reducido:
-		modulate.a = 0.0
-		_latido = create_tween()
-		_latido.tween_property(self, "modulate:a", 1.0, 0.25)
-		_latido.tween_callback(func() -> void:
-			_latido = create_tween().set_loops()
-			_latido.tween_property(anillo, "modulate:a", 0.35, 0.7).set_trans(Tween.TRANS_SINE)
-			_latido.tween_property(anillo, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE))
 
 func ocultar() -> void:
 	if _latido != null and _latido.is_valid():

@@ -97,7 +97,11 @@ func _es_elegible(id: String) -> bool:
 func _ajustar_tras_layout(id: String) -> void:
 	# La fila y el scroll ordenan sus hijos antes de fijar la posición global.
 	var arbol := get_tree()
+	if arbol == null:
+		return
 	await arbol.process_frame
+	if not is_inside_tree():
+		return
 	await arbol.process_frame
 	if is_inside_tree() and seleccionada == id:
 		_posicionar()

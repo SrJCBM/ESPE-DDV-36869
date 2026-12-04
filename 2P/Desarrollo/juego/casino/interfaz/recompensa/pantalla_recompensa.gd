@@ -43,6 +43,8 @@ var _premio: Label
 var _nombre_jefe: Label
 var _marca_elegida: Label
 var _tween: Tween
+var _tween_barras: Tween
+var _carta_en_vista := -1
 
 func _init() -> void:
 	name = "PantallaRecompensa"
@@ -275,7 +277,7 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	boton_confirmar.focus_neighbor_top = cartas[0].get_path() if not cartas.is_empty() else NodePath()
 	boton_omitir.focus_neighbor_top = cartas[-1].get_path() if not cartas.is_empty() else NodePath()
 	_actualizar_seleccion()
-	_mostrar(-1)
+	_mostrar(-1, false)
 	show()
 	_revelar()
 	if not cartas.is_empty():
@@ -317,6 +319,14 @@ func revelar_ya() -> void:
 		_tween.kill()
 	for i in range(cartas.size()):
 		_voltear(i)
+
+func establecer_movimiento_reducido(reducido: bool) -> void:
+	movimiento_reducido = reducido
+	for carta in cartas:
+		carta.establecer_movimiento_reducido(reducido)
+	if reducido and visible and not _opciones.is_empty():
+		revelar_ya()
+		_mostrar(_carta_en_vista, false)
 
 func _voltear(indice: int) -> void:
 	var estaba_oculta: bool = bool(cartas[indice]._vista.get("oculta", false))
@@ -371,7 +381,13 @@ func _actualizar_seleccion() -> void:
 		_marca_elegida.position = carta.position + Vector2((ANCHO_CARTA - _marca_elegida.size.x) * 0.5, ALTO_CARTA + 10)
 
 ## Muestra el efecto de la carta y cómo cambiaría la baraja; con -1, el reparto actual.
-func _mostrar(indice: int) -> void:
+func _mostrar(indice: int, animar := true) -> void:
+	_carta_en_vista = indice
+	if _tween_barras != null and _tween_barras.is_valid():
+		_tween_barras.kill()
+	_tween_barras = null
+	if animar and not movimiento_reducido and is_visible_in_tree():
+		_tween_barras = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var palo := ""
 	if indice >= 0 and indice < _opciones.size():
 		var opcion := _opciones[indice]
@@ -398,7 +414,11 @@ func _mostrar(indice: int) -> void:
 		var actual := int(_baraja[p])
 		var nuevo := actual + (1 if p == palo else 0)
 		var barra: ProgressBar = _barras[p]
-		barra.value = float(nuevo) / mayor
+		var avance := float(nuevo) / mayor
+		if _tween_barras == null:
+			barra.value = avance
+		else:
+			_tween_barras.tween_property(barra, "value", avance, 0.22)
 		var relleno: StyleBoxFlat = barra.get_theme_stylebox("fill")
 		var acento: Color = preload("res://cartas/carta_ui.gd").ACENTOS[p]
 		relleno.bg_color = acento.lightened(0.2) if p == palo else acento.darkened(0.19)

@@ -77,7 +77,8 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 	# El título del juego queda solo en el menú de inicio; la esquina nombra la mesa.
 	subtitulo = Piezas.etiqueta(lienzo, "MESA I  /  EL PRIMER SELLO", Rect2(44, 41, 480, 22), 13, MUTED)
 	boton_reiniciar = Piezas.boton_texto(lienzo, "boton_reiniciar", Acciones.rotulo("REINICIAR", Acciones.REINICIAR), Rect2(1025, 32, 158, 38), acciones[&"solicitar_reinicio"])
-	boton_ayuda = Piezas.boton_texto(lienzo, "boton_ayuda", Acciones.rotulo("CÓMO JUGAR", Acciones.AYUDA), Rect2(1200, 32, 195, 38), acciones[&"mostrar_ayuda"])
+	boton_ayuda = Piezas.boton_texto(lienzo, "boton_ayuda", "CÓMO JUGAR", Rect2(1200, 32, 195, 38), acciones[&"mostrar_ayuda"])
+	_estilo_acceso(boton_ayuda, preload("res://mesa/arte/icono-guia.svg"))
 	boton_demostracion = Piezas.boton_texto(lienzo, "boton_demostracion", "DEMOSTRACIÓN GUIADA", Rect2(531, 66, 245, 30), acciones[&"solicitar_demostracion"])
 	boton_demostracion.tooltip_text = "Cargar una secuencia preparada para aprender las reglas. Reinicia el intento."
 	var retrato := "res://recursos/arte/custodio-grabado.png"
@@ -87,19 +88,13 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 		if campana.activa != "custodio": retrato = "res://casino/arte/personaje_%s.webp" % campana.activa
 		boton_demostracion.hide()
 		boton_reiniciar.hide()
-		Piezas.boton_texto(lienzo, "bolsa_campana", Acciones.rotulo("OBJETOS", Acciones.INVENTARIO), Rect2(1025, 32, 158, 38), acciones[&"ver_objetos"])
+		var bolsa := Piezas.boton_texto(lienzo, "bolsa_campana", "OBJETOS", Rect2(1025, 32, 158, 38), acciones[&"ver_objetos"])
+		_estilo_acceso(bolsa, preload("res://mesa/arte/icono-bolsa.svg"))
 		subtitulo.hide()
 		hud = HudCampana.new()
 		hud.position = Vector2(560, 30)
 		hud.size = Vector2(440, 40)
 		lienzo.add_child(hud)
-		boton_lente = Piezas.boton_texto(lienzo, "boton_lente", "LENTE", Rect2(510, 66, 340, 36), acciones[&"usar_lente"], 15)
-		# UI-07: un consumible que se pulsa, no un subtítulo flotante.
-		Piezas.estilo_modal(boton_lente)
-		Piezas.relieve(boton_lente)
-		# O-3: el arte de la vitrina trae su fondo oscuro; aquí basta un glifo de lente en latón.
-		boton_lente.icon = icono_lente()
-		boton_lente.add_theme_constant_override("h_separation", 10)
 	Piezas.imagen(lienzo, retrato, Rect2(22, 124, 356, 534), true)
 	_construir_regla()
 	bocadillo = BocadilloCrupier.new()
@@ -183,9 +178,25 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 	# Acciones apiladas a la derecha, bajo el boleto: solo la acción, su atajo y un coste real.
 	boton_iniciar_pedir = Piezas.boton_accion(lienzo, "boton_iniciar_pedir", C.PEDIR, true, acciones[&"iniciar_o_pedir"], Acciones.tecla(Acciones.PEDIR))
 	boton_plantarse = Piezas.boton_accion(lienzo, "boton_plantarse", C.PLANTARSE, false, acciones[&"plantarse"], Acciones.tecla(Acciones.PLANTARSE))
+	if campana != null:
+		boton_lente = Piezas.boton_texto(lienzo, "boton_lente", "LENTE DE HUMO", C.LENTE, acciones[&"usar_lente"], 15)
+		_estilo_acceso(boton_lente, icono_lente())
+		boton_lente.focus_neighbor_top = boton_lente.get_path_to(boton_plantarse)
 	Piezas.texto_accion(boton_plantarse, "PLANTARSE", "")
+	DispositivoEntrada.cambiado.connect(_actualizar_atajos)
+	_actualizar_atajos()
 	_mazo = Piezas.etiqueta(lienzo, "", Rect2(40, 780, 350, 24), 12, MUTED)
 	_mazo.name = "Mazo"
+
+func _estilo_acceso(boton: Button, icono: Texture2D) -> void:
+	Piezas.estilo_modal(boton)
+	Piezas.relieve(boton)
+	boton.icon = icono
+	boton.add_theme_constant_override("h_separation", 9)
+
+func _actualizar_atajos() -> void:
+	Piezas.atajo_accion(boton_iniciar_pedir, Acciones.atajo_visible(Acciones.PEDIR))
+	Piezas.atajo_accion(boton_plantarse, Acciones.atajo_visible(Acciones.PLANTARSE))
 
 func configurar_franja(puede_resaltar: Callable) -> void:
 	franja_patrones.configurar(mano.fila, puede_resaltar)
@@ -220,9 +231,10 @@ func presentar_acciones(vista: VistaPublicaMesa, campana: CampanaCasino, reducid
 	_con_lente = campana != null and campana.lentes > 0
 	if campana != null:
 		hud.presentar(campana, reducido)
-		boton_lente.text = "USAR LENTE DE HUMO (%s)" % campana.lentes
+		boton_lente.text = "LENTE DE HUMO (%s)" % campana.lentes
 		boton_lente.visible = campana.lentes > 0
 		boton_lente.disabled = fase != "decision" or int(vista.intervalo.ocultas) == 0
+		boton_plantarse.focus_neighbor_bottom = boton_plantarse.get_path_to(boton_lente) if boton_lente.visible and not boton_lente.disabled else NodePath()
 	boton_reiniciar.disabled = not bool(acciones.reiniciar)
 	Piezas.texto_accion(boton_iniciar_pedir, "PEDIR" if fase == "decision" else "INICIAR MANO", ("−1 ficha" if vista.comision else "") if fase == "decision" else "−1 campanada")
 	boton_plantarse.visible = fase == "decision"

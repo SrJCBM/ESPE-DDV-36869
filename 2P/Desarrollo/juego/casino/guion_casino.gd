@@ -90,6 +90,13 @@ static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bo
 ## Resumen del viaje bajo el rótulo «FIN» (I8-11): quién firmó, cuánto costó la noche, qué fue de
 ## Ignacio y qué ruta tomó. Solo cuenta lo que ocurrió; el final C no llegó a ninguna mesa.
 static func resumen_final(campana: CampanaCasino, final_id: String) -> String:
+	var lineas := notas_final(campana, final_id)
+	if final_id != "c":
+		var nombre := formatear("{nombre} {apellido}", "", campana)
+		lineas.insert(0, "%s · %s campanadas gastadas · %s de 4 sellos." % [nombre, campana.gastadas, campana.superadas])
+	return "\n".join(lineas)
+
+static func notas_final(campana: CampanaCasino, final_id: String) -> PackedStringArray:
 	var nombre := formatear("{nombre} {apellido}", "", campana)
 	var noche := AjustesJuego.intentos() + 1
 	var lineas := PackedStringArray()
@@ -97,7 +104,6 @@ static func resumen_final(campana: CampanaCasino, final_id: String) -> String:
 		lineas.append("%s no presentó la invitación." % nombre)
 		lineas.append("La silla de la última mesa sigue vacía.")
 	else:
-		lineas.append("%s · %s campanadas gastadas · %s de 4 sellos." % [nombre, campana.gastadas, campana.superadas])
 		var destino := str(campana.historia.get("ignacio.destino", ""))
 		var ignacio := {"liberado": "Ignacio Ferrer descansa: su Máscara es polvo blanco.",
 			"en_la_baraja": "Ignacio Ferrer viaja en tu baraja.",
@@ -106,7 +112,7 @@ static func resumen_final(campana: CampanaCasino, final_id: String) -> String:
 			lineas.append(ignacio[destino])
 		lineas.append("Ruta de sombra." if campana.ruta_sombra() else "Ruta del alba.")
 	lineas.append("Noche número %s." % noche if noche > 1 else "Primera noche.")
-	return "\n".join(lineas)
+	return lineas
 
 ## Marcas del guion: el nombre del protagonista, el saludo según el tono y las cifras de la mesa.
 static func formatear(texto: String, sala: String, campana: CampanaCasino) -> String:
@@ -161,13 +167,12 @@ static func visitante(id: String, superadas: int) -> Conversacion:
 	personaje.expresiones = "res://historia/retratos/%s_%%s_p%s.webp" % [id, etapa]
 	return encuentro
 
-## Aviso breve de una puerta, con su nombre como hablante.
+## Aviso breve de exploración, sin hablante.
 static func aviso_puerta(titulo: String, mensaje: String) -> Conversacion:
 	var aviso := Conversacion.new()
 	aviso.resource_name = "aviso:" + titulo
-	aviso.personajes = {"puerta": {"nombre": titulo}}
 	aviso.entradas = [{"ir": "aviso"}]
-	aviso.intervenciones = {"aviso": {"personaje": "puerta", "texto": mensaje}}
+	aviso.intervenciones = {"aviso": {"texto": mensaje}}
 	return aviso
 
 ## La revisita al crupier tras volver de su recuerdo.

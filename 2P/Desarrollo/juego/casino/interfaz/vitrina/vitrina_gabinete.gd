@@ -17,6 +17,7 @@ signal compra_realizada(id: String)
 signal pieza_consultada
 
 var campana: CampanaCasino
+var audio: AudioCasino
 var fichas: Array[FichaProducto] = []
 var detalle := DetalleProducto.new()
 var selector := SelectorCartas.new()
@@ -71,12 +72,17 @@ func _ready() -> void:
 		var plantilla := "res://casino/arte/servicio_%s.png" if servicio else "res://casino/arte/objeto_%s.webp"
 		ficha.configurar(objeto, load(plantilla % objeto.id))
 		ficha.pressed.connect(_elegir.bind(objeto.id))
+		if audio != null:
+			audio.vincular_boton(ficha)
 		(baraja if servicio else objetos).add_child(ficha)
 		fichas.append(ficha)
 	detalle.position = Vector2(892, 146)
 	detalle.size = Vector2(392, 300)
 	detalle.custom_minimum_size = Vector2(392, 0)
 	detalle.compra_confirmada.connect(_confirmar)
+	if audio != null:
+		audio.vincular_boton(detalle.boton_comprar, false)
+	selector.audio = audio
 	add_child(detalle)
 	# Cinco columnas y la barra de desplazamiento caben dentro del marco (borde derecho en 1320).
 	selector.position = Vector2(892, 458)
@@ -127,7 +133,7 @@ func cerrar() -> void:
 	cerrada.emit()
 
 func _actualizar() -> void:
-	saldo.presentar(campana.saldo)
+	saldo.presentar(campana.saldo, AjustesJuego.movimiento_reducido())
 	for ficha in fichas:
 		var motivo := _motivo_general(ficha.id)
 		ficha.presentar(not motivo.is_empty(), motivo)

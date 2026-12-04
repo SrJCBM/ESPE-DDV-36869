@@ -36,7 +36,7 @@ var boton_lente: Button:
 	get: return _tablero.boton_lente
 
 @export var conectar_controlador := true
-var controlador: Node
+var controlador: ControladorMesa
 var _vista := VistaPublicaMesa.new()
 ## Acceso para las herramientas que consultan la vista en formato de diccionario.
 var vista: Dictionary:

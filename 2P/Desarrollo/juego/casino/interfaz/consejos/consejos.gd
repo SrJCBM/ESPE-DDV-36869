@@ -6,7 +6,6 @@ extends RefCounted
 
 const TEXTOS := {
 	"umbral": "Acércate al Umbral sin pasarte.",
-	"pedir": "{pedir}: otra carta. {plantarse}: plantarte y cobrar.",
 	"llave": "Puedes cambiar una Llave antes de pedir.",
 	"mascara": "Máscara oculta: vale 1–10. Se revela al plantarte.",
 	"quiebra": "Te pasaste: esta mano vale 0.",
@@ -16,11 +15,12 @@ const TEXTOS := {
 	"tienda": "Gasta fichas en objetos y cartas.",
 }
 
-## Texto del consejo con las teclas vigentes del mapa de entrada en lugar de {acción}.
 static func texto(id: String) -> String:
-	return str(TEXTOS.get(id, "")).format({
-		"pedir": Acciones.tecla(Acciones.PEDIR), "plantarse": Acciones.tecla(Acciones.PLANTARSE),
-	})
+	if id != "pedir":
+		return TEXTOS.get(id, "")
+	if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.RATON:
+		return "Pide otra carta o plántate para cobrar."
+	return "%s. %s." % [Acciones.aviso("otra carta", Acciones.PEDIR), Acciones.aviso("plantarte y cobrar", Acciones.PLANTARSE)]
 
 ## Consejo de la mesa que toca tras pasar de `previa` a `nueva`, o "" si no hay ninguno nuevo.
 ## Solo uno a la vez, por orden de importancia; los que esperan salen la próxima vez que se dé

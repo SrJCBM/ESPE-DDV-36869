@@ -30,7 +30,7 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 
 | Tema | Dónde mirar |
 | --- | --- |
-| Diseño y alcance | [Word 2.5](Diseno/Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx) y [plan de trabajo](PLAN_DE_TRABAJO.md) |
+| Diseño y alcance | [Word 2.6](Diseno/Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx), [duelo LAN y vínculo con Graphify](Diseno/DISENO_2_6_Y_DUELO_LAN.md) y [plan de trabajo](PLAN_DE_TRABAJO.md) |
 | Historia, diálogos y recuerdos | [Guion](Diseno/GUION_PROLOGO_Y_DIALOGOS.md) e [inventario de ilustraciones](Diseno/ILUSTRACIONES_PENDIENTES.md) |
 | Arte, interfaz y pantallas | [Dirección artística](Diseno/DIRECCION_ARTISTICA.md), [Figma](Diseno/FIGMA.md) y [navegación](Diseno/NAVEGACION_PANTALLAS.md) |
 | Godot, reglas y pruebas | [Arquitectura y patrones](ARQUITECTURA_Y_PATRONES.md), [catálogo](Diseno/CATALOGO_JUEGO.md) y [comandos del proyecto](juego/README.md) |

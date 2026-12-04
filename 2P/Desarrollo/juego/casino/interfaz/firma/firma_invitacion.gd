@@ -7,6 +7,7 @@ extends Control
 ## original con «Restaurar el nombre original». Cada campo vacío toma su parte. Con mando basta
 ## bajar a «Firmar» y pulsar A; Esc o B vuelve al menú.
 
+signal confirmada
 signal firmada(nombre: String, apellido: String)
 signal cancelada
 
@@ -14,11 +15,13 @@ const Libro := preload("res://casino/interfaz/libro.gd")
 const MAXIMO := 16 ## Caracteres por campo: cabe en la placa del cuadro de diálogo al 140 %.
 const TINTA := Color("bfe3ea") ## Luz fría del haz; el oro queda para el botón.
 const FONDO := Color("070d0f")
+static var _caracteres_invalidos := RegEx.create_from_string("[^\\p{L}\\p{M} '’\\-\\.]")
 
 var nombre := LineEdit.new()
 var apellido := LineEdit.new()
 var boton_firmar := Button.new()
 var boton_restaurar := Button.new()
+var boton_confirmar: Button
 var movimiento_reducido := false
 var _invitacion := RichTextLabel.new()
 var _retrato := TextureRect.new()
@@ -31,6 +34,8 @@ var _firmando := false
 var _pedido: Label
 var _ayuda: Label
 var _escala := -1.0
+var _velo_confirmacion := ColorRect.new()
+var _confirmacion := Libro.new()
 
 ## Ornamento «── ◆ Firma ◆ ──», el subrayado discontinuo de cada campo y la línea de luz
 ## con su destello, que sigue al campo enfocado.
@@ -161,6 +166,16 @@ func _ready() -> void:
 	boton_firmar.focus_neighbor_top = nombre.get_path()
 	boton_restaurar.focus_neighbor_top = boton_firmar.get_path()
 	boton_firmar.focus_neighbor_bottom = boton_restaurar.get_path()
+	_velo_confirmacion.color = Color(0.02, 0.04, 0.04, 0.78)
+	_velo_confirmacion.size = size
+	_velo_confirmacion.hide()
+	add_child(_velo_confirmacion)
+	_velo_confirmacion.add_child(_confirmacion)
+	DispositivoEntrada.cambiado.connect(_actualizar_ayuda)
+	_actualizar_ayuda()
+
+func _actualizar_ayuda() -> void:
+	_ayuda.text = "" if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.RATON else "%s     %s" % [Acciones.aviso("firmar", Acciones.ACEPTAR), Acciones.aviso("volver al menú", Acciones.VOLVER)]
 
 func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 	campo.placeholder_text = marcador
@@ -194,6 +209,7 @@ func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 func abrir(reducido := false, guardado := {}) -> void:
 	movimiento_reducido = reducido
 	_firmando = false
+	_velo_confirmacion.hide()
 	aplicar_escala(Tipografia.escala())
 	modulate.a = 1.0
 	_defecto = ORIGINAL.duplicate()
@@ -249,20 +265,48 @@ func restaurar_original() -> void:
 ## Nombre limpio: solo letras (con tildes), espacios, apóstrofos, guiones y puntos; sin llaves
 ## que el guion pudiera tomar por marcas. Vacío, el del guion.
 static func limpiar(texto: String, defecto: String) -> String:
-	var permitido := RegEx.create_from_string("[^\\p{L}\\p{M} '’\\-\\.]")
-	var limpio := permitido.sub(texto, "", true)
+	var limpio := _caracteres_invalidos.sub(texto, "", true)
 	limpio = " ".join(limpio.split(" ", false)).strip_edges().left(MAXIMO)
 	return limpio if not limpio.is_empty() else defecto
 
 func firmar() -> void:
-	if _firmando:
+	if _firmando or _velo_confirmacion.visible or not visible:
 		return
-	_firmando = true
 	var n := limpiar(nombre.text, _defecto.nombre)
 	var a := limpiar(apellido.text, _defecto.apellido)
+	var en_blanco := limpiar(nombre.text, "").is_empty() and limpiar(apellido.text, "").is_empty()
+	var mensaje := "La invitación se sellará con el nombre %s %s." % [n, a]
+	if en_blanco:
+		mensaje = "Dejaste la firma en blanco. Firmarás como %s %s." % [n, a]
+	for control in [nombre, apellido, boton_firmar, boton_restaurar]:
+		control.focus_mode = Control.FOCUS_NONE
+	_velo_confirmacion.show()
+	_confirmacion.escala_texto = Tipografia.escala()
+	_confirmacion.presentar("Confirmar firma", mensaje, "", _volver_a_firma)
+	var volver := _confirmacion.opcion("Volver a editar", _volver_a_firma)
+	boton_confirmar = _confirmacion.opcion("Sellar la invitación", _sellar.bind(n, a))
+	Libro.estilizar_primario(boton_confirmar)
+	_confirmacion.ajustar()
+	volver.grab_focus()
+
+func _volver_a_firma() -> void:
+	_cerrar_confirmacion()
+	boton_firmar.grab_focus()
+
+func _cerrar_confirmacion() -> void:
+	_velo_confirmacion.hide()
+	for control in [nombre, apellido, boton_firmar, boton_restaurar]:
+		control.focus_mode = Control.FOCUS_ALL
+
+func _sellar(n: String, a: String) -> void:
+	if _firmando or not _velo_confirmacion.visible:
+		return
+	_firmando = true
+	_cerrar_confirmacion()
 	nombre.text = n
 	apellido.text = a
 	_reescribir()
+	confirmada.emit()
 	if movimiento_reducido or not is_inside_tree():
 		_terminar(n, a)
 		return
@@ -308,5 +352,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if evento.is_action_pressed(Acciones.VOLVER):
 		get_viewport().set_input_as_handled()
+		if _velo_confirmacion.visible:
+			_volver_a_firma()
+			return
 		hide()
 		cancelada.emit()

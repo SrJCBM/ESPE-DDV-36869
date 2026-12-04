@@ -281,14 +281,15 @@ func establecer_movimiento_reducido(reducido: bool) -> void:
 	if reducido and is_instance_valid(_visual):
 		_cancelar_animacion()
 
-func _cancelar_animacion() -> void:
+func _cancelar_animacion(restablecer := true) -> void:
 	if _animacion != null and _animacion.is_valid():
 		_animacion.kill()
 	_animando_jugada = false
-	_visual.position = Vector2.ZERO
-	_visual.scale = Vector2.ONE
-	_visual.rotation = 0.0
-	_visual.modulate = Color.WHITE
+	if restablecer:
+		_visual.position = Vector2.ZERO
+		_visual.scale = Vector2.ONE
+		_visual.rotation = 0.0
+		_visual.modulate = Color.WHITE
 
 func animar_entrada(retraso: float = 0.0) -> void:
 	if _movimiento_reducido:
@@ -305,12 +306,16 @@ func _actualizar_enfasis() -> void:
 	z_index = 1 if activo else 0
 	if _animando_jugada:
 		return
-	_cancelar_animacion()
-	if _movimiento_reducido or not activo:
+	if _movimiento_reducido or not is_inside_tree():
+		_cancelar_animacion()
+		return
+	_cancelar_animacion(false)
+	if not activo and is_zero_approx(_visual.position.y) and _visual.scale.is_equal_approx(Vector2.ONE) and is_equal_approx(_visual.modulate.a, 1.0):
 		return
 	_animacion = create_tween().set_parallel(true)
-	_animacion.tween_property(_visual, "position:y", -5.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_animacion.tween_property(_visual, "scale", Vector2.ONE * 1.018, 0.13)
+	_animacion.tween_property(_visual, "position:y", -5.0 if activo else 0.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "scale", Vector2.ONE * (1.018 if activo else 1.0), 0.13)
+	_animacion.tween_property(_visual, "modulate:a", 1.0, 0.13)
 
 ## Quiebra: sacudida breve que decae con trauma². Solo mueve el dibujo, nunca el botón ni su foco.
 func sacudir(intensidad: float = 0.8) -> void:
@@ -344,7 +349,6 @@ func celebrar(retraso: float = 0.0, altura: float = 16.0, factor: float = 1.06) 
 	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE * factor, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_animacion.tween_property(_visual, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_animacion.tween_callback(_volver_a_reposo)
 	_animacion.tween_callback(_volver_a_reposo)
 
 func terminar_celebracion() -> void:

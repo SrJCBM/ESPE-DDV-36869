@@ -1,4 +1,6 @@
 extends Control
+
+const CierreViaje := preload("res://casino/interfaz/cierre_viaje.gd")
 ## Casino explorable: monta las salas, abre cada pantalla y reparte la entrada. El guion vive en
 ## GuionCasino, las notas en NotasCasino, el estado del intento en CampanaCasino y la pantalla
 ## que está encima en PilaPantallas; este nodo solo los coordina.
@@ -38,6 +40,7 @@ var capa_superior := Node2D.new()
 var visitante := Visitante.new()
 var libro := Libro.new()
 var velo := ColorRect.new()
+var _cierre_en_silencio := false
 var titulo: Label
 var hud := HudCampana.new()
 var pista: Label
@@ -106,6 +109,9 @@ func _ready() -> void:
 	pista = Libro.rotulo("", 19, Color("f7deb0"))
 	pista.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pista.mouse_filter = Control.MOUSE_FILTER_STOP
+	pista.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pista.gui_input.connect(_pulsar_pista)
 	var cartel := Libro.caja(Color("182b22"), Libro.ORO)
 	cartel.set_corner_radius_all(7)
 	cartel.border_width_bottom = 2
@@ -119,7 +125,10 @@ func _ready() -> void:
 	indicador_objetivo.name = "IndicadorObjetivo"
 	pagina.add_child(indicador_objetivo)
 	minimapa.size = BASE
+	minimapa.alternar_solicitado.connect(_pulsar_plano)
 	pagina.add_child(minimapa)
+	dialogo.audio = audio
+	historia.audio = audio
 	pagina.add_child(dialogo)
 	dialogo.solicitud.connect(_solicitud)
 	dialogo.cerrado.connect(_al_cerrar_dialogo)
@@ -130,6 +139,8 @@ func _ready() -> void:
 	velo.size = BASE
 	velo.color = VELO_NORMAL
 	pagina.add_child(velo)
+	libro.audio = audio
+	vitrina.audio = audio
 	pagina.add_child(libro)
 	pagina.add_child(vitrina)
 	vitrina.cerrada.connect(_cerrar)
@@ -141,6 +152,7 @@ func _ready() -> void:
 	pagina.add_child(globo)
 	pagina.add_child(cinematica)
 	pagina.add_child(firma)
+	firma.confirmada.connect(_sonar.bind("sello"))
 	firma.firmada.connect(_al_firmar)
 	firma.cancelada.connect(_al_cancelar_firma)
 	historia.formatear = _formatear
@@ -172,6 +184,7 @@ func _ready() -> void:
 	menu.movimiento_cambiado.connect(_cambiar_movimiento)
 	menu.lectura_cambiada.connect(_configurar_lectura)
 	menu.ver_baraja.connect(ver_baraja)
+	vista_baraja.audio = audio
 	add_child(vista_baraja)
 	vista_baraja.cerrada.connect(_baraja_cerrada)
 	_presentacion_exploracion.indicador_objetivo = indicador_objetivo
@@ -182,6 +195,7 @@ func _ready() -> void:
 	_presentacion_exploracion.exploracion = exploracion
 	_presentacion_exploracion.mundo = mundo
 	_presentacion_exploracion.transiciones = _transiciones
+	DispositivoEntrada.cambiado.connect(actualizar_exploracion, CONNECT_DEFERRED)
 	_registrar_pantallas()
 	_configurar_lectura()
 	entrar("entrada")
@@ -310,7 +324,6 @@ func _al_cancelar_firma() -> void:
 	abrir_inicio()
 
 func _al_firmar(nombre: String, apellido: String) -> void:
-	audio.reproducir(&"sello")
 	campana.nombre = nombre
 	campana.apellido = apellido
 	if guardado_activo:
@@ -352,6 +365,14 @@ func _notification(que: int) -> void:
 func _cambiar_movimiento(reducido: bool) -> void:
 	if is_instance_valid(mesa):
 		mesa.establecer_movimiento_reducido(reducido)
+	if dialogo.visible:
+		dialogo.reducido = reducido
+	if historia.visible:
+		historia.reducido = reducido
+	if firma.visible:
+		firma.movimiento_reducido = reducido
+	if recompensa.visible:
+		recompensa.establecer_movimiento_reducido(reducido)
 	if reducido:
 		_transiciones.reducir()
 	_refrescar()
@@ -379,6 +400,17 @@ func actualizar_exploracion() -> void:
 
 func _pista(elegido: Dictionary) -> String:
 	return PresentacionExploracion.texto_pista(elegido, campana)
+
+func _pulsar_pista(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT and evento.pressed:
+		var punto := cercano()
+		if not pantallas.alguna() and not punto.is_empty():
+			pista.accept_event()
+			interactuar(punto)
+
+func _pulsar_plano() -> void:
+	if pantallas.superior() in [&"", &"mapa"]:
+		_alternar_mapa()
 
 ## Solo actúa la pantalla de arriba. Las que tienen su propia entrada (menú, mesa, vitrina,
 ## diálogo…) la resuelven antes, porque son hijas de este nodo; si la pausa llega aquí, pausa.
@@ -474,11 +506,13 @@ func _mostrar_cierre(final_id: String) -> void:
 	var titulos := {"propias": "El amanecer devuelto", "todas": "El amanecer robado",
 		"ninguna": "El primer amanecer", "ocupar": "La medianoche eterna"}
 	var titulo: String = titulos.get(campana.historia.get("decision.m4", "ninguna"), "El primer amanecer")
-	if final_id == "c":
+	_cierre_en_silencio = final_id == "c"
+	if _cierre_en_silencio:
 		titulo = "La invitación sin entregar"
+		_actualizar_mezcla_dialogo()
 		audio.reproducir(&"tic") # Guion §14.3: un tic enorme; después, silencio.
 	# H-04: el resumen se calcula antes de contar este viaje, que se cuenta una sola vez.
-	var texto := "FIN · %s\n\n%s\n\nLa Última Mesa · Kenned, Julio y Ariel" % [GuionCasino.CIERRES[final_id], GuionCasino.resumen_final(campana, final_id)]
+	var notas := GuionCasino.notas_final(campana, final_id)
 	if guardado_activo:
 		PartidaGuardada.borrar()
 		if not campana.historia.has("viaje.contado"):
@@ -488,7 +522,8 @@ func _mostrar_cierre(final_id: String) -> void:
 	_preparar_libro()
 	velo.color = VELO_CIERRE
 	libro.escala_texto = Tipografia.escala()
-	libro.presentar(titulo, texto, "", _volver_al_menu_tras_creditos, 400.0)
+	libro.presentar(titulo, GuionCasino.CIERRES[final_id], "", _volver_al_menu_tras_creditos)
+	CierreViaje.presentar(libro, final_id, campana, notas)
 	var volver := libro.opcion("Volver al menú", _volver_al_menu_tras_creditos)
 	Libro.estilizar_primario(volver)
 	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -582,7 +617,8 @@ func _musica_del_guion(_marca: String) -> void:
 func _actualizar_mezcla_dialogo() -> void:
 	audio.atenuar_para_dialogo(dialogo.visible or cinematica.activa)
 	var activo := historia if historia.visible else dialogo
-	audio.marcar_musica_guion(activo.musica_dramatica if activo.visible else "normal")
+	var marca: String = activo.musica_dramatica if activo.visible else "normal"
+	audio.marcar_musica_guion("silencio" if _cierre_en_silencio else marca)
 
 ## Examinar una nota: escena de novela visual con la ilustración del objeto y su descripción.
 ## `nota` elige una de las notas de la sala (los jugadores del vestíbulo); vacía, la de la sala.
@@ -696,12 +732,12 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		var dicho := _linea_crupier("victoria")
 		if campana.hay_recompensa():
 			_mostrar_recompensa(premio, dicho)
-		elif campana.superadas == 4 and not EventosNovela.visto(campana, "m4"):
-			# H-01: la victoria del Dueño termina en «escucha una última oferta»: M4 sigue aquí.
-			_abrir("Mesa superada", "%s\n\n+%s fichas · %s" % [dicho, premio, ruta], "", _cerrar)
-			libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _tras_m4))
 		else:
-			_aviso("Mesa superada", "%s\n\n+%s fichas · %s" % [dicho, premio, ruta])
+			var hay_oferta := campana.superadas == 4 and not EventosNovela.visto(campana, "m4")
+			_abrir("Mesa superada", "%s\n\n%s" % [dicho, ruta], "", _cerrar)
+			CierreViaje.premio(libro, premio)
+			var siguiente := libro.opcion("Escuchar al Dueño", _reproducir_evento.bind("m4", _tras_m4)) if hay_oferta else libro.opcion("Continuar", _cerrar)
+			Libro.estilizar_primario(siguiente)
 	else:
 		audio.reproducir(&"derrota", 0.72)
 		if guardado_activo:
@@ -799,6 +835,9 @@ func _cerrar() -> void:
 	velo.hide()
 	velo.color = VELO_NORMAL
 	libro.escala_texto = 1.0
+	if _cierre_en_silencio:
+		_cierre_en_silencio = false
+		_actualizar_mezcla_dialogo()
 	# Al tomar asiento desde el diálogo, este se cierra con la mesa ya abierta.
 	visitante.bloqueado = is_instance_valid(mesa) or cinematica.activa
 	_refrescar()

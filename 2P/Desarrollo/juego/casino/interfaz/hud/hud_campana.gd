@@ -20,4 +20,4 @@ func _init() -> void:
 func presentar(campana: CampanaCasino, reducido := false) -> void:
 	sellos.presentar(campana.superadas, reducido)
 	saldo.visible = campana.recibida
-	saldo.presentar(campana.saldo)
+	saldo.presentar(campana.saldo, reducido)

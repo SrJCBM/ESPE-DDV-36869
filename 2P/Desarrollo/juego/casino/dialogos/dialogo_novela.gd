@@ -71,6 +71,7 @@ var saltando := false
 ## [{"nombre", "texto"}] de las líneas mostradas, la más reciente al final.
 var historial: Array[Dictionary] = []
 var barra: HBoxContainer
+var audio: AudioCasino
 var boton_historial: Button
 var boton_auto: Button
 var boton_adelantar: Button
@@ -330,11 +331,8 @@ func _ready() -> void:
 		punto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		barra.add_child(punto)
 		barra.move_child(punto, indice)
-	# H-05: cada botón de la barra dice su tecla; con mando, Y, RB, LB y X.
-	for boton in barra.get_children():
-		if boton is Button and ATAJOS_TECLA.has(boton.text):
-			boton.tooltip_text = "Tecla %s · mando %s" % [OS.get_keycode_string(ATAJOS_TECLA[boton.text]), ATAJOS_MANDO_NOMBRE[boton.text]]
-			boton.text = "%s (%s)" % [boton.text, OS.get_keycode_string(ATAJOS_TECLA[boton.text])]
+	DispositivoEntrada.cambiado.connect(_actualizar_atajos_lectura)
+	_actualizar_atajos_lectura()
 	_crear_historial()
 	_aplicar_modo()
 	hide()
@@ -380,6 +378,8 @@ func _boton_barra(texto_boton: String, accion: Callable) -> Button:
 	boton.add_theme_color_override("font_pressed_color", Libro.ORO)
 	boton.add_theme_color_override("font_hover_pressed_color", Libro.ORO)
 	boton.pressed.connect(accion)
+	if audio != null:
+		audio.vincular_boton(boton)
 	barra.add_child(boton)
 	return boton
 
@@ -558,6 +558,7 @@ func _mostrar(id: String) -> void:
 		_hablante = quien
 		nombre.text = _formato(conversacion.nombre(id))
 		_placa.visible = not nombre.text.is_empty()
+		nombre.visible = _placa.visible
 		texto.text = frase
 		_desde = 0
 	else:
@@ -947,7 +948,6 @@ func completar() -> void:
 			_pulso_indicacion.tween_property(indicacion, "modulate:a", 1.0, 0.55)
 		return
 	var junto_a_personajes := not presentes.is_empty()
-	var centradas := _decision_dramatica or modo == "nvl"
 	var ancho := 760.0 if _decision_dramatica else (420.0 if junto_a_personajes else 520.0)
 	# Cierre de I7: las opciones con efecto (la oferta inicial) se ensanchan con el texto grande
 	# para no salirse por arriba de la pantalla al 140 %.
@@ -959,7 +959,7 @@ func completar() -> void:
 	for indice in _opciones.size():
 		var boton := Button.new()
 		boton.text = _formato(str(_opciones[indice].get("texto", "")))
-		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER if _decision_dramatica else HORIZONTAL_ALIGNMENT_LEFT
+		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT if modo == "nvl" and not _decision_dramatica else HORIZONTAL_ALIGNMENT_CENTER
 		boton.custom_minimum_size = Vector2(ancho, 66 if _decision_dramatica else 44)
 		boton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var extra: Dictionary = describir.call(_opciones[indice]) if describir.is_valid() else {}
@@ -1005,10 +1005,12 @@ func completar() -> void:
 				estilo.content_margin_top = 12
 				estilo.content_margin_bottom = 12
 		boton.pressed.connect(elegir.bind(indice))
+		if audio != null:
+			audio.vincular_boton(boton, not _decision_dramatica)
 		respuestas.add_child(boton)
 		botones.append(boton)
 	respuestas.size = Vector2(ancho, 0)
-	respuestas.position.x = (BASE.x - ancho) * 0.5 if centradas or junto_a_personajes else CAJA.end.x - ancho
+	respuestas.position.x = (BASE.x - ancho) * 0.5
 	_colocar_respuestas()
 	botones[0].grab_focus()
 
@@ -1283,7 +1285,17 @@ func _gui_input(evento: InputEvent) -> void:
 ## mesa piden, se plantan o devuelven llaves, y aquí no hacen nada más.
 const ATAJOS_TECLA := {"Historial": KEY_Q, "Auto": KEY_F, "Saltar leído": KEY_TAB, "Ocultar": KEY_O}
 const ATAJOS_MANDO := {"Historial": JOY_BUTTON_Y, "Auto": JOY_BUTTON_RIGHT_SHOULDER, "Saltar leído": JOY_BUTTON_LEFT_SHOULDER, "Ocultar": JOY_BUTTON_X}
-const ATAJOS_MANDO_NOMBRE := {"Historial": "Y", "Auto": "RB", "Saltar leído": "LB", "Ocultar": "X"}
+
+func _actualizar_atajos_lectura() -> void:
+	for boton: Button in [boton_historial, boton_auto, boton_adelantar, boton_ocultar]:
+		var titulo: String = boton.get_meta(&"titulo", boton.text)
+		boton.set_meta(&"titulo", titulo)
+		var atajo := ""
+		match DispositivoEntrada.tipo:
+			DispositivoEntrada.Tipo.TECLADO: atajo = OS.get_keycode_string(ATAJOS_TECLA[titulo])
+			DispositivoEntrada.Tipo.MANDO: atajo = Acciones.glifo_mando(ATAJOS_MANDO[titulo])
+		boton.text = titulo if atajo.is_empty() else "%s · %s" % [titulo, atajo]
+	barra.reset_size()
 
 ## Qué atajo de la barra corresponde a la pulsación, o "".
 static func atajo_de(evento: InputEvent) -> String:

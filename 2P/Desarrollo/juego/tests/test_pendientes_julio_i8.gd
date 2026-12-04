@@ -180,3 +180,31 @@ func test_sin_motivo_previo_el_prologo_toma_taller() -> void:
 	juego.historia.saltar()
 	await get_tree().process_frame
 	assert_eq(juego.campana.historia.get("motivo"), "taller")
+
+
+func test_el_final_c_mantiene_silencio_hasta_salir_de_los_creditos() -> void:
+	var juego = _casino()
+	juego.reproducir_cinematica(GuionCasino.FINALES["c"], juego._tras_final_c)
+	juego.campana.historia["final.c"] = "si"
+	juego.historia.cerrar()
+	assert_true(juego.libro.visible)
+	assert_eq(juego.audio._musica_guion, "silencio")
+	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Musica")))
+	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Ambiente")))
+	juego.libro.primero.pressed.emit()
+	assert_eq(juego.audio._musica_guion, "normal")
+	assert_false(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Musica")))
+
+func test_la_firma_dispara_el_sello_antes_de_terminar_la_animacion() -> void:
+	var juego = _casino()
+	var sello: AudioStreamPlayer = juego.audio._crear(&"Efectos", AudioCasino.SONIDOS[&"sello"])
+	juego.audio._emisores[&"sello"] = sello
+	juego.firma.abrir(false)
+	watch_signals(juego.firma)
+	juego.firma.firmar()
+	assert_signal_not_emitted(juego.firma, "confirmada")
+	juego.firma.boton_confirmar.pressed.emit()
+	assert_true(juego.firma.visible)
+	assert_signal_emitted(juego.firma, "confirmada")
+	assert_signal_not_emitted(juego.firma, "firmada")
+	assert_true(sello.playing, "El sello suena mientras la firma sigue en pantalla")

@@ -215,6 +215,6 @@ func marcar(elegido: Dictionary) -> void:
 			if punto.tipo == "visitante":
 				punto.marca.visible = punto == elegido
 			if punto.tipo == "casa":
-				punto.marca.modulate = Color(1.25, 1.2, 1.0) if punto == elegido else Color.WHITE
+				punto.marca.visible = punto != elegido
 				continue
 			punto.marca.text = "◆" if punto == elegido else "◇"

@@ -3,6 +3,7 @@ extends PanelContainer
 ## el coste y el saldo resultante. Solo presenta; la vitrina decide qué hacer al confirmar.
 
 const Libro := preload("res://casino/interfaz/libro.gd")
+const SaldoFichas := preload("res://casino/interfaz/hud/saldo_fichas.gd")
 
 signal compra_confirmada
 
@@ -12,6 +13,7 @@ var modo: Label
 var efecto: Label
 var aviso: Label
 var resto: Label
+var _precio := HBoxContainer.new()
 var boton_comprar := Button.new()
 var contenedor := VBoxContainer.new()
 
@@ -32,7 +34,10 @@ func _init() -> void:
 	contenedor.add_child(titulo)
 	modo = Libro.rotulo("", 17, Libro.ORO, true)
 	modo.name = "Modo"
-	modo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	modo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var pastilla := Libro.caja(Color("35291c"), Color("927044"))
+	pastilla.set_corner_radius_all(12)
+	modo.add_theme_stylebox_override("normal", pastilla)
 	contenedor.add_child(modo)
 	efecto = Libro.rotulo("", 18, Libro.PAPEL)
 	efecto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -45,7 +50,17 @@ func _init() -> void:
 	resto = Libro.rotulo("", 17, Libro.ORO)
 	resto.name = "SaldoResultante"
 	resto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	contenedor.add_child(resto)
+	_precio.add_theme_constant_override("separation", 8)
+	contenedor.add_child(_precio)
+	var ficha := TextureRect.new()
+	ficha.texture = SaldoFichas.FICHA
+	ficha.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ficha.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ficha.custom_minimum_size = Vector2(24, 24)
+	_precio.add_child(ficha)
+	resto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_precio.add_child(resto)
 	boton_comprar.name = "Comprar"
 	boton_comprar.custom_minimum_size = Vector2(0, 46)
 	Libro.estilizar_primario(boton_comprar)
@@ -61,6 +76,7 @@ func vaciar() -> void:
 	efecto.text = ""
 	aviso.text = ""
 	resto.text = ""
+	_precio.hide()
 	boton_comprar.hide()
 
 ## motivo vacío: se puede comprar. saldo_tras < 0 cuando falta saldo.
@@ -71,6 +87,7 @@ func presentar(objeto: ObjetoTienda, detalle: String, motivo: String, saldo: int
 	efecto.text = detalle
 	aviso.text = motivo
 	var tras := saldo - objeto.precio
+	_precio.show()
 	resto.text = "Precio %s · saldo tras la compra: %s" % [objeto.precio, tras] if tras >= 0 else "Precio %s · saldo actual: %s" % [objeto.precio, saldo]
 	boton_comprar.visible = confirmable and motivo.is_empty()
 	boton_comprar.text = "Comprar · −%s fichas" % objeto.precio

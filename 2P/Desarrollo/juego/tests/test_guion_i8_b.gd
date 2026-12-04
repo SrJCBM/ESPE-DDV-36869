@@ -163,6 +163,8 @@ func test_firma_sustituye_el_nombre_y_sobrevive() -> void:
 	watch_signals(firma)
 	juego.guardado_activo = true
 	firma.firmar()
+	assert_signal_not_emitted(firma, "firmada")
+	firma.boton_confirmar.pressed.emit()
 	juego.guardado_activo = false
 	assert_signal_emitted(firma, "firmada")
 	assert_false(firma.visible)
@@ -181,11 +183,14 @@ func test_firmar_en_blanco_da_el_nombre_del_guion() -> void:
 	var firma: FirmaInvitacion = juego.firma
 	firma.abrir(true)
 	firma.firmar()
+	assert_string_contains(firma._confirmacion.cuerpo.text, "Firmarás como Klein Moretti")
+	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
 	# Solo el apellido vacío: el nombre escrito se respeta y el apellido es el del guion.
 	firma.abrir(true)
 	firma.nombre.text = "Lía"
 	firma.firmar()
+	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Moretti"])
 
 func test_firma_con_mando_b_vuelve_al_menu() -> void:
@@ -202,6 +207,22 @@ func test_firma_con_mando_b_vuelve_al_menu() -> void:
 	assert_true(juego.menu.visible, "y vuelve al menú de inicio")
 	assert_false(juego.cinematica.activa, "sin empezar el prólogo")
 
+func test_cancelar_confirmacion_devuelve_el_foco_a_la_firma() -> void:
+	var juego = _casino()
+	var firma: FirmaInvitacion = juego.firma
+	firma.abrir(true)
+	firma.nombre.text = "Lía"
+	watch_signals(firma)
+	firma.boton_firmar.pressed.emit()
+	var cancelar := InputEventJoypadButton.new()
+	cancelar.button_index = JOY_BUTTON_B
+	cancelar.pressed = true
+	firma._unhandled_input(cancelar)
+	assert_true(firma.visible)
+	assert_true(firma.boton_firmar.has_focus())
+	assert_eq(firma.nombre.text, "Lía")
+	assert_signal_not_emitted(firma, "confirmada")
+
 func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
 	var juego = _casino()
 	var firma: FirmaInvitacion = juego.firma
@@ -209,6 +230,7 @@ func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
 	firma.abrir(true)
 	assert_false(firma.boton_restaurar.visible)
 	firma.boton_firmar.pressed.emit()
+	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
 	# Viajes siguientes: en blanco conserva el nombre firmado; el marcador lo recuerda.
 	firma.abrir(true, {"nombre": "Lía", "apellido": "Soto"})
@@ -216,6 +238,7 @@ func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
 	assert_eq(firma.nombre.placeholder_text, "Lía")
 	assert_true(firma.boton_restaurar.visible)
 	firma.boton_firmar.pressed.emit()
+	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Soto"])
 	# «Restaurar el nombre original» escribe Klein Moretti y deja el foco en Firmar.
 	firma.abrir(true, {"nombre": "Lía", "apellido": "Soto"})
@@ -223,6 +246,7 @@ func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
 	assert_eq(firma.nombre.text, "Klein")
 	assert_true(firma.boton_firmar.has_focus())
 	firma.boton_firmar.pressed.emit()
+	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
 	# El casino pasa el nombre del viaje anterior al abrir la firma.
 	juego.abrir_firma()
@@ -239,12 +263,16 @@ func test_cierre_con_resumen_del_viaje() -> void:
 	juego.campana.apellido = "Soto"
 	juego.campana.historia.merge({"decision.m4": "propias", "ignacio.destino": "liberado", "moral.sombra": "0"}, true)
 	juego._mostrar_cierre("a")
-	var texto: String = juego.libro.cuerpo.text
-	assert_string_starts_with(texto, "FIN · Has salido de la Casa.")
-	assert_string_contains(texto, "Lía Soto · 37 campanadas gastadas · 4 de 4 sellos.")
+	assert_eq(juego.libro.cuerpo.text, "Has salido de la Casa.")
+	assert_eq(juego.libro.lista.get_node("SelloFinal").get_child(0).text, "FIN  ·  DESENLACE A")
+	var metricas: Control = juego.libro.lista.get_node("MetricasViaje")
+	assert_eq(metricas.get_child(0).get_child(0).text, "Lía Soto")
+	assert_eq(metricas.get_child(1).get_child(0).text, "37 campanadas gastadas")
+	assert_eq(metricas.get_child(2).get_child(0).text, "4 de 4 sellos")
+	var texto: String = juego.libro.lista.get_node("ResumenViaje").text
 	assert_string_contains(texto, "Ignacio Ferrer descansa")
 	assert_string_contains(texto, "Ruta del alba.")
-	assert_string_contains(texto, "La Última Mesa · Kenned, Julio y Ariel")
+	assert_eq(juego.libro.lista.get_node("CreditosViaje").get_child(0).text, "La Última Mesa · Kenned, Julio y Ariel")
 	assert_lt(juego.libro.size.y, 526.0, "Más bajo que un aviso: ya no queda vacío")
 	assert_true(GuionCasino.resumen_final(juego.campana, "c").contains("no presentó la invitación"))
 

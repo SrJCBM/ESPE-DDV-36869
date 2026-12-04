@@ -26,6 +26,31 @@ static func es_pulsacion(evento: InputEvent) -> bool:
 
 ## Nombres cortos para los textos; el resto, como los da Godot.
 const NOMBRES_CORTOS := {"Escape": "Esc", "Space": "Espacio"}
+const GLIFOS_MANDO := {
+	JOY_BUTTON_A: "✕", JOY_BUTTON_B: "○", JOY_BUTTON_X: "□", JOY_BUTTON_Y: "△",
+	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+	JOY_BUTTON_BACK: "Crear", JOY_BUTTON_START: "Opciones", JOY_BUTTON_TOUCHPAD: "Panel táctil",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
+}
+
+static func glifo_mando(boton: int) -> String:
+	return GLIFOS_MANDO.get(boton, "")
+
+static func atajo_visible(accion: StringName) -> String:
+	match DispositivoEntrada.tipo:
+		DispositivoEntrada.Tipo.TECLADO:
+			return tecla(accion)
+		DispositivoEntrada.Tipo.MANDO:
+			if InputMap.has_action(accion):
+				for evento in InputMap.action_get_events(accion):
+					if evento is InputEventJoypadButton:
+						return glifo_mando(evento.button_index)
+	return ""
+
+static func aviso(texto: String, accion: StringName) -> String:
+	var atajo := atajo_visible(accion)
+	return texto if atajo.is_empty() else "%s · %s" % [atajo, texto]
 
 ## Nombre de la tecla de una acción para los textos («P», «Esc»), o "" si no tiene.
 static func tecla(accion: StringName) -> String:

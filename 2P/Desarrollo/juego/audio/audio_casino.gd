@@ -32,6 +32,8 @@ const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
 const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
 const FUNDIDO := 0.7
 const SILENCIO_DB := -60.0
+const VOCES_TONO := 4
+const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo"]
 
 class Bucle:
 	var vigente: AudioStreamPlayer
@@ -40,6 +42,8 @@ class Bucle:
 	var origen: AudioStreamWAV
 
 var _emisores := {}
+var _voces := {}
+var _turno_voz := {}
 var _azar := RandomNumberGenerator.new()
 var _musica: Bucle
 var _ambiente: Bucle
@@ -58,6 +62,15 @@ func _ready() -> void:
 		emisor.max_polyphony = 2
 		emisor.volume_db = GANANCIAS.get(id, 0.0)
 		_emisores[id] = emisor
+		if id in SONIDOS_CON_TONO_VARIABLE:
+			emisor.max_polyphony = 1
+			var voces: Array[AudioStreamPlayer] = [emisor]
+			for _i in range(1, VOCES_TONO):
+				var voz := _crear(emisor.bus, emisor.stream)
+				voz.volume_db = emisor.volume_db
+				voces.append(voz)
+			_voces[id] = voces
+			_turno_voz[id] = 0
 	_musica = _crear_bucle(&"Musica", MUSICA)
 	_ambiente = _crear_bucle(&"Ambiente", AMBIENTE)
 
@@ -152,8 +165,27 @@ func reproducir(id: StringName, tono := 0.0) -> void:
 	var emisor: AudioStreamPlayer = _emisores.get(id)
 	if emisor == null:
 		return
+	if _voces.has(id):
+		var turno: int = _turno_voz[id]
+		emisor = _voces[id][turno]
+		_turno_voz[id] = (turno + 1) % VOCES_TONO
+		if emisor.playing:
+			emisor.stop()
 	emisor.pitch_scale = tono if tono > 0.0 else (_azar.randf_range(0.91, 1.09) if id in [&"paso", &"naipe"] else 1.0)
 	emisor.play()
+
+## El cursor y el foco son fuentes alternativas para el mismo sonido de navegación.
+func vincular_boton(boton: BaseButton, confirmar := true) -> void:
+	boton.mouse_entered.connect(func() -> void:
+		if not boton.disabled and DispositivoEntrada.tipo == DispositivoEntrada.Tipo.RATON:
+			reproducir(&"foco_menu")
+	)
+	boton.focus_entered.connect(func() -> void:
+		if not boton.disabled and DispositivoEntrada.tipo != DispositivoEntrada.Tipo.RATON:
+			reproducir(&"foco_menu")
+	)
+	if confirmar:
+		boton.pressed.connect(func() -> void: reproducir(&"interfaz"))
 
 func atenuar_para_dialogo(activo: bool) -> void:
 	if _musica == null or _dialogo_activo == activo:

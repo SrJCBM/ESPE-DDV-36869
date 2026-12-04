@@ -163,6 +163,10 @@ func test_el_final_c_solo_existe_antes_de_entregar_la_invitacion() -> void:
 	juego.entrar("entrada", "vestibulo")
 	assert_true("casa" in tipos.call(), "Tras ver el vestíbulo, «Volver a casa» en la acera")
 	var casa: Dictionary = juego.exploracion.puntos.filter(func(p: Dictionary) -> bool: return p.tipo == "casa")[0]
+	juego.visitante.position = casa.pos
+	juego.actualizar_exploracion()
+	assert_true(juego.pista.text.ends_with("Volver a casa"))
+	assert_false(casa.marca.visible, "La marca de la acera se oculta al aparecer el aviso de interacción")
 	# «Todavía no» devuelve el control en la entrada.
 	juego.interactuar(casa)
 	assert_eq(juego.historia.conversacion, GuionCasino.FINALES["c"])
