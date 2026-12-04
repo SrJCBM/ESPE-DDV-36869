@@ -1235,8 +1235,13 @@ func _actualizar_atajos_lectura() -> void:
 		var atajo := Acciones.atajo_visible(ATAJOS[titulo])
 		boton.text = titulo if atajo.is_empty() else "%s · %s" % [titulo, atajo]
 	barra.reset_size()
-	boton_saltar.text = Acciones.aviso("Saltar escena", &"saltar_escena")
+	var tactil := DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO and MapaEntrada.boton(&"saltar_escena") == JOY_BUTTON_TOUCHPAD
+	boton_saltar.icon = preload("res://entrada/icono-panel-tactil.svg") if tactil else null
+	boton_saltar.text = "Saltar escena" if tactil else Acciones.aviso("Saltar escena", &"saltar_escena")
+	boton_saltar.accessibility_name = "Panel táctil · Saltar escena" if tactil else boton_saltar.text
+	boton_saltar.tooltip_text = "Panel táctil" if tactil else ""
 	boton_saltar.reset_size()
+	boton_saltar.position.x = BASE.x - 40 - boton_saltar.size.x
 
 ## Qué atajo de la barra corresponde a la pulsación, o "".
 static func atajo_de(evento: InputEvent) -> String:

@@ -180,6 +180,23 @@ func test_volver_de_configurar_mando_devuelve_el_foco_a_su_boton() -> void:
 	assert_eq(juego.menu.pantalla, "opciones", "○ vuelve a Opciones, no a la pausa")
 	assert_eq(_foco(), juego.menu.panel_opciones.boton_mando)
 
+func test_la_cruceta_baja_de_dialogo_a_historial_y_permite_reasignar() -> void:
+	var juego = _casino()
+	var panel = await _configurar(juego)
+	var puerto: Viewport = get_viewport()
+	panel.guia.botones_pestana[0].grab_focus()
+	for indice in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_RIGHT_STICK]:
+		var evento := _boton(indice)
+		puerto.push_input(evento)
+		var soltar := _boton(indice)
+		soltar.pressed = false
+		puerto.push_input(soltar)
+	assert_eq(panel.guia.contexto, "Diálogo")
+	assert_eq(_foco(), panel.botones[&"lectura_historial"])
+	assert_eq(MapaEntrada.boton(&"lectura_historial"), JOY_BUTTON_RIGHT_STICK)
+	puerto.push_input(_boton(JOY_BUTTON_DPAD_UP))
+	assert_eq(_foco(), panel.guia.botones_pestana[1])
+
 func test_el_mapa_resalta_la_accion_enfocada_y_muestra_la_asignacion_vigente() -> void:
 	var juego = _casino()
 	var panel = await _configurar(juego)
@@ -202,6 +219,9 @@ func test_el_mando_alcanza_saltar_escena_y_vuelve_al_control_previsto() -> void:
 	var juego = _casino()
 	juego.iniciar_prologo()
 	var h = juego.historia
+	_usar(DispositivoEntrada.Tipo.MANDO)
+	assert_not_null(h.boton_saltar.icon)
+	assert_eq(h.boton_saltar.text, "Saltar escena")
 	assert_true(h.boton_saltar.visible)
 	assert_eq(h.boton_saltar.focus_mode, Control.FOCUS_ALL)
 	h._unhandled_input(_boton(JOY_BUTTON_TOUCHPAD))

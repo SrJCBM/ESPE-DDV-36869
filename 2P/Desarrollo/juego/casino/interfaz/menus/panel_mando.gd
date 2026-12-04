@@ -24,6 +24,7 @@ var boton_cancelar: Button
 var botones := {}
 var accion_elegida: StringName = &""
 var _boton_pendiente := -1
+var _volver: Button
 
 func construir() -> void:
 	add_theme_constant_override("separation", 28)
@@ -70,6 +71,10 @@ func construir() -> void:
 func primer_foco() -> Control:
 	return guia.botones_pestana[0] if not guia.botones_pestana.is_empty() else null
 
+func enlazar_volver(boton: Button) -> void:
+	_volver = boton
+	_enlazar_foco()
+
 func _boton(texto: String, accion: Callable) -> Button:
 	var boton := Button.new()
 	boton.text = texto
@@ -84,6 +89,7 @@ func _boton(texto: String, accion: Callable) -> Button:
 
 func _llenar_lista() -> void:
 	for hijo in lista.get_children():
+		lista.remove_child(hijo)
 		hijo.queue_free()
 	botones.clear()
 	var acciones := MapaEntrada.acciones_de(guia.contexto)
@@ -92,6 +98,7 @@ func _llenar_lista() -> void:
 		lista.get_child(0).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lista.get_child(0).custom_minimum_size.x = 350
 		guia.accion_resaltada = &""
+		_enlazar_foco()
 		return
 	for accion in acciones:
 		var boton := _boton("", elegir.bind(accion))
@@ -103,6 +110,31 @@ func _llenar_lista() -> void:
 		lista.add_child(boton)
 		botones[accion] = boton
 	_rotular()
+	_enlazar_foco()
+
+func _enlazar_foco() -> void:
+	var pestanas := guia.botones_pestana
+	var contexto: Button = pestanas[MapaEntrada.CONTEXTOS.find(guia.contexto)]
+	var filas: Array = botones.values()
+	filas.append(boton_restaurar)
+	if _volver != null:
+		filas.append(_volver)
+	for i in range(pestanas.size()):
+		var pestana := pestanas[i]
+		pestana.focus_neighbor_left = pestanas[maxi(0, i - 1)].get_path()
+		pestana.focus_neighbor_right = pestanas[i + 1].get_path() if i + 1 < pestanas.size() else filas[0].get_path()
+		pestana.focus_neighbor_bottom = filas[0].get_path()
+	for i in range(filas.size()):
+		var fila: Button = filas[i]
+		fila.focus_neighbor_top = contexto.get_path() if i == 0 else filas[i - 1].get_path()
+		fila.focus_neighbor_bottom = filas[mini(i + 1, filas.size() - 1)].get_path()
+		fila.focus_neighbor_left = contexto.get_path()
+		fila.focus_neighbor_right = fila.get_path()
+	boton_intercambiar.focus_neighbor_right = boton_cancelar.get_path()
+	boton_cancelar.focus_neighbor_left = boton_intercambiar.get_path()
+	for boton in [boton_intercambiar, boton_cancelar]:
+		boton.focus_neighbor_top = boton.get_path()
+		boton.focus_neighbor_bottom = boton.get_path()
 
 func _rotular() -> void:
 	for accion: StringName in botones:

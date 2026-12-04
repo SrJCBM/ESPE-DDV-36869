@@ -217,6 +217,7 @@ func abrir(nombre: String) -> void:
 			mando.construir()
 			_separador()
 			_boton("Volver", abrir.bind("opciones"))
+			mando.enlazar_volver(botones.back())
 			var foco := mando.primer_foco()
 			if foco != null:
 				foco.grab_focus.call_deferred()
