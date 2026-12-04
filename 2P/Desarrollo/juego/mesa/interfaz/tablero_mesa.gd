@@ -197,6 +197,10 @@ func _estilo_acceso(boton: Button, icono: Texture2D) -> void:
 func _actualizar_atajos() -> void:
 	Piezas.atajo_accion(boton_iniciar_pedir, Acciones.atajo_visible(Acciones.PEDIR))
 	Piezas.atajo_accion(boton_plantarse, Acciones.atajo_visible(Acciones.PLANTARSE))
+	# I9-05e: los accesos con texto siguen al dispositivo y a la reasignación del mando.
+	boton_patrones.text = Acciones.rotulo("PATRONES", Acciones.PATRONES)
+	if is_instance_valid(boton_reiniciar):
+		boton_reiniciar.text = Acciones.rotulo("REINICIAR", Acciones.REINICIAR)
 
 func configurar_franja(puede_resaltar: Callable) -> void:
 	franja_patrones.configurar(mano.fila, puede_resaltar)

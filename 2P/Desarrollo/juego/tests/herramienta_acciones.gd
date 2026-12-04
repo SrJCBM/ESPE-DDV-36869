@@ -14,6 +14,12 @@ const ACCIONES := {
 	"sonido": [[KEY_V], []],
 	"reiniciar": [[KEY_R], []],
 	"pausa": [[KEY_ESCAPE], [JOY_BUTTON_START]],
+	# I9-05: la barra de lectura y «Saltar escena» pasan al mapa de entrada para poder reasignarse.
+	"lectura_historial": [[KEY_Q], [JOY_BUTTON_Y]],
+	"lectura_auto": [[KEY_F], [JOY_BUTTON_RIGHT_SHOULDER]],
+	"lectura_saltar_leido": [[KEY_TAB], [JOY_BUTTON_LEFT_SHOULDER]],
+	"lectura_ocultar": [[KEY_O], [JOY_BUTTON_X]],
+	"saltar_escena": [[KEY_BACKSPACE], [JOY_BUTTON_TOUCHPAD]],
 	# I7-05: las acciones de interfaz de Godot no traen botón de mando. Sin esto, A no pulsaba
 	# el botón enfocado y B no volvía atrás. Se conservan sus teclas predeterminadas.
 	"ui_accept": [[KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A]],

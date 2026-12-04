@@ -23,6 +23,10 @@ extends Control
 ## No conoce el juego: las condiciones las evalúa `evaluar`, las solicitudes se emiten,
 ## `describir` (opcional) completa una opción con {"icono", "detalle"} y `formatear`
 ## (opcional) sustituye marcas como {nombre} en textos y opciones.
+## I9-07: el flujo de la conversación queda aquí; los efectos (EfectosNovela), el ritmo de
+## lectura con Auto, «Saltar leído» y el registro de líneas vistas (LecturaNovela) y el
+## historial (HistorialNovela) viven en módulos propios. Los miembros de antes se conservan
+## como fachada para quien los usa desde fuera.
 
 signal solicitud(id: String)
 signal sonido(id: String)
@@ -34,8 +38,8 @@ signal saltado
 const Libro := preload("res://casino/interfaz/libro.gd")
 const BASE := Vector2(1440, 810)
 const VELOCIDAD := 55.0 ## Caracteres por segundo, por defecto.
-const HISTORIAL_MAXIMO := 150
-const PASO_SALTO := 0.06 ## Segundos entre líneas al saltar.
+const HISTORIAL_MAXIMO := HistorialNovela.MAXIMO
+const PASO_SALTO := LecturaNovela.PASO_SALTO
 const CAJA := Rect2(140, 600, 1160, 180)
 ## Cara pequeña en el cuadro: termina 18 px por encima de la barra de Historial, Auto y Saltar.
 const CARA := 88.0
@@ -65,24 +69,32 @@ var espera_auto := 1.5
 var escala_texto := 1.0
 var opacidad := 0.96
 ## Modo automático: avanza solo al terminar cada línea sin respuestas.
-var auto := false
+var auto: bool:
+	get: return _lectura.auto
+	set(valor): _lectura.poner_auto(valor)
 ## Adelanta líneas hasta la próxima elección.
-var saltando := false
+var saltando: bool:
+	get: return _lectura.saltando
+	set(valor): _lectura.poner_salto(valor)
 ## [{"nombre", "texto"}] de las líneas mostradas, la más reciente al final.
-var historial: Array[Dictionary] = []
+var historial: Array[Dictionary]:
+	get: return panel_historial.lineas
 var barra: HBoxContainer
 var audio: AudioCasino
 var boton_historial: Button
 var boton_auto: Button
 var boton_adelantar: Button
-var panel_historial: Panel
-var _lista_historial: VBoxContainer
-var _desplazamiento: ScrollContainer
+var panel_historial := HistorialNovela.new()
+var _lista_historial: VBoxContainer:
+	get: return panel_historial.lista
+var _desplazamiento: ScrollContainer:
+	get: return panel_historial.desplazamiento
 ## O-1: el historial toma el foco en «Cerrar» y lo devuelve a la opción de detrás al cerrarse.
-var boton_cerrar_historial: Button
-var _foco_antes_del_historial: Control
-const PASO_HISTORIAL := 60
-var _espera := 0.0
+var boton_cerrar_historial: Button:
+	get: return panel_historial.boton_cerrar
+const PASO_HISTORIAL := HistorialNovela.PASO
+var _lectura := LecturaNovela.new()
+var _efectos: EfectosNovela
 var retrato: TextureRect
 var nombre: Label
 var texto: Label
@@ -101,10 +113,7 @@ var destello: ColorRect
 var presentes := {}
 var escenario: Control
 var cara: TextureRect
-var _movimiento: Tween
-var _sacudida: Tween
 var _fundido: Tween
-var _brillo: Tween
 var boton_saltar: Button
 ## Id del fondo visible, o vacío.
 var fondo_actual := ""
@@ -139,15 +148,26 @@ var salto_total_habilitado := true
 ## «Saltar leído» (I8, guion §5): `lectura` recibe la clave de una línea y dice si ya se leyó
 ## en cualquier intento; `registrar` recibe las claves mostradas al cerrar. Sin `lectura`, todo
 ## cuenta como leído y el salto llega hasta la próxima elección, como antes.
-var lectura := Callable()
-var registrar := Callable()
-var _leida := true
-var _mostradas := PackedStringArray()
+var lectura: Callable:
+	get: return _lectura.consulta
+	set(valor): _lectura.consulta = valor
+var registrar: Callable:
+	get: return _lectura.registrar
+	set(valor): _lectura.registrar = valor
 ## «Ocultar cuadro»: deja ver la ilustración. Cualquier pulsación lo devuelve.
 var cuadro_oculto := false
 var boton_ocultar: Button
 var _hablante := ""
 var musica_dramatica := "normal"
+
+func _init() -> void:
+	_efectos = EfectosNovela.new(self)
+
+## El historial se crea con el diálogo; si este se libera sin haber entrado en el árbol, el
+## panel aún no tiene padre y se libera aquí.
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_PREDELETE and is_instance_valid(panel_historial) and panel_historial.get_parent() == null:
+		panel_historial.free()
 
 func _ready() -> void:
 	name = "DialogoNovela"
@@ -303,10 +323,17 @@ func _ready() -> void:
 	add_child(respuestas)
 	respuestas.resized.connect(_colocar_respuestas)
 	boton_saltar = Button.new()
+	boton_saltar.name = "SaltarEscena"
 	boton_saltar.text = "Saltar escena"
-	boton_saltar.focus_mode = Control.FOCUS_NONE
+	# I9-05a: el mando lo alcanza con su botón (panel táctil) o subiendo desde la primera
+	# respuesta; el foco se ve y ○ lo devuelve a donde estaba.
+	boton_saltar.focus_mode = Control.FOCUS_ALL
 	boton_saltar.position = Vector2(BASE.x - 170, 24)
 	boton_saltar.size = Vector2(130, 40)
+	boton_saltar.custom_minimum_size = Vector2(130, 40)
+	boton_saltar.add_theme_stylebox_override("focus", Libro.foco_redondeado(8, 3))
+	boton_saltar.add_theme_color_override("font_focus_color", Libro.PAPEL)
+	boton_saltar.focus_exited.connect(func() -> void: _foco_antes_de_saltar = null)
 	boton_saltar.add_theme_font_override("font", Libro.SANS)
 	boton_saltar.add_theme_font_size_override("font_size", 16)
 	boton_saltar.add_theme_color_override("font_color", MUTED)
@@ -316,6 +343,7 @@ func _ready() -> void:
 	boton_saltar.pressed.connect(saltar)
 	boton_saltar.hide()
 	add_child(boton_saltar)
+	boton_saltar.resized.connect(_colocar_saltar)
 	barra = HBoxContainer.new()
 	# UI-04: cuatro acciones separadas por un punto medio, no una sola frase apretada.
 	barra.add_theme_constant_override("separation", 14)
@@ -326,6 +354,8 @@ func _ready() -> void:
 	boton_adelantar = _boton_barra("Saltar leído", alternar_salto)
 	boton_adelantar.toggle_mode = true
 	boton_ocultar = _boton_barra("Ocultar", alternar_cuadro)
+	_lectura.auto_cambiado.connect(boton_auto.set_pressed_no_signal)
+	_lectura.salto_cambiado.connect(boton_adelantar.set_pressed_no_signal)
 	for indice in range(barra.get_child_count() - 1, 0, -1):
 		var punto := Libro.rotulo("·", Tipografia.MINIMA, Color(Libro.ORO, 0.55))
 		punto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -333,7 +363,8 @@ func _ready() -> void:
 		barra.move_child(punto, indice)
 	DispositivoEntrada.cambiado.connect(_actualizar_atajos_lectura)
 	_actualizar_atajos_lectura()
-	_crear_historial()
+	panel_historial.construir(BASE)
+	add_child(panel_historial)
 	_aplicar_modo()
 	hide()
 	visibility_changed.connect(func() -> void:
@@ -389,59 +420,13 @@ static func _caja_respuesta(fondo: Color, borde: Color, bisel := 3) -> StyleBoxF
 	estilo.set_corner_radius_all(6)
 	return estilo
 
-func _crear_historial() -> void:
-	panel_historial = Panel.new()
-	panel_historial.position = Vector2(200, 70)
-	panel_historial.size = Vector2(BASE.x - 400, BASE.y - 140)
-	panel_historial.add_theme_stylebox_override("panel", Libro.panel_casa(Color(0.03, 0.08, 0.065, 0.98), Libro.ORO))
-	panel_historial.hide()
-	add_child(panel_historial)
-	# UI-04: un velo detrás del panel tapa el cuadro y las cifras de la mesa.
-	var velo_historial := ColorRect.new()
-	velo_historial.name = "VeloHistorial"
-	velo_historial.color = Color(0.01, 0.03, 0.02, 0.88)
-	velo_historial.position = -panel_historial.position
-	velo_historial.size = BASE
-	velo_historial.show_behind_parent = true
-	velo_historial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel_historial.add_child(velo_historial)
-	Libro.decorar_marco(panel_historial)
-	var titulo := Libro.rotulo("Historial", 30, Libro.PAPEL, true)
-	titulo.position = Vector2(36, 18)
-	panel_historial.add_child(titulo)
-	var cerrar_boton := Button.new()
-	cerrar_boton.text = "Cerrar"
-	cerrar_boton.position = Vector2(panel_historial.size.x - 150, 22)
-	cerrar_boton.size = Vector2(114, 38)
-	cerrar_boton.add_theme_font_override("font", Libro.SANS)
-	cerrar_boton.add_theme_color_override("font_color", Libro.PAPEL)
-	Libro.estilizar_boton(cerrar_boton)
-	cerrar_boton.pressed.connect(cerrar_historial)
-	panel_historial.add_child(cerrar_boton)
-	# Las flechas desplazan el historial en lugar de buscar las opciones de detrás.
-	for lado in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		cerrar_boton.set_focus_neighbor(lado, ^".")
-	cerrar_boton.focus_next = ^"."
-	cerrar_boton.focus_previous = ^"."
-	cerrar_boton.gui_input.connect(_desplazar_historial)
-	boton_cerrar_historial = cerrar_boton
-	_desplazamiento = ScrollContainer.new()
-	_desplazamiento.position = Vector2(36, 76)
-	_desplazamiento.size = panel_historial.size - Vector2(72, 104)
-	_desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	Libro.estilizar_desplazamiento(_desplazamiento)
-	panel_historial.add_child(_desplazamiento)
-	_lista_historial = VBoxContainer.new()
-	_lista_historial.add_theme_constant_override("separation", 14)
-	_lista_historial.custom_minimum_size.x = _desplazamiento.size.x - 20
-	_desplazamiento.add_child(_lista_historial)
-
 ## Velocidad del texto (caracteres por segundo; 0 o menos, instantáneo), espera del modo
 ## automático en segundos, escala del texto (1.0 = normal) y opacidad del cuadro (0 a 1).
 func configurar(ajustes: Dictionary) -> void:
 	velocidad = float(ajustes.get("velocidad", VELOCIDAD))
 	espera_auto = float(ajustes.get("espera_auto", 1.5))
 	escala_texto = float(ajustes.get("escala_texto", 1.0))
+	panel_historial.escala_texto = escala_texto
 	opacidad = clampf(float(ajustes.get("opacidad", 0.96)), 0.2, 1.0)
 	if texto == null:
 		return
@@ -474,12 +459,8 @@ func abrir(datos: Conversacion, condicion: Callable, movimiento_reducido := fals
 	_hablante = ""
 	boton_saltar.visible = salto_total_habilitado and permitir_saltar
 	barra.visible = barra_lectura
-	auto = false
-	saltando = false
-	boton_auto.set_pressed_no_signal(false)
-	boton_adelantar.set_pressed_no_signal(false)
+	_lectura.reiniciar()
 	panel_historial.hide()
-	_mostradas.clear()
 	mostrar_cuadro()
 	show()
 	_mostrar(inicio)
@@ -514,9 +495,7 @@ func _formato(cadena: String) -> String:
 
 func _mostrar(id: String) -> void:
 	actual = id
-	var clave := clave_linea(id)
-	_leida = not lectura.is_valid() or bool(lectura.call(clave)) or _mostradas.has(clave)
-	_mostradas.append(clave)
+	_lectura.marcar(clave_linea(id))
 	var linea := conversacion.intervencion(id)
 	var nuevo_modo := str(linea.get("modo", "adv"))
 	var continuar_pagina: bool = modo == "nvl" and nuevo_modo == "nvl" and not linea.get("pagina_nueva", false)
@@ -579,10 +558,10 @@ func _mostrar(id: String) -> void:
 	_tiempo_escritura = 0.0
 	_pausa_escritura = 0.0
 	_escritos = _desde
-	_espera = 0.0
+	_lectura.espera = 0.0
 	_activa().visible_characters = _desde
 	musica_cambiada.emit(musica_dramatica)
-	_anotar(nombre.text if modo == "adv" else "", frase)
+	panel_historial.anotar(nombre.text if modo == "adv" else "", frase)
 	if not str(linea.get("sonido", "")).is_empty():
 		sonido.emit(str(linea.sonido))
 	var efectos = linea.get("efecto", [])
@@ -592,13 +571,6 @@ func _mostrar(id: String) -> void:
 		solicitud.emit(str(linea.solicitud))
 	if reducido or velocidad <= 0.0:
 		completar()
-
-func _anotar(quien: String, frase: String) -> void:
-	if frase.strip_edges().is_empty():
-		return
-	historial.append({"nombre": quien, "texto": frase})
-	while historial.size() > HISTORIAL_MAXIMO:
-		historial.pop_front()
 
 ## Muestra u oculta las piezas del cuadro según el modo de la intervención.
 func _aplicar_modo() -> void:
@@ -745,7 +717,7 @@ func _poner_fondo(id: String) -> void:
 	fondo_previo.visible = fundir and fondo.visible
 	fondo_previo.scale = fondo.scale
 	fondo_previo.position = fondo.position
-	_parar(_movimiento)
+	_efectos.parar_fondo()
 	fondo.scale = Vector2.ONE
 	fondo.position = Vector2.ZERO
 	fondo.texture = imagen
@@ -765,35 +737,11 @@ func _poner_fondo(id: String) -> void:
 
 ## Movimiento lento sobre una ilustración: "acercar" (zoom) o "desplazar" (paneo).
 func _mover_fondo(tipo: String) -> void:
-	if not tipo in ["acercar", "desplazar"] or reducido or not fondo.visible or not is_inside_tree():
-		return
-	_movimiento = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	match tipo:
-		"acercar":
-			_movimiento.tween_property(fondo, "scale", Vector2.ONE * 1.1, 16.0)
-		"desplazar":
-			fondo.scale = Vector2.ONE * 1.08
-			fondo.position.x = 50
-			_movimiento.tween_property(fondo, "position:x", -50.0, 18.0)
+	_efectos.mover_fondo(tipo)
 
 ## Efecto de una intervención: "temblor", "temblor_fuerte" o "destello".
 func aplicar_efecto(efecto: String) -> void:
-	if reducido or not is_inside_tree():
-		return
-	match efecto:
-		"temblor", "temblor_fuerte":
-			var fuerza := 16.0 if efecto == "temblor_fuerte" else 8.0
-			_parar(_sacudida)
-			_sacudida = create_tween()
-			for i in range(8):
-				var desvio := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * fuerza * (1.0 - i / 8.0)
-				_sacudida.tween_property(escena, "position", desvio, 0.04)
-			_sacudida.tween_property(escena, "position", Vector2.ZERO, 0.05)
-		"destello":
-			_parar(_brillo)
-			destello.color.a = 0.85
-			_brillo = create_tween()
-			_brillo.tween_property(destello, "color:a", 0.0, 0.55)
+	_efectos.aplicar(efecto)
 
 ## Un personaje entra en una posición o sale ("todos" vacía el escenario).
 func _cambiar_escenario(cambio: Dictionary) -> void:
@@ -880,13 +828,9 @@ func _limpiar_animaciones() -> void:
 	_parar(_pulso_retrato)
 	retrato.scale = Vector2.ONE
 	_parar(_fundido)
-	_parar(_movimiento)
-	_parar(_sacudida)
-	_parar(_brillo)
+	_efectos.detener()
 	_vaciar_escenario()
 	fondo_previo.hide()
-	destello.color.a = 0.0
-	escena.position = Vector2.ZERO
 
 ## Ilumina al que habla y atenúa al resto; con narración, todos quedan a media luz.
 func _resaltar(quien: String) -> void:
@@ -1009,6 +953,8 @@ func completar() -> void:
 			audio.vincular_boton(boton, not _decision_dramatica)
 		respuestas.add_child(boton)
 		botones.append(boton)
+		if botones.size() == 1:
+			boton.focus_neighbor_top = boton.get_path_to(boton_saltar) if boton_saltar.visible else NodePath()
 	respuestas.size = Vector2(ancho, 0)
 	respuestas.position.x = (BASE.x - ancho) * 0.5
 	_colocar_respuestas()
@@ -1074,28 +1020,23 @@ func _quitar_respuestas() -> void:
 func _process(delta: float) -> void:
 	if not visible or panel_historial.visible:
 		return
-	var adelantar := saltando or Input.is_key_pressed(KEY_CTRL)
-	if adelantar and not _leida:
-		# Saltar leído: una línea nueva detiene el salto y se lee a su ritmo.
-		_detener_salto()
-		adelantar = false
-	if adelantar:
-		_espera += delta
-		if not _opciones.is_empty():
-			# En una elección el salto se detiene ya, con la línea completa: nunca a medias.
+	var hay_opciones := not _opciones.is_empty()
+	var espera_linea := espera_auto + (_activa().text.length() - _desde) * 0.012
+	match _lectura.paso(delta, Input.is_key_pressed(KEY_CTRL), escribiendo(), hay_opciones, espera_linea):
+		LecturaNovela.Paso.ESCRIBIR:
+			pass
+		LecturaNovela.Paso.AVANZAR:
+			avanzar()
+			return
+		LecturaNovela.Paso.COMPLETAR:
 			if escribiendo(): completar()
-			_detener_salto()
-		elif _espera >= PASO_SALTO:
-			_espera = 0.0
+			return
+		LecturaNovela.Paso.SALTAR_LINEA:
 			if escribiendo(): completar()
 			if _opciones.is_empty(): avanzar()
-		return
-	if not escribiendo():
-		if auto and _opciones.is_empty():
-			_espera += delta
-			if _espera >= espera_auto + (_activa().text.length() - _desde) * 0.012:
-				avanzar()
-		return
+			return
+		_:
+			return
 	if velocidad <= 0.0:
 		completar()
 		return
@@ -1142,31 +1083,20 @@ func elegir(indice: int) -> void:
 		_mostrar(destino)
 
 func alternar_auto() -> void:
-	auto = not auto
-	boton_auto.set_pressed_no_signal(auto)
-	_espera = 0.0
+	_lectura.alternar_auto()
 
 func alternar_salto() -> void:
-	saltando = not saltando
-	boton_adelantar.set_pressed_no_signal(saltando)
-	_espera = 0.0
+	_lectura.alternar_salto()
 
 func _detener_salto() -> void:
-	saltando = false
-	boton_adelantar.set_pressed_no_signal(false)
+	_lectura.detener_salto()
 
-## Clave de «Saltar leído» (H-03): recurso, intervención y huella del texto sin formatear. Las
-## escenas armadas en código (notas, avisos, derrota por sala) no comparten clave, y una línea
-## que cambia en el guion vuelve a contar como nueva.
+## Clave de «Saltar leído» (H-03); ver LecturaNovela.clave.
 func clave_linea(id: String) -> String:
-	var origen := conversacion.resource_path if not conversacion.resource_path.is_empty() else conversacion.resource_name
-	var texto := str(conversacion.intervencion(id).get("texto", ""))
-	return "%s#%s#%x" % [origen, id, texto.hash()]
+	return LecturaNovela.clave(conversacion, id)
 
 func _registrar_lectura() -> void:
-	if registrar.is_valid() and not _mostradas.is_empty():
-		registrar.call(_mostradas)
-	_mostradas.clear()
+	_lectura.registrar_mostradas()
 
 ## Controles de lectura que se ocultan para mirar la ilustración.
 func _interfaz_lectura() -> Array[CanvasItem]:
@@ -1191,64 +1121,13 @@ func mostrar_cuadro() -> void:
 		nodo.modulate.a = 1.0
 
 func abrir_historial() -> void:
-	for hijo in _lista_historial.get_children():
-		_lista_historial.remove_child(hijo)
-		hijo.queue_free()
-	# UI-04: quién habla en versalitas doradas; lo que dice, debajo en papel; un filete entre
-	# entradas para escanear el historial.
-	var ancho := _lista_historial.custom_minimum_size.x
-	for indice in historial.size():
-		var linea: Dictionary = historial[indice]
-		if indice > 0:
-			var separador := ColorRect.new()
-			separador.color = Color(Libro.ORO, 0.18)
-			separador.custom_minimum_size = Vector2(ancho, 1)
-			separador.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_lista_historial.add_child(separador)
-		var entrada := VBoxContainer.new()
-		entrada.add_theme_constant_override("separation", 2)
-		entrada.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if not str(linea.nombre).is_empty():
-			var quien := Libro.rotulo(str(linea.nombre).to_upper(), Tipografia.lectura(14, escala_texto), Libro.ORO)
-			entrada.add_child(quien)
-		var dicho := Libro.rotulo(str(linea.texto), roundi(18 * escala_texto), Libro.PAPEL)
-		dicho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dicho.custom_minimum_size.x = ancho
-		entrada.add_child(dicho)
-		_lista_historial.add_child(entrada)
-	if not panel_historial.visible:
-		var foco := get_viewport().gui_get_focus_owner()
-		_foco_antes_del_historial = foco if foco != boton_cerrar_historial else null
-	panel_historial.show()
-	boton_cerrar_historial.grab_focus()
-	_desplazar_al_final.call_deferred()
-
-func _desplazar_al_final() -> void:
-	_desplazamiento.scroll_vertical = int(_desplazamiento.get_v_scroll_bar().max_value)
+	panel_historial.abrir()
 
 func cerrar_historial() -> void:
-	if not panel_historial.visible:
-		return
-	panel_historial.hide()
-	var anterior := _foco_antes_del_historial
-	_foco_antes_del_historial = null
-	if is_instance_valid(anterior) and anterior.is_visible_in_tree():
-		anterior.grab_focus()
-	elif boton_cerrar_historial.has_focus():
-		boton_cerrar_historial.release_focus()
+	panel_historial.cerrar()
 
 func _desplazar_historial(evento: InputEvent) -> void:
-	var paso := 0
-	if evento.is_action_pressed("ui_up", true): paso = -PASO_HISTORIAL
-	elif evento.is_action_pressed("ui_down", true): paso = PASO_HISTORIAL
-	elif evento.is_action_pressed("ui_page_up", true): paso = -int(_desplazamiento.size.y)
-	elif evento.is_action_pressed("ui_page_down", true): paso = int(_desplazamiento.size.y)
-	elif evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right") or evento.is_action_pressed("ui_focus_next") or evento.is_action_pressed("ui_focus_prev"):
-		boton_cerrar_historial.accept_event()
-		return
-	if paso != 0:
-		_desplazamiento.scroll_vertical += paso
-		boton_cerrar_historial.accept_event()
+	panel_historial.desplazar(evento)
 
 func cerrar() -> void:
 	if not visible:
@@ -1258,6 +1137,34 @@ func cerrar() -> void:
 	hide()
 	poner_anexo(null)
 	cerrado.emit()
+
+## Control que tenía el foco antes de llevarlo a «Saltar escena» (I9-05a).
+var _foco_antes_de_saltar: Control
+
+func puede_saltar() -> bool:
+	return visible and permitir_saltar and salto_total_habilitado and boton_saltar.visible
+
+## Lleva el foco a «Saltar escena» sin saltar todavía: ✕ confirma y ○ vuelve.
+func enfocar_saltar() -> void:
+	if not puede_saltar():
+		return
+	var previo := get_viewport().gui_get_focus_owner()
+	boton_saltar.grab_focus()
+	_foco_antes_de_saltar = previo if previo != boton_saltar else null
+
+## Devuelve el foco al control previsto: la respuesta que lo tenía, o ninguno durante la lectura.
+func devolver_foco_saltar() -> void:
+	var previo := _foco_antes_de_saltar
+	if is_instance_valid(previo) and previo.is_visible_in_tree():
+		previo.grab_focus()
+	elif not botones.is_empty() and is_instance_valid(botones[0]):
+		botones[0].grab_focus()
+	else:
+		boton_saltar.release_focus()
+	_foco_antes_de_saltar = null
+
+func _colocar_saltar() -> void:
+	boton_saltar.position.x = BASE.x - 40 - boton_saltar.size.x
 
 ## Deja la historia sin terminarla. Solo con `permitir_saltar`.
 func saltar() -> void:
@@ -1282,27 +1189,27 @@ func _gui_input(evento: InputEvent) -> void:
 		accept_event()
 
 ## Atajos de la barra (H-05): teclas libres durante la lectura y botones del mando que en la
-## mesa piden, se plantan o devuelven llaves, y aquí no hacen nada más.
-const ATAJOS_TECLA := {"Historial": KEY_Q, "Auto": KEY_F, "Saltar leído": KEY_TAB, "Ocultar": KEY_O}
-const ATAJOS_MANDO := {"Historial": JOY_BUTTON_Y, "Auto": JOY_BUTTON_RIGHT_SHOULDER, "Saltar leído": JOY_BUTTON_LEFT_SHOULDER, "Ocultar": JOY_BUTTON_X}
+## mesa piden, se plantan o devuelven llaves, y aquí no hacen nada más. I9-05d: salen del mapa
+## de entrada, así que un botón reasignado cambia también el texto de la barra.
+const ATAJOS := {
+	"Historial": &"lectura_historial", "Auto": &"lectura_auto",
+	"Saltar leído": &"lectura_saltar_leido", "Ocultar": &"lectura_ocultar",
+}
 
 func _actualizar_atajos_lectura() -> void:
 	for boton: Button in [boton_historial, boton_auto, boton_adelantar, boton_ocultar]:
 		var titulo: String = boton.get_meta(&"titulo", boton.text)
 		boton.set_meta(&"titulo", titulo)
-		var atajo := ""
-		match DispositivoEntrada.tipo:
-			DispositivoEntrada.Tipo.TECLADO: atajo = OS.get_keycode_string(ATAJOS_TECLA[titulo])
-			DispositivoEntrada.Tipo.MANDO: atajo = Acciones.glifo_mando(ATAJOS_MANDO[titulo])
+		var atajo := Acciones.atajo_visible(ATAJOS[titulo])
 		boton.text = titulo if atajo.is_empty() else "%s · %s" % [titulo, atajo]
 	barra.reset_size()
+	boton_saltar.text = Acciones.aviso("Saltar escena", &"saltar_escena")
+	boton_saltar.reset_size()
 
 ## Qué atajo de la barra corresponde a la pulsación, o "".
 static func atajo_de(evento: InputEvent) -> String:
-	for nombre in ATAJOS_TECLA:
-		if evento is InputEventKey and evento.physical_keycode == ATAJOS_TECLA[nombre]:
-			return nombre
-		if evento is InputEventJoypadButton and evento.button_index == ATAJOS_MANDO[nombre]:
+	for nombre in ATAJOS:
+		if evento.is_action(ATAJOS[nombre], true):
 			return nombre
 	return ""
 
@@ -1312,6 +1219,18 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
 		return
 	var es_volver := evento.is_action_pressed(Acciones.VOLVER)
+	# I9-05a: con el foco en «Saltar escena», ○ (o volver a pulsar su botón) devuelve el foco.
+	if boton_saltar.has_focus() and (es_volver or evento.is_action_pressed(&"saltar_escena")):
+		devolver_foco_saltar()
+		get_viewport().set_input_as_handled()
+		return
+	if evento.is_action_pressed(&"saltar_escena") and not panel_historial.visible:
+		if puede_saltar():
+			if cuadro_oculto:
+				mostrar_cuadro()
+			enfocar_saltar()
+			get_viewport().set_input_as_handled()
+		return
 	if evento.is_action_pressed(Acciones.PAUSA) and not (es_volver and (cuadro_oculto or panel_historial.visible or not permitir_saltar)):
 		return
 	if cuadro_oculto:

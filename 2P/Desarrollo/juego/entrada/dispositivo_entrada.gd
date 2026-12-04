@@ -1,10 +1,14 @@
 extends Node
 ## Dispositivo de la última entrada intencional. Los avisos se actualizan al cambiar.
+## `cambiado` también se emite cuando cambian las asignaciones del mando (MapaEntrada).
 
 signal cambiado
 
 enum Tipo { TECLADO, MANDO, RATON }
 var tipo := Tipo.TECLADO
+
+func _ready() -> void:
+	MapaEntrada.aplicar_guardadas()
 
 func _input(evento: InputEvent) -> void:
 	var nuevo := tipo

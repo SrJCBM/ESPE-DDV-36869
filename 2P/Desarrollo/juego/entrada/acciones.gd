@@ -32,6 +32,7 @@ const GLIFOS_MANDO := {
 	JOY_BUTTON_BACK: "Crear", JOY_BUTTON_START: "Opciones", JOY_BUTTON_TOUCHPAD: "Panel táctil",
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
+	JOY_BUTTON_MISC1: "Micrófono", JOY_BUTTON_GUIDE: "PS",
 }
 
 static func glifo_mando(boton: int) -> String:
@@ -48,6 +49,13 @@ static func atajo_visible(accion: StringName) -> String:
 						return glifo_mando(evento.button_index)
 	return ""
 
+## I9-05e: atajo de un aviso que siempre nombra uno (botones de cierre, menús): el glifo del
+## botón vigente con mando y la tecla con teclado o ratón. "" si el mando no lo tiene.
+static func atajo_texto(accion: StringName) -> String:
+	if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO:
+		return atajo_visible(accion)
+	return tecla(accion)
+
 static func aviso(texto: String, accion: StringName) -> String:
 	var atajo := atajo_visible(accion)
 	return texto if atajo.is_empty() else "%s · %s" % [atajo, texto]
@@ -63,12 +71,12 @@ static func tecla(accion: StringName) -> String:
 			return NOMBRES_CORTOS.get(nombre, nombre)
 	return ""
 
-## «Tecla · Texto», como en las pistas de exploración («M · Plano»).
+## «Tecla · Texto», como en las pistas de exploración («M · Plano»). Con mando, el glifo.
 static func rotulo_previo(texto: String, accion: StringName) -> String:
-	var nombre := tecla(accion)
+	var nombre := atajo_texto(accion)
 	return texto if nombre.is_empty() else "%s · %s" % [nombre, texto]
 
-## «Texto · Tecla», como en los botones de la mesa («CÓMO JUGAR · H»).
+## «Texto · Tecla», como en los botones de la mesa («CÓMO JUGAR · H»). Con mando, el glifo.
 static func rotulo(texto: String, accion: StringName) -> String:
-	var nombre := tecla(accion)
+	var nombre := atajo_texto(accion)
 	return texto if nombre.is_empty() else "%s · %s" % [texto, nombre]

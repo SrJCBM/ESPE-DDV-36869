@@ -4,6 +4,14 @@ extends RefCounted
 ## La campaña se guarda aparte, en PartidaGuardada (I5).
 ## Sin Autoload: las mesas y las pruebas no dependen de un estado global; solo los puntos de entrada lo leen.
 ## El archivo se lee una vez y queda en memoria; cada cambio se escribe en el disco al momento.
+##
+## I9-07: la escritura es atómica (archivo temporal y renombrado, con copia de la versión
+## anterior en `.bak`). Si el archivo principal no se puede leer, se recupera la copia. El
+## archivo lleva versión: uno antiguo se migra al leerlo y se reescribe en el formato actual.
+
+## Versión del formato. 1: sin marca (hasta I8). 2: marca de versión, «leidas» como
+## PackedStringArray y secciones «mando» y «vibracion» (I9).
+const VERSION := 2
 
 ## Las pruebas la redirigen a otro archivo para no tocar las preferencias de quien juega.
 static var ruta := "user://ajustes.cfg":
@@ -17,9 +25,11 @@ static var _archivo: ConfigFile
 static func recargar() -> void:
 	_archivo = null
 
-## Borra el archivo y lo leído: todo vuelve a lo predeterminado (pruebas y capturas).
+## Borra el archivo, sus copias y lo leído: todo vuelve a lo predeterminado (pruebas y capturas).
 static func borrar() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
+	for archivo in [ruta, ruta + ".tmp", ruta + ".bak"]:
+		if FileAccess.file_exists(archivo):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(archivo))
 	_archivo = null
 
 static func _leer(seccion: String, clave: String, predeterminado: Variant) -> Variant:
@@ -27,13 +37,82 @@ static func _leer(seccion: String, clave: String, predeterminado: Variant) -> Va
 
 static func _escribir(seccion: String, clave: String, valor: Variant) -> void:
 	_cargado().set_value(seccion, clave, valor)
-	_archivo.save(ruta)
+	_guardar_archivo()
+
+## Escribe el temporal y lo pone en lugar del archivo; la versión anterior queda en `.bak`.
+## Un cierre a mitad de la escritura deja intacto el archivo previo.
+static func _guardar_archivo() -> bool:
+	var temporal := ruta + ".tmp"
+	_archivo.set_value("meta", "version", VERSION)
+	var error := _archivo.save(temporal)
+	var destino := ProjectSettings.globalize_path(ruta)
+	if error == OK and FileAccess.file_exists(ruta):
+		var copia := ProjectSettings.globalize_path(ruta + ".bak")
+		if FileAccess.file_exists(ruta + ".bak"):
+			DirAccess.remove_absolute(copia)
+		DirAccess.copy_absolute(destino, copia)
+	if error == OK:
+		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temporal), destino)
+	if error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporal))
+		push_warning("No se pudieron guardar las preferencias en %s (%s)" % [ruta, error_string(error)])
+		return false
+	return true
 
 static func _cargado() -> ConfigFile:
 	if _archivo == null:
 		_archivo = ConfigFile.new()
-		_archivo.load(ruta) # Sin archivo, todo vale lo predeterminado.
+		if FileAccess.file_exists(ruta) and _archivo.load(ruta) != OK:
+			# Archivo dañado: se intenta el temporal completo de un guardado interrumpido y,
+			# si no, la copia anterior. Sin ninguno, todo vale lo predeterminado.
+			_archivo = ConfigFile.new()
+			for respaldo in [ruta + ".tmp", ruta + ".bak"]:
+				var candidato := ConfigFile.new()
+				if FileAccess.file_exists(respaldo) and candidato.load(respaldo) == OK:
+					_archivo = candidato
+					push_warning("Preferencias recuperadas de %s" % respaldo)
+					break
+		if _migrar(_archivo):
+			_guardar_archivo()
 	return _archivo
+
+## Lleva un archivo antiguo al formato actual. Devuelve si hubo cambios que escribir.
+static func _migrar(archivo: ConfigFile) -> bool:
+	var version := int(archivo.get_value("meta", "version", 1))
+	if version >= VERSION:
+		return false
+	if archivo.get_sections().is_empty():
+		return false # Archivo nuevo: no hay nada que migrar ni que escribir todavía.
+	if version < 2:
+		# v1 → v2: «leidas» podía quedar como Array al editarse a mano; los valores de tipo
+		# inválido en lectura y audio vuelven al predeterminado (se borran).
+		var leidas = archivo.get_value("progreso", "leidas", PackedStringArray())
+		if leidas is Array:
+			archivo.set_value("progreso", "leidas", PackedStringArray(leidas))
+		for seccion in ["lectura", "audio"]:
+			if not archivo.has_section(seccion):
+				continue
+			for clave in archivo.get_section_keys(seccion):
+				var valor = archivo.get_value(seccion, clave)
+				if not (valor is int or valor is float):
+					archivo.erase_section_key(seccion, clave)
+	archivo.set_value("meta", "version", VERSION)
+	return true
+
+## Vibración del mando en Quiebra y al ganar un Sello (I9-06a). Activada por defecto.
+static func vibracion() -> bool:
+	return bool(_leer("accesibilidad", "vibracion", true))
+
+static func guardar_vibracion(activa: bool) -> void:
+	_escribir("accesibilidad", "vibracion", activa)
+
+## Botones reasignados (I9-05d): acción → botón de mando. Solo lo que difiere de fábrica.
+static func mando() -> Dictionary:
+	var datos = _leer("mando", "asignaciones", {})
+	return (datos as Dictionary).duplicate() if datos is Dictionary else {}
+
+static func guardar_mando(asignaciones: Dictionary) -> void:
+	_escribir("mando", "asignaciones", asignaciones)
 
 static func movimiento_reducido() -> bool:
 	return bool(_leer("accesibilidad", "movimiento_reducido", false))

@@ -99,9 +99,19 @@ func _ready() -> void:
 	confirmacion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	confirmacion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(confirmacion)
-	var salir := Libro.rotulo("%s · volver al mostrador" % Acciones.tecla(Acciones.VOLVER), 16, Color("b9a98a"))
+	var salir := Libro.rotulo("", 16, Color("b9a98a"))
+	salir.name = "AvisoSalir"
+	_aviso_salir = salir
+	_rotular_salir()
+	DispositivoEntrada.cambiado.connect(_rotular_salir)
 	salir.position = Vector2(1040, 700)
 	add_child(salir)
+
+var _aviso_salir: Label
+
+## I9-05e: «Esc · volver al mostrador» con teclado y «○ · …» con mando.
+func _rotular_salir() -> void:
+	_aviso_salir.text = Acciones.rotulo_previo("volver al mostrador", Acciones.VOLVER)
 
 func _seccion(texto: String, posicion: Vector2) -> void:
 	var rotulo := Libro.rotulo(texto, 14, Libro.ORO)

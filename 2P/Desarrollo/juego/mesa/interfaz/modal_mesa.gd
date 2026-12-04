@@ -15,6 +15,7 @@ var _focos_suspendidos: Dictionary = {}
 func _ready() -> void:
 	size = get_parent().size
 	hide()
+	DispositivoEntrada.cambiado.connect(_rotular_cierre)
 	var sombra := ColorRect.new()
 	sombra.color = Color(0.008, 0.025, 0.018, 0.93)
 	sombra.size = size
@@ -71,12 +72,25 @@ func _suspender(control: Control) -> void:
 		control.focus_mode = Control.FOCUS_NONE
 
 func boton_cerrar(texto := "VOLVER A LA MESA") -> Button:
-	var boton := Piezas.boton_texto(contenido, "boton_cerrar_modal", "%s  ·  %s" % [texto, Acciones.tecla(Acciones.VOLVER)], Rect2(32, 618, 696, 42), cerrar)
+	var boton := Piezas.boton_texto(contenido, "boton_cerrar_modal", texto, Rect2(32, 618, 696, 42), cerrar)
+	boton.set_meta(&"titulo", texto)
+	_rotular_cierre()
 	Piezas.estilo_modal(boton)
 	# UI-07: esquinas de 9 px, bisel inferior y foco redondeado, como el resto de la mesa.
 	Piezas.relieve(boton)
 	boton.grab_focus()
 	return boton
+
+## I9-05e: el cierre nombra Esc con teclado y ○ con mando, y cambia con el dispositivo.
+func _rotular_cierre() -> void:
+	if contenido == null:
+		return
+	var boton := contenido.get_node_or_null(^"boton_cerrar_modal") as Button
+	if boton == null or not boton.has_meta(&"titulo"):
+		return
+	var titulo := str(boton.get_meta(&"titulo"))
+	var atajo := Acciones.atajo_texto(Acciones.VOLVER)
+	boton.text = titulo if atajo.is_empty() else "%s  ·  %s" % [titulo, atajo]
 
 func pedir_confirmacion(mensaje: String, accion: Callable) -> void:
 	var detalle := Piezas.etiqueta(contenido, mensaje, Rect2(48, 112, 724, 175), 22, Piezas.MARFIL)

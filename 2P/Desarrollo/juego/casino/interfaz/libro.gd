@@ -138,6 +138,41 @@ static func estilizar_deslizador(barra: HSlider) -> void:
 	barra.add_theme_icon_override("grabber_disabled", _pomo)
 	barra.add_theme_stylebox_override("focus", foco_redondeado(6))
 
+## I9-05b: fondo de una fila con el foco: latón tenue y borde claro redondeado.
+static func estilo_fila_enfocada() -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.84, 0.71, 0.47, 0.16)
+	estilo.border_color = PAPEL
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(8)
+	estilo.set_expand_margin_all(4)
+	return estilo
+
+## I9-05b: envuelve una fila en un panel que se resalta mientras `control` tiene el foco. En un
+## deslizador también se aclara el pomo.
+static func resaltar_fila(fila: Control, control: Control) -> PanelContainer:
+	var marco := PanelContainer.new()
+	marco.name = "Fila"
+	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vacio := StyleBoxFlat.new()
+	vacio.bg_color = Color.TRANSPARENT
+	vacio.set_corner_radius_all(8)
+	vacio.set_expand_margin_all(4)
+	marco.add_theme_stylebox_override("panel", vacio)
+	marco.add_child(fila)
+	control.focus_entered.connect(func() -> void:
+		marco.add_theme_stylebox_override("panel", estilo_fila_enfocada())
+		if control is HSlider:
+			control.add_theme_icon_override("grabber", control.get_theme_icon("grabber_highlight")))
+	control.focus_exited.connect(func() -> void:
+		marco.add_theme_stylebox_override("panel", vacio)
+		if control is HSlider:
+			control.add_theme_icon_override("grabber", _pomo))
+	if control is HSlider:
+		# El anillo propio del deslizador sobraría: la fila entera ya lleva el resalte.
+		control.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return marco
+
 ## A3: barra vertical fina en bronce sobre pista oscura.
 static func estilizar_desplazamiento(desplazable: ScrollContainer) -> void:
 	var barra := desplazable.get_v_scroll_bar()

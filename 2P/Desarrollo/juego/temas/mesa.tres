@@ -124,6 +124,7 @@ Button/styles/pressed = SubResource("Empty")
 Button/styles/disabled = SubResource("Empty")
 Button/styles/focus = SubResource("Focus")
 ModalButton/base_type = &"Button"
+ModalButton/colors/font_disabled_color = Color(0.659, 0.635, 0.549, 1)
 ModalButton/styles/normal = SubResource("ModalNormal")
 ModalButton/styles/hover = SubResource("ModalHover")
 ModalButton/styles/pressed = SubResource("ModalPressed")

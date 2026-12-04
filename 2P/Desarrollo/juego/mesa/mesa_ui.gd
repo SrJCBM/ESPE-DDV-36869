@@ -246,6 +246,10 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 	var umbral_previo := _vista.umbral
 	var mesa_previa: String = str(_vista.mesa)
 	var recien_resuelta: bool = _vista.fase == "decision" and nueva_vista.fase != "decision" and nueva_vista.ultima_mano != null
+	if recien_resuelta:
+		# I9-06a: pulsos del mando, opcionales, al hacer Quiebra y al ganar el Sello de la mesa.
+		if nueva_vista.ultima_mano.quiebra: Vibracion.quiebra()
+		elif nueva_vista.victoria: Vibracion.sello()
 	if recien_resuelta and audio != null:
 		var ultima := nueva_vista.ultima_mano
 		if ultima.quiebra: audio.reproducir(&"quiebra")

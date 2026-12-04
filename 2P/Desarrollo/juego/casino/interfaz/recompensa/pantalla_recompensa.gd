@@ -71,6 +71,7 @@ func _ready() -> void:
 	_construir_cabecera()
 	_construir_detalle()
 	_construir_botones()
+	DispositivoEntrada.cambiado.connect(_actualizar_seleccion)
 
 func _construir_crupier() -> void:
 	var ventana := Panel.new()
@@ -199,10 +200,15 @@ func _construir_detalle() -> void:
 		y += 22.0
 
 func _construir_botones() -> void:
-	boton_confirmar = _boton("AÑADIR A LA BARAJA  ·  %s" % Acciones.tecla(Acciones.ACEPTAR), Vector2(CONTENIDO.position.x, 676), Vector2(400, 52), true)
+	boton_confirmar = _boton(_con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR), Vector2(CONTENIDO.position.x, 676), Vector2(400, 52), true)
 	boton_confirmar.pressed.connect(_confirmar)
-	boton_omitir = _boton("SEGUIR SIN CARTA  ·  %s" % Acciones.tecla(Acciones.VOLVER), Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
+	boton_omitir = _boton(_con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER), Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
 	boton_omitir.pressed.connect(func() -> void: resuelta.emit(-1))
+
+## I9-05e: «TEXTO · atajo» con la tecla o el glifo del mando en uso.
+static func _con_atajo(texto: String, accion: StringName) -> String:
+	var atajo := Acciones.atajo_texto(accion)
+	return texto if atajo.is_empty() else "%s  ·  %s" % [texto, atajo]
 
 func _boton(texto: String, posicion: Vector2, medida: Vector2, primario: bool) -> Button:
 	var boton := Button.new()
@@ -229,7 +235,7 @@ func _boton(texto: String, posicion: Vector2, medida: Vector2, primario: bool) -
 	boton.add_theme_stylebox_override("disabled", apagado)
 	for estado in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		boton.add_theme_color_override(estado, texto_color)
-	boton.add_theme_color_override("font_disabled_color", Color("7d8574"))
+	boton.add_theme_color_override("font_disabled_color", Color("a8a28c")) # I9-05: 6:1 sobre el fondo apagado
 	add_child(boton)
 	return boton
 
@@ -372,7 +378,8 @@ func _actualizar_seleccion() -> void:
 	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(boton_omitir)
 	boton_omitir.focus_neighbor_left = boton_omitir.get_path_to(debajo)
 	boton_omitir.focus_neighbor_right = boton_omitir.get_path_to(boton_omitir)
-	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else ("AÑADIR A LA BARAJA  ·  %s" % Acciones.tecla(Acciones.ACEPTAR))
+	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else _con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR)
+	boton_omitir.text = _con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER)
 	if elegida >= 0:
 		boton_confirmar.focus_neighbor_top = cartas[elegida].get_path()
 	_marca_elegida.visible = elegida >= 0

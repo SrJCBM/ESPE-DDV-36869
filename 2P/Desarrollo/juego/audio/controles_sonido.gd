@@ -27,7 +27,8 @@ func construir(audio: AudioCasino) -> void:
 		lectura.text = "%d %%" % barra.value
 		fila.add_child(lectura)
 		barra.value_changed.connect(_actualizar.bind(audio, canal, lectura))
-		add_child(fila)
+		# I9-05b: con el foco, la fila y el pomo se resaltan.
+		add_child(Libro.resaltar_fila(fila, barra))
 
 func _actualizar(valor: float, audio: AudioCasino, canal: StringName, lectura: Label) -> void:
 	lectura.text = "%d %%" % valor

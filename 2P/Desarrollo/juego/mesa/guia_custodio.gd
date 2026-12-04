@@ -15,6 +15,10 @@ var movimiento: CheckButton
 var _pagina: Control
 var _folio: Label
 var _patron_ejemplo := "Punto exacto"
+## I9-05: los patrones son opciones visibles; cada una muestra su ejemplo.
+var botones_patron := {}
+## I9-05c: controles de la mesa (mapa del mando o teclas) en «A tu ritmo».
+var guia_controles: GuiaControles
 ## Reglas de la mesa que se consulta. Sin datos, el libro describe al Custodio de I1.
 var reglas: Dictionary = {}
 var en_campana := false
@@ -43,8 +47,11 @@ func nota_mesa() -> String:
 	return "Con cero campanadas puedes seguir pidiendo en la última mano. Solo plantarte revela y resuelve: primero se comprueba si llegaste a %s, después si quedan manos." % meta
 
 func mostrar_patron(nombre: String) -> void:
+	var tenia_foco := get_viewport() != null and get_viewport().gui_get_focus_owner() in botones_patron.values()
 	_patron_ejemplo = nombre
 	ir_a_pagina(2)
+	if tenia_foco and botones_patron.has(nombre):
+		botones_patron[nombre].grab_focus()
 
 func _ready() -> void:
 	size = Vector2(1056, 520)
@@ -97,9 +104,14 @@ func _ready() -> void:
 	movimiento.text = "Movimiento reducido"
 	movimiento.position = Vector2(272, 438)
 	movimiento.size = Vector2(400, 48)
-	movimiento.add_theme_color_override("font_color", TINTA)
-	movimiento.add_theme_color_override("font_hover_color", TINTA)
+	# I9-05: activado, el texto tomaba el color claro del tema y desaparecía sobre el papel.
+	for color in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"]:
+		movimiento.add_theme_color_override(color, TINTA)
 	movimiento.tooltip_text = "Mostrar directamente el estado final de las cartas, sin transiciones."
+	# Mismo interruptor de latón que en Opciones: riel claro y marca cuando está activado.
+	var Opciones := load("res://casino/interfaz/menus/panel_opciones.gd")
+	movimiento.add_theme_icon_override(&"checked", Opciones.icono_interruptor(true))
+	movimiento.add_theme_icon_override(&"unchecked", Opciones.icono_interruptor(false))
 	# El control conserva un foco oscuro sobre papel, distinto del foco claro de la mesa.
 	var foco := StyleBoxFlat.new()
 	foco.bg_color = Color.TRANSPARENT
@@ -117,6 +129,8 @@ func ir_a_pagina(indice: int) -> void:
 	for nodo in _pagina.get_children():
 		_pagina.remove_child(nodo)
 		nodo.queue_free()
+	botones_patron.clear()
+	guia_controles = null
 	navegacion[indice].set_pressed_no_signal(true)
 	movimiento.visible = indice == 3
 	_folio.text = "%s / 4" % (indice + 1)
@@ -204,10 +218,13 @@ func _puntos() -> void:
 		["Mano larga", "5 cartas conservadas o más", "+2"],
 		["Racha", "Las 3 últimas conservadas del mismo palo", "+2"],
 	]
+	var grupo := ButtonGroup.new()
 	for indice in range(patrones.size()):
 		var y: int = 89 + indice * 34
-		_texto(_pagina, patrones[indice][0], Rect2(0, y, 177, 29), 18)
-		_texto(_pagina, patrones[indice][1], Rect2(177, y, 530, 29), 17)
+		var boton := _boton_patron(patrones[indice][0], Rect2(0, y, 170, 30), grupo)
+		_pagina.add_child(boton)
+		botones_patron[patrones[indice][0]] = boton
+		_texto(_pagina, patrones[indice][1], Rect2(182, y, 525, 29), 17)
 		_texto(_pagina, patrones[indice][2], Rect2(712, y, 46, 29), 20)
 	_linea(265)
 	_texto(_pagina, "Cada patrón cuenta una vez. Exacto y Al filo se excluyen.\nAscenso sigue el orden de robo; no requiere números consecutivos.", Rect2(0, 274, 758, 54), 17, SECUNDARIO)
@@ -239,14 +256,59 @@ func _puntos() -> void:
 
 func _controles() -> void:
 	_texto(_pagina, "Decide a tu ritmo", Rect2(0, 0, 758, 51), 36, TINTA, true)
-	_texto(_pagina, "Elige una Llave en la mano y confirma junto a la carta. Las demás cartas se amplían. Consultar este libro es gratis.", Rect2(0, 56, 758, 58), 20)
-	var teclas := [["P", "Iniciar / pedir"], ["S", "Plantarse"], ["L", "Elegir / cambiar Llave; confirmar en mesa"], ["H", "Abrir este libro"], ["V", "Ajustar el sonido" if en_campana else "Ajustar el sonido · R reinicia la mesa"]]
-	for indice in range(teclas.size()):
-		var y: int = 128 + indice * 35
-		_texto(_pagina, teclas[indice][0], Rect2(0, y, 52, 30), 21)
-		_texto(_pagina, teclas[indice][1], Rect2(62, y, 670, 30), 19)
-	_linea(311)
-	_texto(_pagina, "Tab / Mayús+Tab: recorrer · Enter / Espacio: activar · Esc: cancelar / volver.\nEl foco claro indica qué control estás usando.", Rect2(0, 320, 758, 55), 17)
+	_texto(_pagina, "Elige una Llave y confirma junto a la carta. Consultar este libro es gratis.", Rect2(0, 52, 758, 30), 18)
+	# I9-05c: con mando, el mapa ilustrado de la mesa; con teclado, las teclas dibujadas.
+	guia_controles = GuiaControles.new()
+	guia_controles.name = "GuiaControles"
+	guia_controles.pestanas = false
+	guia_controles.sobre_papel = true
+	guia_controles.contexto = "Mesa"
+	guia_controles.contexto_extra = "Menús"
+	guia_controles.alto_cuerpo = 282.0
+	guia_controles.position = Vector2(0, 88)
+	guia_controles.size = Vector2(758, 282)
+	_pagina.add_child(guia_controles)
+	_linea(374)
 	var reciclaje := "Al agotarse el mazo, se mezcla el descarte sin la mano actual."
-	var recompensa := "\nTras los tres primeros sellos puedes añadir una carta a tu baraja." if en_campana else ""
-	_texto(_pagina, reciclaje + recompensa, Rect2(0, 380, 758, 54), 17, SECUNDARIO)
+	var extra := " Tras los tres primeros sellos puedes añadir una carta a tu baraja." if en_campana else " %s reinicia la mesa." % Acciones.tecla(Acciones.REINICIAR)
+	_texto(_pagina, reciclaje + extra, Rect2(0, 380, 758, 46), 16, SECUNDARIO)
+
+## Opción de patrón: texto en tinta, fondo al elegirla y anillo oscuro con el foco.
+func _boton_patron(nombre: String, rect: Rect2, grupo: ButtonGroup) -> Button:
+	var boton := Button.new()
+	boton.name = "Patron" + nombre.replace(" ", "")
+	boton.text = nombre
+	boton.toggle_mode = true
+	boton.button_group = grupo
+	boton.set_pressed_no_signal(nombre == _patron_ejemplo)
+	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	boton.position = rect.position
+	boton.size = rect.size
+	boton.add_theme_font_size_override("font_size", Tipografia.tamano(18))
+	for color in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		boton.add_theme_color_override(color, TINTA)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(TINTA, 0.06)
+	normal.border_color = Color(TINTA, 0.35)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(6)
+	normal.content_margin_left = 10
+	var elegido := normal.duplicate() as StyleBoxFlat
+	elegido.bg_color = Color("d9c79f")
+	elegido.border_color = TINTA
+	elegido.border_width_left = 4
+	var foco := StyleBoxFlat.new()
+	foco.bg_color = Color.TRANSPARENT
+	foco.border_color = TINTA
+	foco.set_border_width_all(3)
+	foco.set_corner_radius_all(6)
+	foco.set_expand_margin_all(2)
+	boton.add_theme_stylebox_override("normal", normal)
+	boton.add_theme_stylebox_override("hover", elegido)
+	boton.add_theme_stylebox_override("pressed", elegido)
+	boton.add_theme_stylebox_override("hover_pressed", elegido)
+	boton.add_theme_stylebox_override("focus", foco)
+	boton.pressed.connect(mostrar_patron.bind(nombre))
+	boton.focus_entered.connect(func() -> void:
+		if _patron_ejemplo != nombre: mostrar_patron.call_deferred(nombre))
+	return boton

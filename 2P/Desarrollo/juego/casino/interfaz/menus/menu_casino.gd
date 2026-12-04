@@ -15,6 +15,9 @@ signal ver_baraja
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const PanelOpciones := preload("res://casino/interfaz/menus/panel_opciones.gd")
+const PanelMando := preload("res://casino/interfaz/menus/panel_mando.gd")
+## Subpantallas que vuelven a otra subpantalla, no a la raíz (I9-05).
+const PADRES := {"configurar_mando": "opciones", "controles": "como_jugar"}
 const PORTADAS := [
 	preload("res://casino/interfaz/menus/arte/portada_invitacion.webp"),
 	preload("res://casino/interfaz/menus/arte/portada_corvera.webp"),
@@ -32,7 +35,7 @@ const CREDITOS := [
 	["Kenned", "Programación, navegación, experiencia de usuario y narrativa"],
 ]
 const GUIA_RAPIDA := [
-	["Moverte", "WASD o flechas para caminar. {interactuar} para hablar, entrar o examinar."],
+	["Moverte", "{mover} para caminar. {interactuar} para hablar, entrar o examinar."],
 	["Jugar una mano", "Iniciar cuesta una campanada. Pide cartas sin pasar el umbral. Plántate para revelar las Máscaras y puntuar."],
 	["Salir del casino", "Gana tres sellos y derrota al Dueño. Abre el plano con {mapa}. La tienda está junto al Recaudador."],
 ]
@@ -51,6 +54,9 @@ var botones: Array[Button] = []
 var _raiz := "inicio"
 ## I7-05: botón de la raíz que abrió la subpantalla, para devolverle el foco al volver.
 var _indice_previo := -1
+## Panel de Opciones y de «Configurar mando» de la pantalla abierta (o null).
+var panel_opciones: VBoxContainer
+var panel_mando: HBoxContainer
 var _lienzo := Control.new()
 var _fondo: TextureRect
 var _fondo_siguiente: TextureRect
@@ -113,6 +119,7 @@ func _ready() -> void:
 	_contenido.minimum_size_changed.connect(_ajustar_marco)
 	resized.connect(_adaptar)
 	_adaptar()
+	DispositivoEntrada.cambiado.connect(_al_cambiar_dispositivo)
 	hide()
 
 func _adaptar() -> void:
@@ -123,6 +130,7 @@ func _adaptar() -> void:
 ## Abre una pantalla: "inicio" o "pausa" son raíces; las demás vuelven a la raíz con Esc.
 func abrir(nombre: String) -> void:
 	var volviendo := nombre == _raiz and not pantalla.is_empty() and pantalla != _raiz and visible
+	var desde := pantalla
 	if pantalla == _raiz and nombre != _raiz and visible:
 		_indice_previo = botones.find(get_viewport().gui_get_focus_owner())
 	elif not volviendo:
@@ -143,13 +151,18 @@ func abrir(nombre: String) -> void:
 		_panear(_fondo)
 	var marco: StyleBox = StyleBoxEmpty.new()
 	if not portada:
-		marco = Libro.caja(Color(0.06, 0.145, 0.12, 0.97), Libro.ORO)
+		# I9-05: el marco de las subpantallas lleva esquinas suaves y sombra, como el Libro.
+		var redondeado := Libro.panel_casa(Color(0.06, 0.145, 0.12, 0.97), Libro.ORO)
+		redondeado.set_corner_radius_all(10)
+		marco = redondeado
 	_panel.add_theme_stylebox_override("panel", marco)
 	negro_visible(en_inicio)
 	for hijo in _contenido.get_children():
 		_contenido.remove_child(hijo)
 		hijo.queue_free()
 	botones.clear()
+	panel_opciones = null
+	panel_mando = null
 	match nombre:
 		"inicio":
 			_marco(Rect2(70, 92, 540, 612))
@@ -182,16 +195,42 @@ func abrir(nombre: String) -> void:
 			_boton("Opciones", abrir.bind("opciones"))
 			_boton("Volver al inicio", _pedir_inicio)
 		"opciones":
-			_marco(Rect2(200, 150, 1040, 500))
+			_marco(Rect2(150, 90, 1140, 560))
 			_titulo("Opciones", 40)
 			var opciones := PanelOpciones.new()
+			panel_opciones = opciones
 			_contenido.add_child(opciones)
 			opciones.construir(audio)
 			opciones.movimiento_cambiado.connect(movimiento_cambiado.emit)
 			opciones.lectura_cambiada.connect(lectura_cambiada.emit)
+			opciones.configurar_mando.connect(abrir.bind("configurar_mando"))
 			_separador()
 			_boton("Volver", abrir.bind(_raiz))
-			opciones.movimiento.grab_focus()
+			# I9-05: al volver de «Configurar mando», el foco vuelve a su botón.
+			(opciones.boton_mando if desde == "configurar_mando" else opciones.primer_foco()).grab_focus()
+		"configurar_mando":
+			_marco(Rect2(60, 40, 1320, 660))
+			_titulo("Configurar mando", 40)
+			var mando := PanelMando.new()
+			panel_mando = mando
+			_contenido.add_child(mando)
+			mando.construir()
+			_separador()
+			_boton("Volver", abrir.bind("opciones"))
+			var foco := mando.primer_foco()
+			if foco != null:
+				foco.grab_focus.call_deferred()
+		"controles":
+			_marco(Rect2(150, 60, 1140, 620))
+			_titulo("Controles", 40)
+			var guia := GuiaControles.new()
+			guia.name = "GuiaControles"
+			guia.alto_cuerpo = 400.0
+			guia.contexto = "Exploración"
+			_contenido.add_child(guia)
+			_separador()
+			_boton("Volver", abrir.bind("como_jugar"))
+			guia.botones_pestana[0].grab_focus.call_deferred()
 		"creditos":
 			_marco(Rect2(370, 150, 700, 500))
 			_titulo("Créditos", 40)
@@ -208,10 +247,19 @@ func abrir(nombre: String) -> void:
 			_titulo("Cómo jugar", 40)
 			for fila: Array in GUIA_RAPIDA:
 				_contenido.add_child(Libro.rotulo(fila[0], 22, Libro.ORO, true))
-				_texto(str(fila[1]).format({"interactuar": Acciones.tecla(Acciones.INTERACTUAR), "mapa": Acciones.tecla(Acciones.MAPA)}), false)
+				var mover := "El stick izquierdo o la cruceta" if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO else "WASD o flechas"
+				_texto(str(fila[1]).format({"mover": mover, "interactuar": _atajo(Acciones.INTERACTUAR), "mapa": _atajo(Acciones.MAPA)}), false)
 			_separador()
-			_nota("     ".join([Acciones.rotulo_previo("Pertenencias", Acciones.INVENTARIO), Acciones.rotulo_previo("Reglas de la mesa", Acciones.AYUDA), Acciones.rotulo_previo("Sonido", Acciones.SONIDO), Acciones.rotulo_previo("Pausa", Acciones.PAUSA)]))
+			# I9-05: los atajos se dibujan como teclas (o glifos del mando) y siguen al dispositivo.
+			var atajos := FilaAtajos.new()
+			atajos.name = "Atajos"
+			atajos.atajos = [[Acciones.INVENTARIO, "Pertenencias"], [Acciones.AYUDA, "Reglas de la mesa"], [Acciones.SONIDO, "Sonido"], [Acciones.PAUSA, "Pausa"]]
+			_contenido.add_child(atajos)
+			_separador()
+			_boton("Ver los controles", abrir.bind("controles"))
 			_boton("Volver", abrir.bind(_raiz))
+			if desde == "controles":
+				botones[0].grab_focus()
 		"inventario":
 			_marco(Rect2(370, 140, 700, 530))
 			_titulo("Tus pertenencias", 40)
@@ -336,6 +384,23 @@ func _ajustar_marco() -> void:
 	_panel.position.y = maxf(20, inferior - _panel.size.y)
 	_contenido.size.y = _panel.size.y - 64
 
+## I9-05e: «Cómo jugar» nombra los controles del dispositivo en uso; al cambiar de dispositivo
+## se vuelve a escribir sin perder el botón enfocado.
+func _al_cambiar_dispositivo() -> void:
+	if not is_visible_in_tree() or pantalla != "como_jugar":
+		return
+	var indice := botones.find(get_viewport().gui_get_focus_owner())
+	var previo := _indice_previo # El botón de la raíz al que se vuelve después.
+	abrir("como_jugar")
+	_indice_previo = previo
+	if indice >= 0 and indice < botones.size():
+		botones[indice].grab_focus()
+
+## Atajo que se nombra en un texto: el del dispositivo en uso, o la tecla con el ratón.
+static func _atajo(accion: StringName) -> String:
+	var visible := Acciones.atajo_visible(accion)
+	return visible if not visible.is_empty() else Acciones.tecla(accion)
+
 func _titulo(texto: String, puntos: int) -> void:
 	_contenido.add_child(Libro.rotulo(texto, puntos, Libro.PAPEL, true))
 
@@ -377,7 +442,7 @@ func _boton(texto: String, accion: Callable) -> void:
 			boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color("dcc391"), Libro.ORO, 44))
 			boton.add_theme_stylebox_override("hover", Libro.caja_boton(Libro.PAPEL, Libro.ORO, 44))
 			boton.add_theme_stylebox_override("pressed", Libro.caja_boton(Color("c6a976"), Libro.ORO, 44, 1))
-	elif texto == "Volver" and pantalla in ["opciones", "creditos", "como_jugar", "inventario"]:
+	elif texto in ["Volver", "Ver los controles"] and pantalla in ["opciones", "creditos", "como_jugar", "inventario", "configurar_mando", "controles"]:
 		# A2: el cierre de una subpantalla es una pieza acotada, no una barra de todo el ancho.
 		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		boton.custom_minimum_size = Vector2(280, 44)
@@ -398,7 +463,7 @@ func _boton(texto: String, accion: Callable) -> void:
 		audio.vincular_boton(boton)
 	_contenido.add_child(boton)
 	botones.append(boton)
-	if botones.size() == 1 and pantalla != "opciones":
+	if botones.size() == 1 and not pantalla in ["opciones", "configurar_mando", "controles"]:
 		boton.grab_focus()
 
 ## Esc: desde una subpantalla vuelve a la raíz; desde la pausa reanuda; en el inicio, nada.
@@ -410,6 +475,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 			reanudar.emit()
 		elif pantalla == "confirmar":
 			abrir("pausa")
+		elif PADRES.has(pantalla):
+			abrir(PADRES[pantalla])
 		elif pantalla != "inicio":
 			abrir(_raiz)
 		else:
