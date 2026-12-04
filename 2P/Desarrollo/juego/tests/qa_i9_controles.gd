@@ -2,7 +2,7 @@ extends SceneTree
 ## Capturas de I9-05 e I9-05a–e al 100 % y al 140 % del tamaño de texto: Opciones con el foco en
 ## un deslizador y en un interruptor, «Configurar mando» (lista, espera y conflicto), «Cómo
 ## jugar» y «Controles» con teclado y con mando, el libro de la mesa («Patrones y puntos» y «A tu
-## ritmo») y «Saltar escena» con el foco. El mando se simula: estas capturas no sustituyen la
+## ritmo»), «Saltar escena» con el foco y el cambio de pestaña durante una espera (I9-A5). El mando se simula: estas capturas no sustituyen la
 ## prueba con un DualSense físico. Sin ventana visible:
 ## godot --path . --resolution 1024x576 --position 30000,30000 --script res://tests/qa_i9_controles.gd
 const DESTINO := "res://exportaciones/qa/i9_controles"
@@ -72,6 +72,11 @@ func _r() -> void:
 		panel.recibir(JOY_BUTTON_X)
 		await _foto("06_configurar_mando_conflicto" + t)
 		panel.cancelar()
+		# I9-A5 e I9-V2: cambiar de pestaña durante una espera la cancela y el foco acompaña.
+		panel.guia.botones_pestana[1].grab_focus()
+		panel.elegir(&"lectura_historial")
+		panel.guia.elegir_contexto("Mesa")
+		await _foto("15_configurar_mando_cambio_pestana" + t)
 		await _quitar(j)
 		# I9-05 y I9-05e: «Cómo jugar» y «Controles» con teclado y con mando.
 		_usar(0)

@@ -54,7 +54,62 @@ func test_un_archivo_danado_se_recupera_de_la_copia() -> void:
 	assert_true(AjustesJuego.movimiento_reducido())
 	assert_true(AjustesJuego.prologo_visto(), "Progreso narrativo recuperado")
 	assert_eq(AjustesJuego.lectura("opacidad"), 96, "Solo se pierde el último cambio")
-	assert_engine_error_count(1, "El archivo dañado se informa al leerlo")
+	assert_engine_error_count(2, "El archivo dañado se informa al leerlo y al decidir si renueva la copia")
+
+func _preferencias_completas() -> void:
+	AjustesJuego.guardar_lectura("tamano_texto", 130)
+	AjustesJuego.guardar_mando({"lectura_historial": JOY_BUTTON_MISC1})
+	AjustesJuego.marcar_leidas(PackedStringArray(["guion#a#1"]))
+
+func _comprobar_preferencias(motivo: String) -> void:
+	assert_eq(AjustesJuego.lectura("tamano_texto"), 130, "Preferencia: " + motivo)
+	assert_eq(int(AjustesJuego.mando().get("lectura_historial", -1)), JOY_BUTTON_MISC1, "Reasignación: " + motivo)
+	assert_true(AjustesJuego.linea_leida("guion#a#1"), "Línea leída: " + motivo)
+
+func _mover(origen: String, destino: String) -> void:
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(origen), ProjectSettings.globalize_path(destino))
+
+func _quitar(archivo: String) -> void:
+	if FileAccess.file_exists(archivo):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(archivo))
+
+# I9-A8: sin archivo principal, la copia válida se recupera y se reescribe como principal.
+func test_sin_principal_se_recupera_de_la_copia() -> void:
+	_preferencias_completas()
+	_quitar(AjustesJuego.ruta + ".bak")
+	_mover(AjustesJuego.ruta, AjustesJuego.ruta + ".bak")
+	AjustesJuego.recargar()
+	_comprobar_preferencias("desde .bak")
+	assert_push_warning("recuperadas")
+	assert_true(FileAccess.file_exists(AjustesJuego.ruta), "Se vuelve a escribir el principal")
+	AjustesJuego.recargar()
+	_comprobar_preferencias("en el siguiente arranque")
+
+func test_sin_principal_se_recupera_del_temporal() -> void:
+	_preferencias_completas()
+	_quitar(AjustesJuego.ruta + ".bak")
+	_mover(AjustesJuego.ruta, AjustesJuego.ruta + ".tmp")
+	AjustesJuego.recargar()
+	_comprobar_preferencias("desde .tmp")
+	assert_push_warning("recuperadas")
+	assert_false(FileAccess.file_exists(AjustesJuego.ruta + ".tmp"), "El temporal pasa a ser el principal")
+	AjustesJuego.recargar()
+	_comprobar_preferencias("en el siguiente arranque")
+
+# I9-A9: un principal dañado en disco no sustituye al último respaldo válido.
+func test_un_principal_danado_no_pisa_el_respaldo() -> void:
+	AjustesJuego.guardar_lectura("velocidad", 40)
+	AjustesJuego.guardar_lectura("velocidad", 50) # El .bak tiene 40; el principal, 50.
+	_escribir(AjustesJuego.ruta, "[lectura
+roto = = =")
+	AjustesJuego.guardar_lectura("opacidad", 70) # Lo cargado en memoria sigue vivo.
+	var copia := ConfigFile.new()
+	assert_eq(copia.load(AjustesJuego.ruta + ".bak"), OK, "El respaldo sigue legible")
+	assert_eq(int(copia.get_value("lectura", "velocidad")), 40, "y conserva su contenido")
+	var actual := ConfigFile.new()
+	assert_eq(actual.load(AjustesJuego.ruta), OK, "El principal vuelve a ser válido")
+	assert_eq(int(actual.get_value("lectura", "opacidad")), 70)
+	assert_engine_error_count(1, "Solo la comprobación del principal dañado informa del error")
 
 func test_un_guardado_interrumpido_no_pierde_el_archivo() -> void:
 	AjustesJuego.guardar_lectura("opacidad", 70)

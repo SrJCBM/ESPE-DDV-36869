@@ -35,7 +35,7 @@ func construir() -> void:
 	guia.custom_minimum_size = Vector2(790, 0)
 	guia.contexto = "Exploración"
 	add_child(guia)
-	guia.contexto_cambiado.connect(func(_c: String) -> void: _llenar_lista())
+	guia.contexto_cambiado.connect(_al_cambiar_contexto)
 	var derecha := VBoxContainer.new()
 	derecha.custom_minimum_size = Vector2(350, 0)
 	derecha.add_theme_constant_override("separation", 8)
@@ -63,10 +63,38 @@ func construir() -> void:
 	boton_restaurar.custom_minimum_size.x = 350
 	derecha.add_child(boton_restaurar)
 	_llenar_lista()
-	if Input.get_connected_joypads().is_empty():
+	_avisar_conexion()
+	var dispositivo := get_node_or_null(^"/root/DispositivoEntrada")
+	if dispositivo != null:
+		dispositivo.conexion_cambiada.connect(_al_cambiar_conexion)
+
+## Aviso según haya o no un mando conectado.
+func _avisar_conexion() -> void:
+	var dispositivo := get_node_or_null(^"/root/DispositivoEntrada")
+	var hay: bool = dispositivo.hay_mando() if dispositivo != null else not Input.get_connected_joypads().is_empty()
+	if not hay:
 		_avisar("No hay ningún mando conectado. Conéctalo para reasignar sus botones.")
 	else:
 		_avisar("Elige una acción y pulsa el botón nuevo. ✕, ○, Opciones y la cruceta están reservados.")
+
+## I9-A7: conectar o desconectar el mando actualiza el aviso al momento. Si se queda sin mando
+## mientras espera un botón, la reasignación se cancela.
+func _al_cambiar_conexion(_dispositivo: int, _conectado: bool) -> void:
+	if not is_inside_tree():
+		return
+	var dispositivo := get_node_or_null(^"/root/DispositivoEntrada")
+	if estado != Estado.LISTA and dispositivo != null and not dispositivo.hay_mando():
+		_abandonar()
+	if estado == Estado.LISTA:
+		_avisar_conexion()
+
+## I9-A5: cambiar de pestaña cancela la reasignación en curso sin aplicar nada; la lista nueva
+## queda operable y el foco se queda en la pestaña.
+func _al_cambiar_contexto(_contexto: String) -> void:
+	if estado != Estado.LISTA:
+		_abandonar()
+		_avisar("Reasignación cancelada al cambiar de contexto.")
+	_llenar_lista()
 
 func primer_foco() -> Control:
 	return guia.botones_pestana[0] if not guia.botones_pestana.is_empty() else null
@@ -200,6 +228,16 @@ func restaurar() -> void:
 	_terminar()
 	boton_restaurar.grab_focus()
 
+## Vuelve a la lista sin tocar asignaciones ni mover el foco.
+func _abandonar() -> void:
+	estado = Estado.LISTA
+	_boton_pendiente = -1
+	accion_elegida = &""
+	guia.accion_resaltada = &""
+	boton_intercambiar.hide()
+	boton_cancelar.hide()
+	_rotular()
+
 func _terminar() -> void:
 	var accion := accion_elegida
 	estado = Estado.LISTA
@@ -230,6 +268,7 @@ func _input(evento: InputEvent) -> void:
 		elif evento is InputEventKey and evento.pressed and not evento.echo and evento.is_action(&"ui_cancel"):
 			cancelar()
 			get_viewport().set_input_as_handled()
-	elif estado == Estado.CONFLICTO and Acciones.es_pulsacion(evento) and evento.is_action(&"ui_cancel"):
+	# I9-A6: Opciones del mando también cancela el conflicto, en lugar de salir de la pantalla.
+	elif estado == Estado.CONFLICTO and Acciones.es_pulsacion(evento) and (evento.is_action(&"ui_cancel") or evento.is_action(Acciones.PAUSA)):
 		cancelar()
 		get_viewport().set_input_as_handled()

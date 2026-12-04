@@ -325,7 +325,9 @@ func _gui_input(evento: InputEvent) -> void:
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
 		return
-	if evento.is_action_pressed(Acciones.VOLVER) or (evento is InputEventKey and evento.keycode == KEY_B):
+	# I9-A4: Opciones del mando (PAUSA) también cierra la baraja; antes llegaba al menú y lo
+	# cambiaba a la pausa detrás de ella.
+	if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.PAUSA) or (evento is InputEventKey and evento.keycode == KEY_B):
 		cerrar()
 	elif boton_volver.has_focus() and (evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR)):
 		boton_volver.pressed.emit()

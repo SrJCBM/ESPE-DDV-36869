@@ -107,16 +107,64 @@ func _reconstruir() -> void:
 	var tamano := maxi(Tipografia.MINIMA, mini(Tipografia.lectura(puntos), floori(size.y / 7.0 / 2.7)))
 	var ancho_columna := maxf(120.0, (size.x - DISENO.x * _escala()) * 0.5 - 18.0)
 	var resaltado := boton_resaltado()
-	for lado in ["izquierda", "derecha"]:
-		var botones: Array = ORDEN[lado]
-		var paso := size.y / botones.size()
-		for indice in range(botones.size()):
-			var boton: int = botones[indice]
-			var fila := _fila(boton, tamano, ancho_columna, boton == resaltado)
-			fila.position = Vector2(0.0 if lado == "izquierda" else size.x - ancho_columna, paso * indice + (paso - fila.size.y) * 0.5)
-			add_child(fila)
-			_filas[boton] = fila
+	# I9-V1: un rótulo largo puede envolverse en tres líneas. Las filas de cada columna se
+	# reparten sin solaparse; si aun así no caben, la letra baja un punto hasta el mínimo.
+	while true:
+		var columnas := {}
+		var cabe := true
+		for lado in ["izquierda", "derecha"]:
+			var filas: Array[PanelContainer] = []
+			for boton: int in ORDEN[lado]:
+				filas.append(_fila(boton, tamano, ancho_columna, boton == resaltado))
+			columnas[lado] = filas
+			cabe = _repartir(filas, ORDEN[lado], lado, ancho_columna, tamano) and cabe
+		if cabe or tamano <= Tipografia.MINIMA:
+			for lado in columnas:
+				for i in columnas[lado].size():
+					var fila: PanelContainer = columnas[lado][i]
+					add_child(fila)
+					_filas[ORDEN[lado][i]] = fila
+			break
+		for lado in columnas:
+			for fila in columnas[lado]:
+				fila.free()
+		tamano -= 1
 	queue_redraw()
+
+## Coloca las filas de una columna: cada una centrada en su hueco y, si se solapan, empujadas
+## hacia abajo y luego hacia arriba desde el borde. Devuelve si caben sin tocarse.
+func _repartir(filas: Array[PanelContainer], botones: Array, lado: String, ancho_columna: float, tamano: int) -> bool:
+	const SEPARACION := 4.0
+	var paso := size.y / filas.size()
+	var x := 0.0 if lado == "izquierda" else size.x - ancho_columna
+	var alto := 0.0
+	for i in filas.size():
+		var fila := filas[i]
+		fila.size = Vector2(ancho_columna, alto_fila(botones[i], tamano, ancho_columna))
+		fila.position = Vector2(x, paso * i + (paso - fila.size.y) * 0.5)
+		alto += fila.size.y + (SEPARACION if i > 0 else 0.0)
+	for i in range(1, filas.size()):
+		var tope := filas[i - 1].position.y + filas[i - 1].size.y + SEPARACION
+		filas[i].position.y = maxf(filas[i].position.y, tope)
+	var fondo := size.y
+	for i in range(filas.size() - 1, -1, -1):
+		filas[i].position.y = minf(filas[i].position.y, fondo - filas[i].size.y)
+		fondo = filas[i].position.y - SEPARACION
+	return alto <= size.y and filas[0].position.y >= 0.0
+
+## Alto de una fila medido con la fuente: el texto envuelto en el ancho que le deja el glifo.
+func alto_fila(boton: int, tamano: int, ancho: float) -> float:
+	var fuente: Font = Libro.SANS
+	var glifo_texto := glifo(boton)
+	var tamano_glifo := Tipografia.tamano(tamano - 2) if glifo_texto.length() > 2 else (tamano + 6 if boton == JOY_BUTTON_X else tamano)
+	var ancho_glifo := maxf(tamano * 2.1, fuente.get_string_size(glifo_texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano_glifo).x + 12.0)
+	var libre := maxf(20.0, ancho - 12.0 - 8.0 - ancho_glifo)
+	var texto := fuente.get_multiline_string_size(rotulo_de(boton), HORIZONTAL_ALIGNMENT_LEFT, libre, tamano,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+	# Como Label: líneas de la altura de la fuente separadas por el interlineado del tema (3).
+	var linea := fuente.get_height(tamano)
+	var lineas := maxi(1, roundi(texto.y / linea))
+	return maxf(tamano * 1.6, lineas * linea + (lineas - 1) * 3.0) + 4.0
 
 func _fila(boton: int, tamano: int, ancho: float, destacada: bool) -> PanelContainer:
 	var fila := PanelContainer.new()

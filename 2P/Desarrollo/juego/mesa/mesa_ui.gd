@@ -552,7 +552,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	var volver := evento.is_action_pressed(Acciones.VOLVER)
 	if modal.visible:
-		if volver:
+		# I9-A3: Opciones del mando (PAUSA sin VOLVER) también la atiende el modal de arriba;
+		# antes llegaba al casino y abría la pausa encima del modal.
+		if volver or evento.is_action_pressed(Acciones.PAUSA):
 			cerrar_modal()
 			get_viewport().set_input_as_handled()
 		return

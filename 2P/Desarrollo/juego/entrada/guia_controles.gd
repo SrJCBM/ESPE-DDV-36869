@@ -99,8 +99,12 @@ func elegir_contexto(nombre: String) -> void:
 	if nombre == contexto:
 		return
 	contexto = nombre
+	var foco := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	for boton in botones_pestana:
 		boton.set_pressed_no_signal(boton.text == nombre)
+		# I9-V2: si el foco estaba en otra pestaña, acompaña a la que muestra su contenido.
+		if boton.text == nombre and foco in botones_pestana and foco != boton:
+			boton.grab_focus()
 	_reconstruir()
 	contexto_cambiado.emit(nombre)
 

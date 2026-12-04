@@ -46,7 +46,9 @@ static func _guardar_archivo() -> bool:
 	_archivo.set_value("meta", "version", VERSION)
 	var error := _archivo.save(temporal)
 	var destino := ProjectSettings.globalize_path(ruta)
-	if error == OK and FileAccess.file_exists(ruta):
+	# I9-A9: la copia solo se renueva con un principal que se pueda leer; uno dañado en disco
+	# no sustituye al último respaldo válido.
+	if error == OK and _legible(ruta):
 		var copia := ProjectSettings.globalize_path(ruta + ".bak")
 		if FileAccess.file_exists(ruta + ".bak"):
 			DirAccess.remove_absolute(copia)
@@ -62,19 +64,27 @@ static func _guardar_archivo() -> bool:
 static func _cargado() -> ConfigFile:
 	if _archivo == null:
 		_archivo = ConfigFile.new()
-		if FileAccess.file_exists(ruta) and _archivo.load(ruta) != OK:
-			# Archivo dañado: se intenta el temporal completo de un guardado interrumpido y,
-			# si no, la copia anterior. Sin ninguno, todo vale lo predeterminado.
+		var recuperado := false
+		# I9-A8: sin principal legible (ausente o dañado) se intenta el temporal completo de un
+		# guardado interrumpido y, si no, la copia anterior. Sin ninguno, todo vale lo
+		# predeterminado y no se escribe nada.
+		if not FileAccess.file_exists(ruta) or _archivo.load(ruta) != OK:
 			_archivo = ConfigFile.new()
 			for respaldo in [ruta + ".tmp", ruta + ".bak"]:
 				var candidato := ConfigFile.new()
 				if FileAccess.file_exists(respaldo) and candidato.load(respaldo) == OK:
 					_archivo = candidato
+					recuperado = true
 					push_warning("Preferencias recuperadas de %s" % respaldo)
 					break
-		if _migrar(_archivo):
+		# Lo recuperado se escribe ya como principal para el siguiente arranque.
+		if _migrar(_archivo) or recuperado:
 			_guardar_archivo()
 	return _archivo
+
+## Si el archivo existe y se puede leer como ConfigFile.
+static func _legible(archivo: String) -> bool:
+	return FileAccess.file_exists(archivo) and ConfigFile.new().load(archivo) == OK
 
 ## Lleva un archivo antiguo al formato actual. Devuelve si hubo cambios que escribir.
 static func _migrar(archivo: ConfigFile) -> bool:

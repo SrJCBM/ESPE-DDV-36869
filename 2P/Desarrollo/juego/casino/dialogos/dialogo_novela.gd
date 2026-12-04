@@ -333,7 +333,7 @@ func _ready() -> void:
 	boton_saltar.custom_minimum_size = Vector2(130, 40)
 	boton_saltar.add_theme_stylebox_override("focus", Libro.foco_redondeado(8, 3))
 	boton_saltar.add_theme_color_override("font_focus_color", Libro.PAPEL)
-	boton_saltar.focus_exited.connect(func() -> void: _foco_antes_de_saltar = null)
+	boton_saltar.focus_exited.connect(_al_salir_de_saltar)
 	boton_saltar.add_theme_font_override("font", Libro.SANS)
 	boton_saltar.add_theme_font_size_override("font_size", 16)
 	boton_saltar.add_theme_color_override("font_color", MUTED)
@@ -987,6 +987,8 @@ func completar() -> void:
 		botones.append(boton)
 		if botones.size() == 1:
 			boton.focus_neighbor_top = boton.get_path_to(boton_saltar) if boton_saltar.visible else NodePath()
+			# I9-A2: y de vuelta, ↓ desde «Saltar escena» regresa a la primera respuesta.
+			boton_saltar.focus_neighbor_bottom = boton_saltar.get_path_to(boton) if boton_saltar.visible else NodePath()
 	respuestas.size = Vector2(ancho, 0)
 	respuestas.position.x = (BASE.x - ancho) * 0.5
 	_colocar_respuestas()
@@ -1048,6 +1050,7 @@ func _quitar_respuestas() -> void:
 		respuestas.remove_child(boton)
 		boton.queue_free()
 	botones.clear()
+	boton_saltar.focus_neighbor_bottom = NodePath()
 
 func _process(delta: float) -> void:
 	if not visible or panel_historial.visible:
@@ -1194,6 +1197,18 @@ func devolver_foco_saltar() -> void:
 	else:
 		boton_saltar.release_focus()
 	_foco_antes_de_saltar = null
+
+## I9-A1: si el foco pasa a otra respuesta, se olvida el origen; si lo toma una capa encima
+## (Historial, Pausa) o queda sin dueño un momento, se conserva para volver a él con ○.
+func _al_salir_de_saltar() -> void:
+	_olvidar_origen_si_procede.call_deferred()
+
+func _olvidar_origen_si_procede() -> void:
+	if not is_inside_tree():
+		return
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco != null and foco != boton_saltar and (foco in botones or not is_instance_valid(_foco_antes_de_saltar)):
+		_foco_antes_de_saltar = null
 
 func _colocar_saltar() -> void:
 	boton_saltar.position.x = BASE.x - 40 - boton_saltar.size.x
