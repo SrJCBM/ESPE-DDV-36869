@@ -324,6 +324,10 @@ func _continuar_desde_menu() -> void:
 
 ## Guarda el intento si se puede: con invitación, sin derrota y fuera de una mesa.
 func guardar() -> void:
+	# N-5: un viaje que ya llegó a su final no se vuelve a escribir (por ejemplo, al cerrar la
+	# ventana durante los créditos); «Continuar» no debe reabrir la sala del Dueño.
+	if campana.historia.has("viaje.contado"):
+		return
 	if guardado_activo and not is_instance_valid(mesa):
 		SesionGuardada.guardar(campana, sala, visitante.position)
 
@@ -589,6 +593,9 @@ func examinar(nota := "") -> void:
 
 ## Prólogo de novela visual antes de la entrada (I5-10). Al terminar o saltarlo, el jugador
 ## aparece frente a la fachada con el control.
+## Motivo del viaje anterior mientras se repite el prólogo; vacío fuera de él.
+var _motivo_previo := ""
+
 func iniciar_prologo() -> void:
 	_olvidar_prologo()
 	reproducir_cinematica(GuionCasino.PROLOGO, _completar_prologo)
@@ -596,13 +603,18 @@ func iniciar_prologo() -> void:
 ## N-7: al repetir el prólogo, sus elecciones se vuelven a tomar; las del intento anterior
 ## (invitación quemada, farolero) no deben sobrevivir si ahora se elige otra cosa.
 func _olvidar_prologo() -> void:
+	_motivo_previo = str(campana.historia.get("motivo", ""))
 	for clave in GuionCasino.CLAVES_PROLOGO:
 		if clave != "prologo_visto":
 			campana.historia.erase(clave)
 
 ## Al terminar o saltar el prólogo (H-09): las elecciones hechas se conservan y las que faltan
-## toman el valor canónico (sin motivo, «taller»).
+## toman el valor canónico (sin motivo, «taller»). Si se salta un prólogo repetido antes de
+## elegir un motivo nuevo, se conserva el del viaje anterior.
 func _completar_prologo() -> void:
+	if not campana.historia.has("motivo") and not _motivo_previo.is_empty():
+		campana.historia["motivo"] = _motivo_previo
+	_motivo_previo = ""
 	for clave in GuionCasino.PROLOGO_POR_DEFECTO:
 		if not campana.historia.has(clave):
 			campana.historia[clave] = GuionCasino.PROLOGO_POR_DEFECTO[clave]

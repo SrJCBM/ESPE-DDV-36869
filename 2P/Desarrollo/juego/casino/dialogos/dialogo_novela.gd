@@ -108,6 +108,15 @@ var boton_saltar: Button
 ## Id del fondo visible, o vacío.
 var fondo_actual := ""
 var _sombra: ColorRect
+## N-6: velo de la narración NVL: menor sobre una ilustración, mayor sobre fondo oscuro.
+const VELO_NVL_CG := 0.70
+const VELO_NVL_OSCURO := 0.80
+## Contraste mínimo del texto NVL contra la parte más clara de la ilustración velada (7:1).
+const CONTRASTE_NVL := 7.0
+const COLOR_VELO := Color(0.01, 0.03, 0.02)
+## Sombra extra detrás del texto cuando una ilustración clara no llega al contraste mínimo.
+var velo_texto: Panel
+static var _tonos_claros := {}
 var _marco_nvl: Panel
 var _caja: Panel
 var _placa: Panel
@@ -179,6 +188,19 @@ func _ready() -> void:
 	_sombra.size = BASE
 	_sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sombra)
+	velo_texto = Panel.new()
+	velo_texto.name = "VeloTexto"
+	velo_texto.position = PAGINA.position - Vector2(24, 18)
+	velo_texto.size = PAGINA.size + Vector2(48, 36)
+	velo_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mancha := StyleBoxFlat.new()
+	mancha.bg_color = Color(COLOR_VELO, 1.0)
+	mancha.set_corner_radius_all(18)
+	mancha.shadow_color = Color(COLOR_VELO, 1.0)
+	mancha.shadow_size = 36
+	velo_texto.add_theme_stylebox_override("panel", mancha)
+	velo_texto.hide()
+	add_child(velo_texto)
 	_marco_nvl = Panel.new()
 	_marco_nvl.position = Vector2(20, 20)
 	_marco_nvl.size = BASE - Vector2(40, 40)
@@ -592,8 +614,14 @@ func _aplicar_modo() -> void:
 	# La narración y las tarjetas dejan ver la ilustración entera.
 	if escenario != null:
 		escenario.visible = adv
-	# H-08: la narración sobre ilustraciones cargadas (las notas) necesita más velo para leerse.
-	_sombra.color = Color(0.01, 0.03, 0.02, 0.45 if adv else (0.80 if modo == "nvl" else 0.6))
+	# H-08 y N-6: la narración NVL vela la ilustración al 70 % y un fondo oscuro sin CG al 80 %.
+	# Si la parte clara de la ilustración no llega a 7:1 con el texto, se oscurece la página.
+	var con_cg := modo == "nvl" and fondo.visible and fondo.texture != null
+	var velo_nvl := VELO_NVL_CG if con_cg else VELO_NVL_OSCURO
+	_sombra.color = Color(COLOR_VELO, 0.45 if adv else (velo_nvl if modo == "nvl" else 0.6))
+	var refuerzo := refuerzo_texto(fondo.texture) if con_cg else 0.0
+	velo_texto.visible = refuerzo > 0.0
+	velo_texto.self_modulate.a = refuerzo
 	if modo == "tarjeta":
 		_pagina_desplazable.position = Vector2(220, 200)
 		_pagina_desplazable.size = Vector2(1000, 400)
@@ -643,6 +671,60 @@ func _ajustar_texto() -> void:
 	retrato.position.y = _caja.position.y - retrato.size.y
 	if is_instance_valid(_anexo):
 		_anexo.position.y = _caja.position.y - 78
+
+## Luminancia relativa de un color sRGB (WCAG).
+static func luminancia(color: Color) -> float:
+	var lineal := func(v: float) -> float: return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
+	return 0.2126 * lineal.call(color.r) + 0.7152 * lineal.call(color.g) + 0.0722 * lineal.call(color.b)
+
+static func contraste(a: Color, b: Color) -> float:
+	var la := luminancia(a)
+	var lb := luminancia(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+## Tono claro (percentil 90) de la ilustración en la zona de la página NVL, como lo cubre el
+## fondo a pantalla completa. Se calcula una vez por textura.
+static func tono_claro(textura: Texture2D) -> Color:
+	if textura == null:
+		return Color.BLACK
+	var clave := textura.resource_path if not textura.resource_path.is_empty() else str(textura.get_instance_id())
+	if _tonos_claros.has(clave):
+		return _tonos_claros[clave]
+	var imagen := textura.get_image()
+	if imagen == null:
+		return Color.BLACK
+	imagen = imagen.duplicate()
+	if imagen.is_compressed():
+		imagen.decompress()
+	# Cubre el lienzo de 1440 × 810 como STRETCH_KEEP_ASPECT_COVERED y mira la página.
+	var escala := maxf(BASE.x / imagen.get_width(), BASE.y / imagen.get_height())
+	var visible := BASE / escala
+	var origen := (Vector2(imagen.get_size()) - visible) * 0.5
+	var zona := Rect2(origen + PAGINA.position / escala, PAGINA.size / escala)
+	var recorte := imagen.get_region(Rect2i(zona))
+	recorte.resize(64, 40, Image.INTERPOLATE_BILINEAR)
+	var tonos: Array[Color] = []
+	for y in recorte.get_height():
+		for x in recorte.get_width():
+			tonos.append(recorte.get_pixel(x, y))
+	tonos.sort_custom(func(a: Color, b: Color) -> bool: return luminancia(a) < luminancia(b))
+	var claro := tonos[int(tonos.size() * 0.9)]
+	_tonos_claros[clave] = claro
+	return claro
+
+## Opacidad extra detrás del texto NVL para que la parte clara de la ilustración, ya velada
+## al 70 %, quede a 7:1 del texto. 0 si el velo basta.
+static func refuerzo_texto(textura: Texture2D) -> float:
+	if textura == null:
+		return 0.0
+	var visto := tono_claro(textura).lerp(COLOR_VELO, VELO_NVL_CG)
+	if contraste(Libro.PAPEL, visto) >= CONTRASTE_NVL:
+		return 0.0
+	for paso in range(1, 18):
+		var alfa := paso * 0.05
+		if contraste(Libro.PAPEL, visto.lerp(COLOR_VELO, alfa)) >= CONTRASTE_NVL:
+			return alfa
+	return 0.85
 
 ## Cambia el fondo si la intervención trae otro. Sin archivo, dibuja la ilustración pendiente.
 func _poner_fondo(id: String) -> void:
@@ -1086,7 +1168,7 @@ func _registrar_lectura() -> void:
 
 ## Controles de lectura que se ocultan para mirar la ilustración.
 func _interfaz_lectura() -> Array[CanvasItem]:
-	var lista: Array[CanvasItem] = [_sombra, _marco_nvl, _caja, _placa, nombre, texto, _pagina_desplazable,
+	var lista: Array[CanvasItem] = [_sombra, velo_texto, _marco_nvl, _caja, _placa, nombre, texto, _pagina_desplazable,
 		indicacion, respuestas, barra, cara, retrato, _velo_decision, boton_saltar]
 	if is_instance_valid(_anexo):
 		lista.append(_anexo)

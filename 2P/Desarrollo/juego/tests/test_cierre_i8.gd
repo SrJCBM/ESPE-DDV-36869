@@ -325,7 +325,9 @@ func test_repetir_el_prologo_no_arrastra_elecciones_del_intento_anterior() -> vo
 	for clave in ["quemo_invitacion", "farolero_hablo", "farolero", "motivo"]:
 		assert_false(juego.campana.historia.has(clave), "N-7: %s se vuelve a elegir" % clave)
 	juego.historia.saltar()
-	assert_eq(juego.campana.historia.get("motivo"), "taller")
+	# Decisión de Julio tras la auditoría: saltar sin elegir conserva el motivo del viaje anterior;
+	# las demás elecciones del prólogo no se arrastran.
+	assert_eq(juego.campana.historia.get("motivo"), "ignacio")
 	assert_false(juego.campana.historia.has("quemo_invitacion"))
 
 func test_al_90_por_ciento_no_se_baja_del_minimo() -> void:
