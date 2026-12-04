@@ -1,6 +1,6 @@
 # Auditoría de I9 sobre `545484e`
 
-Informe compartido en el chat y trasladado al repositorio para que Kenned pueda reproducir los once hallazgos. La revisión visual se hizo a 1024 × 576, con tamaño de texto al 100 % y al 140 %. Los nombres de las capturas son los citados por el auditor. [Plan de I9 y criterios de cierre](../ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned)
+Informe compartido en el chat y trasladado al repositorio para que Kenned pueda reproducir los once hallazgos. La revisión visual se hizo a 1024 × 576, con tamaño de texto al 100 % y al 140 %. Se adjuntan cuatro reproducciones a 1024 × 576 con texto al 140 %, generadas con `tests/qa_i9_controles.gd` sobre el código de `545484e`. Las exportaciones locales con esos nombres estaban a 1280 × 720. [Plan de I9 y criterios de cierre](../ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned)
 
 ## Hallazgos visuales
 
@@ -12,7 +12,7 @@ Informe compartido en el chat y trasladado al repositorio para que Kenned pueda 
 
 **Cierre.** Los dos rótulos permanecen separados y legibles en ambos estados. Repetir a 1024 × 576 al 100 % y al 140 %.
 
-**Evidencia citada.** `05_configurar_mando_espera_140.png` y `06_configurar_mando_conflicto_140.png`.
+**Capturas.** [Espera de botón](I9_545484e/05_configurar_mando_espera_140.png) y [conflicto](I9_545484e/06_configurar_mando_conflicto_140.png).
 
 ### I9-V2 · Anillo de foco desalineado de la pestaña activa en «Controles»
 
@@ -22,7 +22,7 @@ Informe compartido en el chat y trasladado al repositorio para que Kenned pueda 
 
 **Cierre.** Al seleccionar Diálogo o Mesa, el anillo acompaña a la pestaña que muestra su contenido. Verificar con teclado y mando.
 
-**Evidencia citada.** `09_controles_mando_dialogo_140.png` y `10_controles_teclado_mesa_140.png`.
+**Capturas.** [Diálogo con mando](I9_545484e/09_controles_mando_dialogo_140.png) y [Mesa con teclado](I9_545484e/10_controles_teclado_mesa_140.png).
 
 El auditor vio limpias las otras pantallas nuevas, incluidas Opciones con su muestra en vivo, «Decide a tu ritmo», «Patrones y puntos» y «Saltar escena» enfocado.
 
