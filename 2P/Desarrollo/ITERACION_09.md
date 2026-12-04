@@ -82,6 +82,26 @@ En la repetición, registrar revisión del juego, tipo de conexión, acciones co
 7. «Saltar escena» con el panel táctil: foco visible, salto con ✕ y regreso con ○; bloqueado en escenas obligatorias.
 8. Vibración: Quiebra y Sello con la opción activada; nada con la opción desactivada ni sin mando.
 
+## Hallazgos del auditor asignados a Kenned
+
+Revisión del commit `545484e`. Kenned toma los once hallazgos. Cada fila queda pendiente hasta registrar el commit de corrección y la evidencia de que el caso volvió a pasar. [Informe completo con pasos y evidencias](Auditorias/AUDITORIA_I9_545484e.md)
+
+| ID | Estado | Gravedad | Evidencia o pendiente |
+| --- | --- | --- | --- |
+| I9-V1 | Pendiente | Media | En «Configurar mando → Diálogo», separar los rótulos de ○ y ✕ aunque el texto se envuelva al 140 %. Repetir las capturas `05_configurar_mando_espera` y `06_configurar_mando_conflicto` a 1024 × 576. |
+| I9-V2 | Pendiente | Baja | En «Cómo jugar → Ver los controles», al seleccionar Diálogo o Mesa el anillo debe acompañar a la pestaña activa. Repetir las capturas `09_controles_mando_dialogo` y `10_controles_teclado_mesa` y verificar el foco con teclado y mando. |
+| I9-A1 | Pendiente | Media | Desde la segunda respuesta, enfocar «Saltar escena», abrir y cerrar Historial o Pausa y pulsar ○. Debe volver a la segunda respuesta en los dos recorridos. |
+| I9-A2 | Pendiente | Baja | En una cinemática con opciones altas al 140 %, comprobar que ↑ lleve de la primera respuesta a «Saltar escena» y ↓ devuelva el foco a esa respuesta. |
+| I9-A3 | Pendiente | Media | Pulsar Opciones con Ayuda, Inventario, Sonido o Desglose abierto en mesa. La pulsación debe atender el modal superior y no superponer Pausa. Verificar el regreso del foco a la mesa. |
+| I9-A4 | Pendiente | Media | Abrir «Pausa → Inventario → Ver baraja» y pulsar Opciones. El inventario de fondo debe conservarse y el foco debe volver al control de origen al cerrar la baraja. |
+| I9-A5 | Pendiente | Media | Cambiar de contexto con ratón y con flechas durante la espera de un botón o un conflicto. La reasignación anterior debe cancelarse y la nueva lista debe quedar operable, sin aplicar cambios. |
+| I9-A6 | Pendiente | Media | Pulsar Opciones durante un conflicto. Debe cancelarlo y devolver el foco a la acción en «Configurar mando», sin cambiar la asignación ni salir de la pantalla en esa pulsación. |
+| I9-A7 | Pendiente | Media | Conectar el DualSense en «Configurar mando» y desconectarlo durante la partida sin pulsar botones. El aviso de conexión debe cambiar al momento y los glifos deben volver a teclado si se desconecta el mando en uso. Verificar también la reconexión. |
+| I9-A8 | Pendiente | Media | Con `ajustes.cfg` ausente, recuperar preferencias, reasignaciones y líneas leídas desde un respaldo válido. Probar por separado `.bak` y `.tmp`, y comprobar el siguiente arranque. |
+| I9-A9 | Pendiente | Baja | Corromper `ajustes.cfg` en disco después de cargarlo en memoria y guardar una preferencia. El contenido corrupto no debe sustituir el último `.bak` válido. |
+
+Primero corregir foco, enrutamiento y guardado, luego repetir las capturas a 1024 × 576 al 100 % y al 140 %. Registrar GUT completo y anotar por separado la prueba con DualSense USB. El auditor repite los once casos sobre el commit corregido antes de cerrar I9.
+
 ## Hallazgo de I8 ya resuelto
 
 **N-5.** Guardar comprueba la marca de viaje terminado antes de escribir. En main ya existen regresiones para cerrar durante los créditos, volver al menú después del final y seguir guardando un viaje en curso. [Cierre de I8](ITERACION_08.md#verificación-de-entrega).
