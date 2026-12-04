@@ -1250,8 +1250,7 @@ static func atajo_de(evento: InputEvent) -> String:
 			return nombre
 	return ""
 
-## Solo marca la pulsación como atendida si hace algo con ella (H-05): la pausa (Start, y Esc en
-## las cinemáticas, que no se cierran con «atrás») sigue hasta el casino.
+## Cancelar atiende las capas del diálogo. La conversación avanza por sus líneas o sus opciones.
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
 		return
@@ -1268,7 +1267,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			enfocar_saltar()
 			get_viewport().set_input_as_handled()
 		return
-	if evento.is_action_pressed(Acciones.PAUSA) and not (es_volver and (cuadro_oculto or panel_historial.visible or not permitir_saltar)):
+	if evento.is_action_pressed(Acciones.PAUSA) and not (es_volver and (cuadro_oculto or panel_historial.visible)):
 		return
 	if cuadro_oculto:
 		mostrar_cuadro()
@@ -1279,6 +1278,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 			cerrar_historial()
 			get_viewport().set_input_as_handled()
 		return
+	if es_volver:
+		get_viewport().set_input_as_handled()
+		return
 	var atajo := atajo_de(evento) if barra.visible else ""
 	match atajo:
 		"Historial":
@@ -1287,11 +1289,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		"Saltar leído": alternar_salto()
 		"Ocultar": alternar_cuadro()
 		_:
-			if es_volver:
-				if permitir_saltar:
-					return
-				cerrar()
-			elif evento.is_action_pressed(Acciones.INTERACTUAR) or evento.is_action_pressed(Acciones.ACEPTAR):
+			if evento.is_action_pressed(Acciones.INTERACTUAR) or evento.is_action_pressed(Acciones.ACEPTAR):
 				var foco := get_viewport().gui_get_focus_owner()
 				if foco in botones and not escribiendo():
 					elegir(botones.find(foco))

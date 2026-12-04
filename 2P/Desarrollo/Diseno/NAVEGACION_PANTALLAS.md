@@ -20,7 +20,7 @@
 
 | Principio | Cómo se cumple |
 | --- | --- |
-| **Esc siempre retrocede un paso** | Esc cierra primero lo que esté abierto encima (carta ampliada, desglose, ayuda, elección de Llave, diálogo, vitrina, «Ver baraja») y solo cuando no queda nada abre la pausa. Desde la pausa reanuda; desde una subpantalla de la pausa vuelve a la pausa. Una pulsación hace una sola cosa. |
+| **Esc cierra la consulta o pausa** | Esc cierra primero la consulta abierta (carta ampliada, desglose, ayuda, elección de Llave, historial, vitrina o «Ver baraja»). En un diálogo activo abre la pausa y conserva la línea. Desde la pausa reanuda y desde una subpantalla vuelve a ella. |
 | **Se vuelve al mismo punto** | Al reanudar, el foco vuelve al botón que lo tenía. Al cerrar «Ver baraja», al botón desde el que se abrió. Al volver de una mesa, el visitante aparece frente a su puerta. |
 | **Nada se pierde sin confirmar** | La partida se guarda sola entre encuentros. Volver al inicio a mitad de una mesa pide confirmación; explorando, guarda y vuelve. «Nueva partida» pide confirmación antes de borrar la guardada. Comprar en la vitrina pide confirmación y muestra el saldo resultante. |
 | **Teclado y ratón por igual** | Todo botón se puede enfocar con Tab y flechas y activar con Enter o Espacio. En exploración se mueve con WASD o flechas e interactúa con **E**. |
@@ -168,7 +168,7 @@ Orden en que Esc cierra cosas, de la más alta a la más baja. Cada pulsación c
 2. Confirmación o subpantalla de la pausa (vuelve a la pausa).
 3. Pausa (reanuda).
 4. En la mesa: ventana modal (carta ampliada, desglose, reglas, inventario), animación de revelado o elección de Llave.
-5. Diálogo de novela visual o vitrina.
+5. Historial, cuadro oculto o foco en «Saltar escena» dentro del diálogo. Sin esas capas, Esc pausa la conversación. ○ atiende las capas y conserva el diálogo abierto.
 6. Aviso o inventario de exploración.
 7. Si no hay nada abierto: abre la pausa.
 

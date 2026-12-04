@@ -31,7 +31,7 @@ const ACCIONES := {
 ## Botones que nunca se reasignan y lo que hacen en cada contexto.
 const RESERVADOS := {
 	JOY_BUTTON_A: {"Exploración": "Interactuar", "Diálogo": "Avanzar / elegir", "Mesa": "Elegir / confirmar", "Menús": "Aceptar"},
-	JOY_BUTTON_B: {"Exploración": "Cerrar", "Diálogo": "Cerrar", "Mesa": "Cancelar / volver", "Menús": "Volver"},
+	JOY_BUTTON_B: {"Exploración": "Cerrar", "Diálogo": "Volver del historial o del salto", "Mesa": "Cancelar / volver", "Menús": "Volver"},
 	JOY_BUTTON_START: {"Exploración": "Pausa", "Diálogo": "Pausa", "Mesa": "Pausa", "Menús": "Pausa"},
 	JOY_BUTTON_DPAD_UP: {"Exploración": "Caminar", "Diálogo": "Elegir respuesta", "Mesa": "Recorrer la mesa", "Menús": "Navegar"},
 	JOY_BUTTON_DPAD_DOWN: {}, JOY_BUTTON_DPAD_LEFT: {}, JOY_BUTTON_DPAD_RIGHT: {},

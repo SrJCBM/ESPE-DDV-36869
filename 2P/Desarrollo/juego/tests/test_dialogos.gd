@@ -104,7 +104,7 @@ func test_entregar_la_invitacion_desde_el_dialogo_solo_una_vez() -> void:
 	assert_eq(juego.dialogo.actual, "pista_0", "Ya no ofrece entregarla")
 	assert_eq(juego.campana.saldo, 3)
 
-func test_volver_y_esc_cierran_sin_aplicar_nada() -> void:
+func test_la_respuesta_volver_cierra_y_esc_pausa_sin_salir_del_dialogo() -> void:
 	var juego = _casino()
 	_ya_llego(juego)
 	juego._recepcion()
@@ -113,10 +113,35 @@ func test_volver_y_esc_cierran_sin_aplicar_nada() -> void:
 	assert_false(juego.dialogo.visible)
 	assert_false(juego.campana.recibida)
 	juego._recepcion()
+	var actual: String = juego.dialogo.actual
 	_tecla(juego, KEY_ESCAPE)
-	assert_false(juego.dialogo.visible)
-	assert_false(juego.menu.visible, "Esc cierra el diálogo y no abre la pausa")
+	assert_true(juego.dialogo.visible)
+	assert_true(juego.menu.visible, "Esc abre la pausa sin cerrar la conversación")
+	assert_eq(juego.dialogo.actual, actual)
 	assert_false(juego.campana.recibida)
+
+func test_cancelar_con_mando_conserva_la_linea_y_la_respuesta_enfocada() -> void:
+	var juego = _casino()
+	_ya_llego(juego)
+	juego._recepcion()
+	var actual: String = juego.dialogo.actual
+	var cancelar := InputEventJoypadButton.new()
+	cancelar.button_index = JOY_BUTTON_B
+	cancelar.pressed = true
+	juego.get_viewport().push_input(cancelar)
+	assert_true(juego.dialogo.visible, "○ no cierra el diálogo mientras se lee")
+	assert_eq(juego.dialogo.actual, actual)
+	assert_true(juego.visitante.bloqueado)
+	juego.dialogo.completar()
+	var opcion: Control = juego.dialogo.botones[0]
+	juego.get_viewport().push_input(cancelar)
+	assert_true(juego.dialogo.visible)
+	assert_eq(juego.get_viewport().gui_get_focus_owner(), opcion)
+	juego.dialogo.abrir_historial()
+	juego.get_viewport().push_input(cancelar)
+	assert_false(juego.dialogo.panel_historial.visible)
+	assert_true(juego.dialogo.visible)
+	assert_eq(juego.get_viewport().gui_get_focus_owner(), opcion)
 
 func test_la_primera_pulsacion_completa_la_linea_que_se_escribe() -> void:
 	var juego = _casino()
