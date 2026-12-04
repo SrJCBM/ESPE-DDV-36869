@@ -6,6 +6,8 @@ En Obsidian, `Ctrl+P` y el comando **Rho Network: Open** abren el mapa orbital. 
 
 ## Por dónde seguir
 
+**Cierre de I9, 4 de diciembre de 2026.** El auditor aprobó los once hallazgos. La entrega conserva la prueba con DualSense USB y añade el rediseño del mapa ilustrado. [Cierre y capturas](ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned).
+
 **Corte del 28 de noviembre de 2026.** Kenned publicó `121ee01` en `origin/main`. Se verificaron 370 de 370 pruebas GUT en dos corridas y nueve capturas de interfaz a 1024 × 576. Quedan la comprobación con mando real, la legibilidad de las cartas compactas y las tres sesiones de I6-07. La copia local estaba un commit atrás al actualizar estas notas. [Commit publicado](https://github.com/SrJCBM/ESPE-DDV-36869/commit/121ee015cff1c99bd76fe91daa969dbac1fe8bb9) · [Hallazgos y piloto](Contexto/Piloto%20y%20pr%C3%B3ximos%20cambios.md).
 
 **Seguimiento del mismo día.** `main` local se sincronizó a `121ee01` y se conservó el trabajo de Obsidian. Se revisaron las cartas compactas de la baraja a 1024 × 576. La compilación y el protocolo con mando físico están listos. Quedan por ejecutar esa prueba y las tres sesiones. [Resultados y estado de I6-07](ITERACION_06.md#comprobaciones-previas-del-28-de-noviembre-de-2026).

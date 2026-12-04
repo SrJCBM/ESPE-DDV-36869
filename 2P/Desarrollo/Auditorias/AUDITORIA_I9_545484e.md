@@ -2,6 +2,8 @@
 
 Informe compartido en el chat y trasladado al repositorio para que Kenned pueda reproducir los once hallazgos. La revisión visual se hizo a 1024 × 576, con tamaño de texto al 100 % y al 140 %. Se adjuntan cuatro reproducciones a 1024 × 576 con texto al 140 %, generadas con `tests/qa_i9_controles.gd` sobre el código de `545484e`. Las exportaciones locales con esos nombres estaban a 1280 × 720. [Plan de I9 y criterios de cierre](../ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned)
 
+**Resultado de la segunda revisión.** El auditor aprobó los once hallazgos el 4 de diciembre de 2026. [Capturas de cierre con el rediseño del DualSense](I9_Cierre/).
+
 ## Hallazgos visuales
 
 ### I9-V1 · Solapamiento de rótulos en el mapa del DualSense al 140 %

@@ -12,18 +12,18 @@ const Libro := preload("res://casino/interfaz/libro.gd")
 const DISENO := Vector2(400, 270)
 ## Puntos de anclaje de cada botón (unidades) y columna del rótulo.
 const ANCLAS := {
-	JOY_BUTTON_LEFT_SHOULDER: [Vector2(-122, -118), "izquierda"],
-	JOY_BUTTON_BACK: [Vector2(-80, -86), "izquierda"],
-	JOY_BUTTON_TOUCHPAD: [Vector2(-30, -70), "izquierda"],
-	JOY_BUTTON_DPAD_UP: [Vector2(-112, -46), "izquierda"],
-	JOY_BUTTON_LEFT_STICK: [Vector2(-58, 2), "izquierda"],
-	JOY_BUTTON_RIGHT_SHOULDER: [Vector2(122, -118), "derecha"],
-	JOY_BUTTON_START: [Vector2(80, -86), "derecha"],
-	JOY_BUTTON_Y: [Vector2(112, -74), "derecha"],
-	JOY_BUTTON_B: [Vector2(140, -46), "derecha"],
-	JOY_BUTTON_X: [Vector2(84, -46), "derecha"],
-	JOY_BUTTON_A: [Vector2(112, -18), "derecha"],
-	JOY_BUTTON_RIGHT_STICK: [Vector2(58, 2), "derecha"],
+	JOY_BUTTON_LEFT_SHOULDER: [Vector2(-114, -108), "izquierda"],
+	JOY_BUTTON_BACK: [Vector2(-77, -80), "izquierda"],
+	JOY_BUTTON_TOUCHPAD: [Vector2(-24, -66), "izquierda"],
+	JOY_BUTTON_DPAD_UP: [Vector2(-108, -44), "izquierda"],
+	JOY_BUTTON_LEFT_STICK: [Vector2(-54, 14), "izquierda"],
+	JOY_BUTTON_RIGHT_SHOULDER: [Vector2(114, -108), "derecha"],
+	JOY_BUTTON_START: [Vector2(77, -80), "derecha"],
+	JOY_BUTTON_Y: [Vector2(108, -70), "derecha"],
+	JOY_BUTTON_B: [Vector2(134, -44), "derecha"],
+	JOY_BUTTON_X: [Vector2(82, -44), "derecha"],
+	JOY_BUTTON_A: [Vector2(108, -18), "derecha"],
+	JOY_BUTTON_RIGHT_STICK: [Vector2(54, 14), "derecha"],
 }
 ## Orden de los rótulos de arriba abajo. Las guías salen en vertical y luego en horizontal; con
 ## este orden no se cruzan entre sí.
@@ -230,85 +230,153 @@ func _draw() -> void:
 	var tinta := _tinta()
 	var laton := _laton()
 	var cuerpo := Color("1b3027") if not sobre_papel else Color("e6d6b4")
+	var nucleo := cuerpo.darkened(0.32) if not sobre_papel else Color("cbb892")
 	var detalle := Color(laton, 0.85)
-	# Gatillos y botones superiores, detrás del cuerpo.
+	var resaltado := boton_resaltado()
+
+	# Gatillos L2/R2 y hombros L1/R1 curvados detrás del cuerpo.
 	for lado in [-1.0, 1.0]:
-		_pieza_redonda(Rect2(-158 if lado < 0 else 94, -138, 64, 16), 7, Color(laton, 0.35), 0.0)
-		_pieza_redonda(Rect2(-166 if lado < 0 else 86, -126, 80, 14), 6, detalle, 0.0)
-	# Silueta: cuerpo y empuñaduras unidos en un solo contorno.
+		var l2 := _transformar([Vector2(84, -104), Vector2(96, -124), Vector2(138, -124), Vector2(148, -102)], lado)
+		draw_colored_polygon(l2, Color(laton, 0.28))
+		draw_polyline(l2, Color(laton, 0.55), 1.2, true)
+		var l1 := _transformar([Vector2(76, -98), Vector2(88, -113), Vector2(142, -111), Vector2(154, -90)], lado)
+		draw_colored_polygon(l1, nucleo.lightened(0.08))
+		draw_polyline(l1, detalle, 1.6, true)
+
+	# Silueta orgánica del DualSense (hombros, empuñaduras cónicas y escotadura inferior).
 	var silueta := _silueta()
 	draw_colored_polygon(silueta, cuerpo)
 	var contorno := silueta.duplicate()
 	contorno.append(silueta[0])
 	draw_polyline(contorno, laton, 2.0, true)
-	# Panel táctil, Crear y Opciones.
-	_pieza_redonda(Rect2(-62, -96, 124, 62), 12, Color(cuerpo.lightened(0.08)), 0.0)
-	_pieza_redonda(Rect2(-62, -96, 124, 62), 12, laton, 1.4, false)
-	for x in [-80.0, 80.0]:
-		_pieza_redonda(Rect2(x - 4, -96, 8, 18), 4, detalle, 0.0)
+
+	# Pieza central en "V" característica del DualSense alrededor de los sticks.
+	var pieza_v := _pieza_central()
+	draw_colored_polygon(pieza_v, nucleo)
+	draw_polyline(pieza_v, Color(laton, 0.45), 1.2, true)
+
+	# Franjas laterales sutiles en las empuñaduras.
+	for lado in [-1.0, 1.0]:
+		var banda := _transformar([Vector2(146, 18), Vector2(158, 70), Vector2(154, 114), Vector2(138, 122), Vector2(142, 72)], lado)
+		draw_colored_polygon(banda, Color(nucleo, 0.7))
+
+	# Panel táctil trapezoidal con esquinas suaves y luz lateral sutil.
+	var touchpad := _poligono([
+		Vector2(-64, -95), Vector2(64, -95), Vector2(68, -88),
+		Vector2(60, -38), Vector2(52, -32), Vector2(-52, -32),
+		Vector2(-60, -38), Vector2(-68, -88),
+	])
+	draw_colored_polygon(touchpad, cuerpo.lightened(0.09))
+	var borde_tp := touchpad.duplicate()
+	borde_tp.append(touchpad[0])
+	draw_polyline(borde_tp, laton, 1.6, true)
+	for lado in [-1.0, 1.0]:
+		draw_line(_punto(Vector2(66 * lado, -90)), _punto(Vector2(58 * lado, -36)), Color(laton, 0.75), 2.2, true)
+
+	# Botones Crear (-77, -80) y Opciones (+77, -80) con sus marcas.
+	for lado: float in [-1.0, 1.0]:
+		var bx: float = 77.0 * lado
+		_pieza_redonda(Rect2(bx - 5, -90, 10, 20), 5, nucleo.lightened(0.15), 0.0)
+		_pieza_redonda(Rect2(bx - 5, -90, 10, 20), 5, detalle, 1.2, false)
+		for i in range(3):
+			var y_marca := -85.0 + i * 4.5
+			draw_line(_punto(Vector2(bx - 2.5, y_marca)), _punto(Vector2(bx + 2.5, y_marca)), Color(laton, 0.7), 1.0, true)
+
 	# Líneas guía: en vertical desde el botón y en horizontal hasta su rótulo.
-	var resaltado := boton_resaltado()
 	for boton: int in _filas:
 		var fila: Control = _filas[boton]
 		var ancla := _punto(ANCLAS[boton][0])
 		var izquierda: bool = ANCLAS[boton][1] == "izquierda"
 		var destino := Vector2(fila.position.x + (fila.size.x if izquierda else 0.0), fila.position.y + fila.size.y * 0.5)
-		var color := laton if boton == resaltado else Color(laton, 0.6)
-		draw_polyline(PackedVector2Array([ancla, Vector2(ancla.x, destino.y), destino]), color, 2.0 if boton == resaltado else 1.0, true)
-	# Cruceta.
-	var cruz := Vector2(-112, -46)
+		var color := laton if boton == resaltado else Color(laton, 0.55)
+		draw_polyline(PackedVector2Array([ancla, Vector2(ancla.x, destino.y), destino]), color, 2.2 if boton == resaltado else 1.1, true)
+
+	# Cruceta estilo DualSense (cuatro direcciones definidas con hueco central).
+	var cruz := Vector2(-108, -44)
+	draw_circle(_punto(cruz), 28 * k, Color(nucleo, 0.45))
 	for direccion: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		var c := cruz + direccion * 14
-		_pieza_redonda(Rect2(c - Vector2(8, 8), Vector2(16, 16)), 3, detalle, 0.0)
-	# Botones de cara con sus figuras.
+		_pieza_redonda(Rect2(c - Vector2(7.5, 7.5), Vector2(15, 15)), 3.5, cuerpo.lightened(0.14), 0.0)
+		_pieza_redonda(Rect2(c - Vector2(7.5, 7.5), Vector2(15, 15)), 3.5, detalle, 1.2, false)
+
+	# Botones frontales (△ ○ □ ✕) con mayor separación y base común.
+	draw_circle(_punto(Vector2(108, -44)), 34 * k, Color(nucleo, 0.35))
 	for boton in [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_A]:
 		var p := _punto(ANCLAS[boton][0])
-		draw_circle(p, 12 * k, cuerpo.lightened(0.12))
-		draw_arc(p, 12 * k, 0, TAU, 28, laton, 1.4, true)
-		_figura(boton, p, 6 * k, tinta)
-	# Sticks, botón central y micrófono.
-	for x in [-58.0, 58.0]:
-		var p := _punto(Vector2(x, 2))
-		draw_circle(p, 23 * k, cuerpo.darkened(0.25))
-		draw_arc(p, 23 * k, 0, TAU, 40, laton, 1.4, true)
-		draw_arc(p, 15 * k, 0, TAU, 32, Color(laton, 0.55), 1.0, true)
-	draw_circle(_punto(Vector2(0, 2)), 7 * k, Color(laton, 0.6))
-	_pieza_redonda(Rect2(-9, 16, 18, 5), 2.5, Color(laton, 0.5), 0.0)
+		draw_circle(p, 11.5 * k, cuerpo.lightened(0.12))
+		draw_arc(p, 11.5 * k, 0, TAU, 28, laton, 1.5, true)
+		_figura(boton, p, 5.8 * k, tinta)
+
+	# Sticks analógicos con doble aro y cúpula.
+	for x in [-54.0, 54.0]:
+		var p := _punto(Vector2(x, 14))
+		draw_circle(p, 23 * k, cuerpo.darkened(0.35))
+		draw_arc(p, 23 * k, 0, TAU, 40, laton, 1.6, true)
+		draw_circle(p, 16 * k, nucleo.lightened(0.06))
+		draw_arc(p, 15.5 * k, 0, TAU, 32, Color(laton, 0.7), 1.2, true)
+		draw_arc(p, 10 * k, 0, TAU, 24, Color(laton, 0.35), 1.0, true)
+
+	# Rejilla de altavoz, botón central PS/Casa y ranura de micrófono.
+	for fila_sp in range(2):
+		for col_sp in range(5):
+			draw_circle(_punto(Vector2(-8 + col_sp * 4, -22 + fila_sp * 4)), 1.0 * k, Color(laton, 0.5))
+	draw_circle(_punto(Vector2(0, 14)), 7.5 * k, cuerpo.lightened(0.1))
+	draw_arc(_punto(Vector2(0, 14)), 7.5 * k, 0, TAU, 24, Color(laton, 0.75), 1.2, true)
+	_pieza_redonda(Rect2(-9, 30, 18, 4.5), 2.2, Color(laton, 0.55), 0.0)
+
 	# Puntos de las guías y aro en el botón destacado, encima de todo.
 	for boton: int in _filas:
 		if not boton in [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_A]:
-			draw_circle(_punto(ANCLAS[boton][0]), 2.6 if boton == resaltado else 2.0, laton)
+			draw_circle(_punto(ANCLAS[boton][0]), 3.0 if boton == resaltado else 2.2, laton)
 	if resaltado >= 0 and ANCLAS.has(resaltado):
 		draw_arc(_punto(ANCLAS[resaltado][0]), 18 * k, 0, TAU, 40, laton, 2.5, true)
 
-## Contorno del mando en el lienzo: un rectángulo redondeado unido a dos empuñaduras.
+func _poligono(puntos: Array) -> PackedVector2Array:
+	var salida := PackedVector2Array()
+	for p: Vector2 in puntos:
+		salida.append(_punto(p))
+	return salida
+
+func _transformar(puntos: Array, lado: float) -> PackedVector2Array:
+	var salida := PackedVector2Array()
+	for p: Vector2 in puntos:
+		salida.append(_punto(Vector2(p.x * lado, p.y)))
+	return salida
+
+## Pieza central en "V" del DualSense alrededor de los sticks y el panel táctil.
+func _pieza_central() -> PackedVector2Array:
+	return _poligono([
+		Vector2(-62, -32), Vector2(62, -32), Vector2(76, 10),
+		Vector2(66, 36), Vector2(44, 42), Vector2(-44, 42),
+		Vector2(-66, 36), Vector2(-76, 10),
+	])
+
+## Contorno simétrico del DualSense: hombros curvados, empuñaduras cónicas y escotadura central.
 func _silueta() -> PackedVector2Array:
-	var cuerpo := PackedVector2Array()
-	var rect := Rect2(-150, -100, 300, 122)
-	var radio := 44.0
-	var esquinas := [
-		[Vector2(rect.end.x - radio, rect.position.y + radio), -PI / 2.0],
-		[Vector2(rect.end.x - radio, rect.end.y - radio), 0.0],
-		[Vector2(rect.position.x + radio, rect.end.y - radio), PI / 2.0],
-		[Vector2(rect.position.x + radio, rect.position.y + radio), PI],
+	var derecha: Array[Vector2] = [
+		Vector2(0, -98),
+		Vector2(68, -98),
+		Vector2(114, -95),
+		Vector2(142, -84),
+		Vector2(156, -58),
+		Vector2(162, -16),
+		Vector2(168, 34),
+		Vector2(166, 86),
+		Vector2(154, 118),
+		Vector2(134, 128),
+		Vector2(114, 116),
+		Vector2(98, 76),
+		Vector2(82, 46),
+		Vector2(56, 38),
+		Vector2(0, 38),
 	]
-	for esquina in esquinas:
-		for i in range(9):
-			var a: float = esquina[1] + PI / 2.0 * i / 8.0
-			cuerpo.append(esquina[0] + Vector2(cos(a), sin(a)) * radio)
-	var union := cuerpo
-	for lado in [-1.0, 1.0]:
-		var grip := PackedVector2Array()
-		for i in range(36):
-			var a := TAU * i / 36.0
-			grip.append(Vector2(110 * lado, 44) + Vector2(cos(a) * 46, sin(a) * 74).rotated(0.32 * lado))
-		var unidas := Geometry2D.merge_polygons(union, grip)
-		if not unidas.is_empty():
-			union = unidas[0]
-	var lienzo := PackedVector2Array()
-	for p in union:
-		lienzo.append(_punto(p))
-	return lienzo
+	var contorno := PackedVector2Array()
+	for p in derecha:
+		contorno.append(_punto(p))
+	for i in range(derecha.size() - 2, 0, -1):
+		var p := derecha[i]
+		contorno.append(_punto(Vector2(-p.x, p.y)))
+	return contorno
 
 func _pieza_redonda(rect: Rect2, radio: float, color: Color, grosor: float, relleno := true) -> void:
 	var k := _escala()
