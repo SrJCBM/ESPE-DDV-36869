@@ -58,7 +58,7 @@ Los comandos de pruebas y exportación están en [juego/README.md](juego/README.
 - [Iteración 05 · Pasillos de los jefes](ITERACION_05.md). Recorrido completo, objeto inicial, ampliación de la baraja y diálogos posvictoria.
 - [Iteración 06 · Lectura y presencia narrativa](ITERACION_06.md). Tapetes de los cuatro jefes, pantallas de consulta, visitantes, reacciones y derrota ilustrada. Piloto cerrado con tres sesiones. Queda la prueba técnica con mando físico.
 - [Iteración 07 · Balance de campaña, interfaz y arquitectura](ITERACION_07.md). Objetos, curva de dificultad, lectura de mesa y separación del código.
-- [Iteración 08 · Adaptación del guion final](ITERACION_08.md). Finales completos, final C, sistemas de lectura y comparación del guion v5 con los datos.
+- [Iteración 08 · Adaptación del guion final](ITERACION_08.md). Cerrada con finales A–C, sistemas de lectura, auditoría de interfaces y los arreglos finales de guardado y continuidad. Queda pendiente el mando físico.
 - [Balance de la campaña y del Recaudador](BALANCE_CAMPANA.md).
 - [Revisión técnica y pendientes de cierre](Archivo/I1/REVISION_I1.md).
 - [Plan general](PLAN_DE_TRABAJO.md), [arquitectura](ARQUITECTURA_Y_PATRONES.md) y [entorno](ENTORNO_Y_HERRAMIENTAS.md).

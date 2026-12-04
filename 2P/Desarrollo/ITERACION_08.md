@@ -2,9 +2,9 @@
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Iteración 07](ITERACION_07.md) · [Guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md)
 
-**Estado.** Planificada el 3 de diciembre de 2026 por Kenned en la rama `iteracion-08`, creada desde `iteracion-07` (`2d18e7c`). Godot 4.7.2. I7 ya está en `main` (`bf20a74`, «Cierre de I7»).
+**Estado.** Cerrada el 3 de diciembre de 2026 en main. La revisión de juego validada para el cierre fue df76ee4, con Godot 4.7.2. La prueba con mando físico queda pendiente.
 
-**Avance del 3 de diciembre.** La revisión publicada 6d06007 incorpora los finales A–C, el cotejo del guion, la firma y los sistemas de lectura. La auditoría I8-11 encontró bloqueos de flujo, controles y continuidad. El [cierre de los hallazgos](#cierre-de-los-hallazgos-h-01-a-h-11) los corrige y queda pendiente de la segunda pasada del auditor. El estado vigente está en [Entregas](#entregas) y el detalle en [Hallazgos de I8-11](#hallazgos-de-i8-11).
+**Cierre.** Se reunieron la auditoría visual O-1 a O-3, las ilustraciones y los arreglos N-5, N-6 y N-9 de Kenned. Ver [entregas](#entregas) y [verificación de entrega](#verificación-de-entrega).
 
 **Objetivo.** Llevar al juego todo el [guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md). El recorrido jugable no cambia: las cuatro mesas, sus reglas y el balance de I7 se mantienen salvo los efectos de M1–M3, que se miden en I8-09. La iteración termina cuando cada escena del guion está en el juego o tiene anotado por qué no entra.
 
@@ -41,14 +41,14 @@ Usar un ID estable por tarea, un estado vigente y una evidencia verificable o un
 | I8-02 | Finales A y B | Implementados · corregidos | Tras M4, «Tomaré su lugar» va al final B y el resto devuelve el control en la sala del Dueño; el portón lleva al final A. Los créditos vuelven al menú sobre fondo oscuro. Capturas `i8_cierre/12_cierre_a_*.png` y GUT `test_cierre_i8.gd` (H-01, H-04 y H-09). |
 | I8-03 | Campanadas gastadas y oferta M4 | Verificada | Guardar y cargar tras cada decisión de M1 a M4 no repite fichas, Máscara, sombra ni interludio: `test_guardar_y_cargar_alrededor_de_m1_a_m4_no_duplica_efectos` (H-10). |
 | I8-04 | Final C · Volver a casa | Implementado · señalizado | La acera muestra «↓ Volver a casa» en una placa propia y el Plano la marca como salida dorada con la leyenda «Puerta o salida». Capturas `i8_cierre/10_*` y `11_*` (H-08). |
-| I8-05 | Derrota según la ruta | Implementada · presentación corregida | La pista y la última intervención llevan el retrato de la anfitriona sobre la mesa de la derrota. Captura `i8_cierre/08_derrota_final_*.png` (H-07). La CG de derrota de sombra queda para Julio. |
+| I8-05 | Derrota según la ruta | Implementada · verificada | La derrota de sombra muestra la CG de la Coleccionista junto a la vitrina de Ignacio. La derrota común conserva el plano de las manos. Captura de la ruta de sombra: i8_finales/13_derrota_coleccionista_140.png. |
 | I8-06 | Sistemas de lectura | Implementados · corregidos | Claves por recurso, intervención y huella del texto; escenas armadas en código con nombre propio. Atajos Q/Y historial, F/RB auto, Tab/LB saltar leído y O/X ocultar; Start y Esc en cinemáticas llegan a la pausa. GUT `test_cierre_i8.gd` (H-03, H-05, H-07 y H-10). Mando físico pendiente. |
 | I8-07 | Ecos de la repetición | Implementados · flujo corregido | Tras perder, «Revivir el camino» abre el prólogo desde los golpes de P2 con sus ecos; «Nuevo intento» va a la entrada. GUT `test_tras_la_derrota_revivir_el_camino_abre_el_prologo_abreviado` (H-04). |
-| I8-08 | Firma de la invitación | Implementada · corregida | Primer viaje: en blanco firma Klein Moretti. Siguientes: en blanco conserva el nombre guardado, que el marcador recuerda, y «Restaurar el nombre original» vuelve al del guion. Esc o B vuelve al menú. Capturas `i8_cierre/01_*` a `04_*` (H-04, H-05 y H-06). |
+| I8-08 | Firma de la invitación | Implementada · verificada | La firma vacía usa Klein Moretti la primera vez y el nombre guardado en los siguientes viajes. Permite restaurar el original. Se incluyó la ilustración opcional como recurso. |
 | I8-09 | Balance de M1–M3 | Decidido | Julio acepta el 29 % del Dueño con la Máscara de Ignacio como coste de esa decisión. La referencia sin compras sigue en 35 %. No se cambian reglas ni precios. |
-| I8-10 | Verificación final | Verificada en 7dd982e | GUT 447/447, 4.401 aserciones, 45 scripts, cero huérfanos y sin avisos de fugas, repetido por el auditor. 24 capturas en `juego/exportaciones/qa/i8_cierre/` (`tests/qa_i8_cierre.gd`) al 100 % y al 140 %. |
-| I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Cerrada · N-5, N-6 y N-9 pendientes de auditar · mando físico pendiente | Tres pasadas (eb315b0, f71c8b9 y 7dd982e): H-01 a H-11 corregidos; N-1 a N-4, N-7 y N-8 corregidos; N-5, N-6 y N-9 corregidos según Julio y pendientes de auditar. Solo eventos de mando simulados. |
-| I8-12 | Auditoría visual de interfaces (Opción A) | Verificada · cerrada en 88f6ca8 | [UI-01 a UI-07](#i8-12--auditoría-visual-de-interfaces). Marcos con esquineros y sombra, acción principal en latón, cierres acotados, foco redondeado, deslizadores y barras de la casa, y la Vitrina sin el globo sobre «Comprar». GUT 457/457 (`test_interfaces_i8.gd`) y 30 capturas en `juego/exportaciones/qa/i8_interfaces/` (`tests/qa_i8_interfaces.gd`). El auditor repitió GUT y revisó las 30 capturas: sin bloqueantes. Sus tres observaciones cosméticas (O-1 a O-3) quedan corregidas y pendientes de auditar. |
+| I8-10 | Verificación final | Verificada en df76ee4 | Consultar los [resultados de la revisión combinada](#verificación-de-entrega). |
+| I8-11 | Auditoría de diseño, jugabilidad, pruebas y patrones | Cerrada · mando físico pendiente | Auditoría H-01 a H-11 cerrada. N-5, N-6 y N-9 verificados en la revisión combinada. Mando validado con eventos simulados. |
+| I8-12 | Auditoría visual de interfaces (Opción A) | Auditada · verificada en df76ee4 | O-1 a O-3 aprobados por el auditor. Se regeneraron las capturas de interfaces sobre la entrega combinada. [Revisión de interfaces](#i8-12--auditoría-visual-de-interfaces). |
 
 ## I8-11 · Auditoría de diseño, jugabilidad, pruebas y patrones
 
@@ -167,7 +167,7 @@ Revisión de cierre sobre `143f0f8`, con las decisiones de Julio: M3 se mantiene
 - **Ritmo.** Un interludio por cruce, salvo E2 → M2. E5 suena antes de presentar al Dueño.
 - **Pruebas.** `tests/test_cierre_i8.gd` (13 pruebas) y ajustes en `test_casino.gd`, `test_novela_i5_10.gd`, `test_superposiciones_i6.gd` y `test_guion_i8_b.gd`. GUT 441/441, 4.380 aserciones, 45 scripts, cero huérfanos.
 - **Capturas.** `tests/qa_i8_cierre.gd` genera 24 capturas en `juego/exportaciones/qa/i8_cierre/`: firma vacía, larga, con nombre guardado y con el foco en restaurar; anfitriona con sus diez preguntas; vitrina sin saldo; barra de lectura; derrota; nota; acera; Plano; y cierre A.
-- **Pendiente.** Sesión con un mando físico: solo se probaron eventos simulados. Ilustración `cg_derrota_coleccionista` para Julio.
+- **Pendiente.** Sesión con un mando físico: solo se probaron eventos simulados. La ilustración de la derrota de sombra se incorporó en la revisión de entrega.
 
 ### Segunda y tercera pasada (eb315b0, f71c8b9 y 7dd982e)
 
@@ -179,15 +179,15 @@ El auditor repitió H-01 a H-11 sobre `eb315b0`: GUT completo, 24 capturas y scr
 | N-2 | Atajos mientras se escribe la línea | Corregido · f71c8b9 | Tab, F, LB, RB, X, O, Y y Q responden con la línea escribiéndose. |
 | N-3 | Esc/B en la firma | Corregido · f71c8b9 | La firma atiende Esc/B en `_input`, antes que el campo en edición. |
 | N-4 | Escala de texto en firma, cierre, acera y Plano | Corregido · f71c8b9 | `Tipografia.escala()` y `lectura()`; las 12 parejas de capturas 100/140 difieren. |
-| N-5 | Cerrar la ventana en los créditos | Corregido · pendiente de auditar | `guardar()` no escribe un viaje con `viaje.contado`: cerrar en los créditos o tras «Volver al menú» deja «Entrar al casino» sin «Continuar». Cerrar a mitad del viaje sigue guardando saldo y sala. GUT `test_cerrar_desde_los_creditos_deja_continuar_deshabilitado`, `test_volver_al_menu_tras_los_creditos_tampoco_deja_partida` y `test_cerrar_antes_del_final_sigue_guardando`. |
-| N-6 | Evidencia y velo NVL | Corregido · pendiente de auditar | Decisión de Julio: velo al 70 % con ilustración y al 80 % sobre fondo oscuro sin CG. `refuerzo_texto` mide el percentil 90 de la ilustración bajo la página y, si no llega a 7:1 con el texto, oscurece esa zona (`VeloTexto`). Las 40+ ilustraciones llegan a 7:1 sin refuerzo; la más clara es `verja_alba` (7,3:1), luego `nota_recaudador` (8,4) y `cg_libro_mayor` (9,0). GUT `test_velo_nvl_al_70_con_ilustracion_y_al_80_sin_ella`, `test_todas_las_ilustraciones_llegan_a_7_a_1_con_el_texto` y `test_una_ilustracion_clara_oscurece_la_zona_del_texto`. Capturas a 1024 × 576 al 100 % y 140 % en `juego/exportaciones/qa/i8_velo_nvl/` (`tests/qa_i8_velo_nvl.gd`): verja_alba, nota, fondo oscuro e ilustración blanca de prueba con la sombra activa. |
+| N-5 | Cerrar la ventana en los créditos | Verificado en df76ee4 | `guardar()` no escribe un viaje con `viaje.contado`: cerrar en los créditos o tras «Volver al menú» deja «Entrar al casino» sin «Continuar». Cerrar a mitad del viaje sigue guardando saldo y sala. GUT `test_cerrar_desde_los_creditos_deja_continuar_deshabilitado`, `test_volver_al_menu_tras_los_creditos_tampoco_deja_partida` y `test_cerrar_antes_del_final_sigue_guardando`. |
+| N-6 | Evidencia y velo NVL | Verificado en df76ee4 | Decisión de Julio: velo al 70 % con ilustración y al 80 % sobre fondo oscuro sin CG. `refuerzo_texto` mide el percentil 90 de la ilustración bajo la página y, si no llega a 7:1 con el texto, oscurece esa zona (`VeloTexto`). Las 40+ ilustraciones llegan a 7:1 sin refuerzo; la más clara es `verja_alba` (7,3:1), luego `nota_recaudador` (8,4) y `cg_libro_mayor` (9,0). GUT `test_velo_nvl_al_70_con_ilustracion_y_al_80_sin_ella`, `test_todas_las_ilustraciones_llegan_a_7_a_1_con_el_texto` y `test_una_ilustracion_clara_oscurece_la_zona_del_texto`. Capturas a 1024 × 576 al 100 % y 140 % en `juego/exportaciones/qa/i8_velo_nvl/` (`tests/qa_i8_velo_nvl.gd`): verja_alba, nota, fondo oscuro e ilustración blanca de prueba con la sombra activa. |
 | N-7 | El prólogo repetido arrastraba elecciones anteriores | Corregido · 7dd982e | `_olvidar_prologo` antes del prólogo completo y del abreviado. Tras «Revivir el camino» y guardar la invitación, `quemo_invitacion` y `farolero_hablo` ya no quedan. |
 | N-8 | Texto al 90 % bajo el mínimo | Corregido · 7dd982e | `Tipografia.lectura` aplica `MINIMA` después de escalar: `lectura(16, 0.9) = 16`. |
-| N-9 | Saltar el prólogo revivido antes de elegir motivo | Corregido · pendiente de auditar | Decisión de Julio: si se salta sin elegir, se conserva el motivo anterior; si se elige uno, se usa ese; sin motivo previo, «taller». `_olvidar_prologo` guarda el motivo en `_motivo_previo` y `_completar_prologo` lo repone solo si falta. Las demás elecciones del prólogo siguen sin arrastrarse (N-7). GUT `test_saltar_el_prologo_revivido_conserva_el_motivo_anterior`, `test_elegir_un_motivo_nuevo_en_el_prologo_revivido_lo_usa`, `test_sin_motivo_previo_el_prologo_toma_taller`; `test_repetir_el_prologo_no_arrastra_elecciones_del_intento_anterior` ajustado. |
+| N-9 | Saltar el prólogo revivido antes de elegir motivo | Verificado en df76ee4 | Decisión de Julio: si se salta sin elegir, se conserva el motivo anterior; si se elige uno, se usa ese; sin motivo previo, «taller». `_olvidar_prologo` guarda el motivo en `_motivo_previo` y `_completar_prologo` lo repone solo si falta. Las demás elecciones del prólogo siguen sin arrastrarse (N-7). GUT `test_saltar_el_prologo_revivido_conserva_el_motivo_anterior`, `test_elegir_un_motivo_nuevo_en_el_prologo_revivido_lo_usa`, `test_sin_motivo_previo_el_prologo_toma_taller`; `test_repetir_el_prologo_no_arrastra_elecciones_del_intento_anterior` ajustado. |
 
 **Decisiones de Julio.** N-5 se corrige con regresión; N-6 pasa a velo del 70 % con CG y 80 % sin ella, con sombra detrás del texto si una ilustración clara no llega a 7:1; y al saltar el prólogo revivido se conserva el motivo anterior (N-9). GUT 468/468 (47 scripts, 4.569 aserciones, sin huérfanos).
 
-**Reauditoría pedida.** El auditor debe repetir N-5, N-6, N-9 (salto del prólogo revivido) y O-1 a O-3 sobre el commit de entrega y registrar aquí ID, estado y evidencia.
+**Verificación de entrega.** Se repitieron las comprobaciones de N-5, N-6 y N-9 en la revisión combinada. La aprobación externa de O-1 a O-3 queda registrada en [I8-12](#i8-12--auditoría-visual-de-interfaces).
 
 ### Reparto de pendientes
 
@@ -219,18 +219,26 @@ El auditor aprobó I8-12 sobre `88f6ca8`. Repitió GUT en limpio (46 scripts, 45
 | O-2 | Anillo de foco recortado en la baraja | Auditado y aprobado | La tira de cada palo es 4 px mayor por cada lado y la fila va en un `MarginContainer` de 4 px. GUT `test_la_tira_de_la_baraja_no_recorta_el_foco`; captura `08`. |
 | O-3 | Icono de la Lente y «Volver al casino» | Auditado y aprobado | La Lente usa un glifo de 24 px en latón dibujado por código (`TableroMesa.icono_lente`). «Volver al casino» mide 320 px y va centrado. Capturas `11` y `05`. |
 
-**Segunda auditoría de `I8-12` (3 de diciembre de 2026).** Se generaron las 30 capturas de `tests/qa_i8_interfaces.gd` en Godot 4.7.2, se inspeccionaron `05_libro_sonido_100.png`, `08_vista_baraja_100.png`, `11_mesa_partida_100.png` y `14_dialogo_historial_100/140.png` (confirmando `O-1` a `O-3` sin bloqueantes ni recortes) y se repitió GUT completo en limpio: **459/459 pruebas aprobadas** (4.479 aserciones en 46 scripts). Iteración 8 lista para integrar en `main`.
+**Segunda auditoría de `I8-12` (3 de diciembre de 2026).** Se generaron las 30 capturas de `tests/qa_i8_interfaces.gd` en Godot 4.7.2, se inspeccionaron `05_libro_sonido_100.png`, `08_vista_baraja_100.png`, `11_mesa_partida_100.png` y `14_dialogo_historial_100/140.png` (confirmando `O-1` a `O-3` sin bloqueantes ni recortes) y se repitió GUT completo en limpio: **459/459 pruebas aprobadas** (4.479 aserciones en 46 scripts). La [verificación de entrega](#verificación-de-entrega) reúne esa revisión y los cambios posteriores de Kenned.
 
 Se apartan del documento: no se asignó `theme = Libro.TEMA` a Vitrina, Libro e historial; las barras se estilan con `Libro.estilizar_desplazamiento` en cada `ScrollContainer`, que no altera el tamaño de letra por defecto. El filete mide 2 px en el lienzo de 1440 porque a 1024 × 576 uno de 1 px desaparecía.
 
-## Ilustraciones para Julio
+## Ilustraciones de I8
 
-El juego funciona sin ellas: cada una tiene hoy un sustituto.
-
-| Id | Dónde | Descripción | Sustituto actual |
+| ID | Tarea | Estado | Evidencia o pendiente |
 | --- | --- | --- | --- |
-| `cg_derrota_coleccionista` | Fin del intento con `moral.sombra ≥ 2` (§14.4) | La Coleccionista abre una vitrina vacía junto a la de Ignacio; las manos de {nombre} ya son porcelana | `cg_derrota_manos` |
-| `firma_invitacion` *(opcional)* | Fondo de la pantalla Firma (I8-08) | Primer plano de la pluma de la anfitriona sobre la invitación, con «D. Ignacio Ferrer» tachado y el hueco del nombre nuevo, en penumbra y con un haz de luz fría desde arriba a la izquierda. Sin texto legible, porque el juego lo escribe encima | Retrato `klein_neutral` en penumbra y el texto dibujado por el juego |
+| cg_derrota_coleccionista | Ilustración de la derrota de sombra | Integrada y verificada | Con sombra ≥ 2, cambia el plano al aparecer «Unos guantes me levantan». [CG de la Coleccionista](juego/historia/ilustraciones/cg_derrota_coleccionista.webp). |
+| firma_invitacion | Fondo alternativo para la firma | Disponible como recurso opcional | Carta de la Casa, pluma y lacre en el lado izquierdo. La pantalla jugable conserva el retrato. [Fondo alternativo](juego/historia/ilustraciones/firma_invitacion.webp). |
+
+## Verificación de entrega
+
+La revisión df76ee4 integra los arreglos de Kenned (92a7a93), el cierre de O-1 a O-3 (623adb2) y el acabado de la firma (c5d672a).
+
+- **GUT.** 468 de 468 pruebas aprobadas, 4.572 aserciones y 47 scripts, sin huérfanos ni avisos de fugas.
+- **Regresiones de Kenned.** N-5 verifica que los créditos no recrean el guardado y que un viaje en curso se sigue guardando. N-6 verifica el velo de 70 % con CG, de 80 % sin CG y el refuerzo sobre fondos claros. N-9 verifica que saltar el prólogo revivido conserva el motivo previo hasta que se elija otro.
+- **Evidencia visual.** 80 capturas de 1024 × 576 al 100 % y al 140 % en juego/exportaciones/qa/i8_entrega_df76ee4/. Incluyen 8 de velo NVL, 30 de interfaces y 42 de recorridos y finales. Se revisaron la verja del alba, el refuerzo en el fondo blanco de prueba, el foco del historial y la CG de la derrota de sombra.
+
+**Pendiente fuera del cierre.** Ejecutar el recorrido con un mando físico y registrar modelo, conexión y recuperación de foco. La entrega cubre teclado y eventos simulados de mando.
 
 ## Orden
 
