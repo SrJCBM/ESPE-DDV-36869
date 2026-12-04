@@ -1,6 +1,6 @@
 # La Última Mesa · Inventario de ilustraciones
 
-**Estado al 26 de noviembre de 2026.** El arte jugable del guion v4 y de I6 está integrado en Godot. Ya se ven las diez notas, las figuras del recorrido, los cuatro [recuerdos de los jefes](#recuerdos-de-los-jefes-i5-11-guion-v5), la [derrota de Klein](#cg_derrota_manos--fin-del-intento-i6-11-guion-144) y los [tapetes e icono de campanada](#piezas-de-interfaz). El arte ya preparado para los eventos, finales y puntos de examen futuros se conserva por id. La derrota de la ruta de sombra se generará cuando se implemente esa ruta. [Guion](GUION_PROLOGO_Y_DIALOGOS.md).
+**Estado al 26 de noviembre de 2026.** El arte jugable del guion v4 y de I6 está integrado en Godot. Ya se ven las diez notas, las figuras del recorrido, los cuatro [recuerdos de los jefes](#recuerdos-de-los-jefes-i5-11-guion-v5), la [derrota de Klein](#cg_derrota_manos--fin-del-intento-i6-11-guion-144) y los [tapetes e icono de campanada](#piezas-de-interfaz). El arte ya preparado para los eventos, finales y puntos de examen futuros se conserva por id. La derrota de la ruta de sombra y el fondo opcional de la firma están documentados en este inventario. [Guion](GUION_PROLOGO_Y_DIALOGOS.md).
 
 **Estilo:** el de la [dirección artística](DIRECCION_ARTISTICA.md). Grabado de libro antiguo de finales del siglo XIX, líneas finas, sombreado por tramado. Paleta de verde profundo `#0B2119`, latón `#D5B578` y marfil `#F1E4C9`. Para la novela visual se pide **más contraste, más negro y menos dorado**. Sin texto incrustado: rótulos, cartas y etiquetas se escriben en Godot para poder traducirlos. **Nada de sangre ni heridas:** el horror es frío, porcelana y silencio.
 
@@ -155,7 +155,11 @@ Encuadre propuesto por Kenned para la derrota ilustrada. Una sola CG sirve para 
 
 **Secuencia implementada.** La despedida del crupier sobre la mesa da paso a las manos y la vitrina vacía en NVL. Se oye un chasquido de porcelana. La Anfitriona escribe otra invitación y **Nuevo intento** devuelve al jugador a la entrada.
 
-**Variante para más adelante** (`cg_derrota_coleccionista`): el mismo encuadre con los guantes violeta de la Coleccionista entrando desde arriba para levantar las manos de Klein. Solo cuando exista la ruta de sombra.
+**Variante de sombra en I8.** Los guantes violetas de la Coleccionista levantan la muñeca de Klein, ya de porcelana. La vitrina abierta queda junto a la de Ignacio. El nuevo plano entra en «Unos guantes me levantan» con sombra ≥ 2. [CG de la Coleccionista](../juego/historia/ilustraciones/cg_derrota_coleccionista.webp).
+
+**Fondo opcional de la firma.** Pluma, lacre y carta a la izquierda. La zona derecha queda oscura para los campos y el texto del juego. [Fondo de la invitación](../juego/historia/ilustraciones/firma_invitacion.webp).
+
+Ambas ilustraciones se generaron con ImageGen el 3 de diciembre de 2026, tomando como referencia el arte del proyecto. Se exportaron en WebP opaco a 1672 × 941.
 
 ## Notas examinables
 
