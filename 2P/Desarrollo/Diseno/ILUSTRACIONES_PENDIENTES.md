@@ -18,6 +18,7 @@
 8. [Figuras de exploración](#figuras-de-exploración)
 9. [Piezas de interfaz](#piezas-de-interfaz)
 10. [Orden de encargo](#orden-de-encargo)
+11. [Lote 6 · Guion v6 (I10)](#lote-6--guion-v6-i10)
 
 ---
 
@@ -395,3 +396,41 @@ Las cuatro figuras secundarias son poses estáticas con alfa. Amparo y los jugad
 **Lote final.** 42 recursos: cuatro fondos, 18 CG, 13 notas, cinco figuras contando al farolero y dos piezas de interfaz. Las CG de los eventos y finales, los tres puntos de examen adicionales, el farolero de exploración y la galería esperan su puesta en escena.
 
 **Producción.** Las descripciones de las tablas sirvieron de encargo para ImageGen. El grabado de Ignacio fijó el tramado para las CG. El taller, el reloj, la calle y las salas existentes fijaron las paletas y el encuadre. Los retratos del elenco fijaron las caras y el arte de la anfitriona en el mapa sirvió de referencia para los recortes. La nota del reloj sin sellos reutiliza el grabado del prólogo. Los originales PNG de ImageGen se conservaron localmente y se importaron las versiones WebP del juego.
+
+---
+
+## Lote 6 · Guion v6 (I10)
+
+Arte de la Restauradora (I10-01) y del final D (I10-02), según el [guion v6](GUION_PROLOGO_Y_DIALOGOS.md#75-el-taller-de-empeños--la-restauradora). Lo produce Kenned con los mismos formatos y el tramado de grabado de los lotes anteriores. Mientras falte una pieza, el juego muestra «Ilustración pendiente» o el retrato general.
+
+### La Restauradora (Vera Ilundain)
+
+Muchacha de unos veinte años, viva y algo irreverente. Cabello rubio miel con las puntas teñidas de carmesí por la tinta del taller, ojos rubí, aros dorados y una cinta negra al cuello con una perla de porcelana. Delantal de cuero sobre ropa de taller de Corvera apenas desteñida, con tijeras, espátulas y una barra de cera roja en los bolsillos. Manchas rojas en los dedos. Es la única persona de la Casa sin porcelana ni envejecimiento: piel con color, sin grietas. Ruta: `juego/historia/retratos/restauradora_<expresion>.webp`, 900 × 1200 con alfa, mismo encuadre de busto en las seis.
+
+| Id | Descripción | Mínimo |
+| --- | --- | :---: |
+| `neutral` | De pie tras el mostrador, una mano apoyada en la cadera, media sonrisa. | ✓ |
+| `entusiasta` | Sonrisa abierta, ojos brillantes, las tijeras en alto como quien enseña un trofeo. | ✓ |
+| `burlona` | Una ceja alzada y la comisura torcida; la cabeza un poco ladeada. | ✓ |
+| `concentrada` | Mirada baja sobre una carta, tijeras diminutas en la mano, la lengua entre los dientes. | ✓ |
+| `seria` | Sin sonrisa, mirada directa, los brazos cruzados sobre el delantal. | ✓ |
+| `triste` | La mano en la perla del cuello, la mirada perdida a un lado. | ✓ |
+
+### Escenarios y CG
+
+| Id | Tipo | Escena | Descripción |
+| --- | --- | --- | --- |
+| `cocina_servicio` | Fondo NVL, 1920 × 1080 | Final D · La cocina | Cocina enorme y fría de la Casa, fogones apagados desde hace siglos. Mesas de trabajo con cajas de madera llenas de porcelana rota: dedos, bocas, medias caras. Al fondo, una puerta baja de madera con herrajes negros; por debajo entra luz gris. Tercio inferior libre para el texto. |
+| `callejon_toneleros_alba` | Fondo NVL, 1920 × 1080 | Final D · Cierre | Callejón estrecho de Corvera entre toneles vacíos, al alba. Arriba el cielo empieza a blanquear sobre los tejados; abajo todavía es de noche. Un farol de aceite encendido al final del callejón. |
+| `cg_salida_servicio` | CG, 1920 × 1080 | Final D · Cierre | Klein y Vera de espaldas, saliendo por la puerta de servicio al callejón. Vera lleva el hatillo al hombro; la luz gris del alba los recorta. Detrás, la cocina oscura. Sin caras visibles, para servir con las dos variantes de edad de Klein. |
+| `final_d` | Miniatura de galería | Galería de finales | Recorte de `cg_salida_servicio` con la puerta abierta y el primer gris del día, al formato de las miniaturas de A–C. |
+
+### Exploración y taller
+
+| Id | Tipo | Descripción |
+| --- | --- | --- |
+| `figura_restauradora` | Figura, hasta 175 px de ancho, con alfa | La Restauradora de pie tras el mostrador del Gabinete, en el ángulo cenital a tres cuartos de los fondos. Pies en el borde inferior, sin sombra pintada. |
+| `mostrador_taller` | Figura de mueble, hasta 340 px, con alfa | Mostrador del taller de empeños delante de la vitrina: tijeras, cera, frascos de tinta roja y dos Máscaras agrietadas esperando turno. Sustituye a la anfitriona en la sala `tienda`. |
+
+**Coherencia.** La perla del cuello es pequeña y blanca, de porcelana pulida, sin brillo nacarado; desaparece de la cinta en el último párrafo del final D (la guarda en el delantal), lo que no exige otra pieza. Las puntas carmesí son del mismo rojo que la tinta de las invitaciones y del libro del Recaudador.
+
