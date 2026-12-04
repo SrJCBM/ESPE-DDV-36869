@@ -89,3 +89,27 @@ func test_los_efectos_respetan_el_movimiento_reducido() -> void:
 	d._limpiar_animaciones()
 	assert_eq(d.destello.color.a, 0.0, "Detener deja la escena en reposo")
 	assert_eq(d.escena.position, Vector2.ZERO)
+
+func test_activar_movimiento_reducido_cierra_los_efectos_sin_salir_de_la_escena() -> void:
+	var d: Control = add_child_autofree(DialogoNovela.new())
+	var guion := Conversacion.new()
+	guion.entradas = [{"ir": "inicio"}]
+	guion.intervenciones = {"inicio": {"texto": "La Casa sigue en pie."}}
+	d.abrir(guion, Callable())
+	d.fondo.show()
+	d._mover_fondo("desplazar")
+	d.aplicar_efecto("destello")
+	d.aplicar_efecto("temblor")
+	d.fondo_previo.show()
+	d.fondo.modulate.a = 0.35
+	d.escena.position = Vector2(6, 2)
+	d.establecer_movimiento_reducido(true)
+	assert_true(d.visible)
+	assert_eq(d.actual, "inicio")
+	assert_false(d.escribiendo())
+	assert_eq(d.destello.color.a, 0.0)
+	assert_eq(d.escena.position, Vector2.ZERO)
+	assert_eq(d.fondo.position, Vector2.ZERO)
+	assert_eq(d.fondo.scale, Vector2.ONE)
+	assert_eq(d.fondo.modulate.a, 1.0)
+	assert_false(d.fondo_previo.visible)

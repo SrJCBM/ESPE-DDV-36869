@@ -31,6 +31,8 @@ const ORIGINAL := {"nombre": "Klein", "apellido": "Moretti"}
 var _defecto := ORIGINAL.duplicate()
 var _tiempo := 0.0
 var _firmando := false
+var _animacion_sello: Tween
+var _firma_pendiente := PackedStringArray()
 var _pedido: Label
 var _ayuda: Label
 var _escala := -1.0
@@ -207,6 +209,10 @@ func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 ## Abre la firma con los dos campos vacíos y el foco en el nombre. `guardado` es el nombre del
 ## viaje anterior: en blanco se conserva y su marcador lo recuerda. Sin él, el del guion.
 func abrir(reducido := false, guardado := {}) -> void:
+	if _animacion_sello != null:
+		_animacion_sello.kill()
+		_animacion_sello = null
+	_firma_pendiente.clear()
 	movimiento_reducido = reducido
 	_firmando = false
 	_velo_confirmacion.hide()
@@ -302,6 +308,7 @@ func _sellar(n: String, a: String) -> void:
 	if _firmando or not _velo_confirmacion.visible:
 		return
 	_firmando = true
+	_firma_pendiente = PackedStringArray([n, a])
 	_cerrar_confirmacion()
 	nombre.text = n
 	apellido.text = a
@@ -311,13 +318,27 @@ func _sellar(n: String, a: String) -> void:
 		_terminar(n, a)
 		return
 	_linea.foco = 2.0
-	var tween := create_tween()
-	tween.tween_property(_linea, "brillo", 1.0, 0.25)
-	tween.tween_interval(0.25)
-	tween.tween_property(self, "modulate:a", 0.0, 0.45)
-	tween.finished.connect(_terminar.bind(n, a))
+	_animacion_sello = create_tween()
+	_animacion_sello.tween_property(_linea, "brillo", 1.0, 0.25)
+	_animacion_sello.tween_interval(0.25)
+	_animacion_sello.tween_property(self, "modulate:a", 0.0, 0.45)
+	_animacion_sello.finished.connect(_terminar.bind(n, a))
+
+func establecer_movimiento_reducido(activo: bool) -> void:
+	movimiento_reducido = activo
+	if not activo:
+		return
+	_invitacion.position.y = 34.0
+	_linea.brillo = 0.0
+	_linea.queue_redraw()
+	if _animacion_sello != null and _animacion_sello.is_valid():
+		_animacion_sello.kill()
+		_terminar(_firma_pendiente[0], _firma_pendiente[1])
 
 func _terminar(n: String, a: String) -> void:
+	_firmando = false
+	_animacion_sello = null
+	_firma_pendiente.clear()
 	hide()
 	modulate.a = 1.0
 	firmada.emit(n, a)

@@ -769,6 +769,7 @@ func _cambiar_escenario(cambio: Dictionary) -> void:
 	var medida := figura.texture.get_size() * (ALTO_FIGURA / figura.texture.get_height())
 	figura.size = medida
 	var destino := Vector2(float(LADOS.get(str(cambio.get("lado", "centro")), 720.0)) - medida.x * 0.5, CAJA.position.y + 10 - medida.y)
+	figura.set_meta("destino", destino)
 	if nueva and not reducido and is_inside_tree():
 		figura.position = destino + Vector2(0, 24)
 		figura.modulate.a = 0.0
@@ -831,6 +832,37 @@ func _limpiar_animaciones() -> void:
 	_efectos.detener()
 	_vaciar_escenario()
 	fondo_previo.hide()
+
+func establecer_movimiento_reducido(activo: bool) -> void:
+	if reducido == activo:
+		return
+	reducido = activo
+	if not activo or not visible:
+		return
+	_parar(_fundido)
+	fondo_previo.hide()
+	fondo.modulate.a = 1.0
+	fondo.position = Vector2.ZERO
+	fondo.scale = Vector2.ONE
+	pendiente.modulate.a = 1.0
+	_efectos.detener()
+	_parar(_pulso_indicacion)
+	indicacion.modulate.a = 1.0
+	_parar(_entrada_retrato)
+	_parar(_pulso_retrato)
+	retrato.scale = Vector2.ONE
+	_encuadrar_retrato()
+	for figura: TextureRect in escenario.get_children():
+		_parar(figura.get_meta("transicion", null) if figura.has_meta("transicion") else null)
+		if figura in presentes.values():
+			figura.position = figura.get_meta("destino", figura.position)
+			figura.scale = Vector2.ONE
+			figura.modulate.a = 1.0
+		else:
+			escenario.remove_child(figura)
+			figura.queue_free()
+	if escribiendo():
+		completar()
 
 ## Ilumina al que habla y atenúa al resto; con narración, todos quedan a media luz.
 func _resaltar(quien: String) -> void:

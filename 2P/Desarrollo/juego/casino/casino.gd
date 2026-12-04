@@ -272,10 +272,7 @@ func _reanudar() -> void:
 	_restaurar_foco()
 
 func _restaurar_foco() -> void:
-	var acciones: Array[Control] = []
-	if is_instance_valid(mesa):
-		acciones.assign([mesa.boton_iniciar_pedir, mesa.boton_plantarse, mesa.boton_ayuda])
-	pantallas.restaurar_foco(&"pausa", acciones)
+	EncuentroCasino.restaurar_foco(pantallas, mesa)
 
 func _congelar(congelado: bool) -> void:
 	var modo := Node.PROCESS_MODE_DISABLED if congelado else Node.PROCESS_MODE_INHERIT
@@ -365,12 +362,9 @@ func _notification(que: int) -> void:
 func _cambiar_movimiento(reducido: bool) -> void:
 	if is_instance_valid(mesa):
 		mesa.establecer_movimiento_reducido(reducido)
-	if dialogo.visible:
-		dialogo.reducido = reducido
-	if historia.visible:
-		historia.reducido = reducido
-	if firma.visible:
-		firma.movimiento_reducido = reducido
+	dialogo.establecer_movimiento_reducido(reducido)
+	cinematica.establecer_movimiento_reducido(reducido)
+	firma.establecer_movimiento_reducido(reducido)
 	if recompensa.visible:
 		recompensa.establecer_movimiento_reducido(reducido)
 	if reducido:
@@ -703,21 +697,15 @@ func _jugar() -> void:
 	if not campana.iniciar(sala): return
 	_cerrar()
 	visitante.bloqueado = true
-	pagina.hide()
 	mesa = EncuentroCasino.crear(campana, _levantarse)
-	add_child(mesa)
-	mesa.activar_audio(audio)
-	audio.seleccionar_espacio(sala, true)
-	mesa.establecer_movimiento_reducido(AjustesJuego.movimiento_reducido())
+	EncuentroCasino.montar(mesa, self, pagina, audio, sala)
 	pantallas.avisar()
 
 func _quitar_mesa() -> void:
 	if not is_instance_valid(mesa):
 		return
-	remove_child(mesa)
-	mesa.queue_free()
+	EncuentroCasino.retirar(mesa, pagina)
 	mesa = null
-	pagina.show()
 	pantallas.avisar()
 
 func _levantarse(victoria: bool, exactos: int) -> void:

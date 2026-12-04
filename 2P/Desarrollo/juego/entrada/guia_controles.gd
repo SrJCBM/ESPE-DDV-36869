@@ -107,15 +107,15 @@ func elegir_contexto(nombre: String) -> void:
 func muestra_mando() -> bool:
 	if vista != "":
 		return vista == "mando"
-	var dispositivo := get_node_or_null(^"/root/DispositivoEntrada")
-	return dispositivo != null and dispositivo.tipo == dispositivo.Tipo.MANDO
+	return DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO
 
 func _reconstruir() -> void:
-	if not _listo or _cuerpo.size.x <= 0.0:
+	if not _listo or not is_inside_tree() or _cuerpo.size.x <= 0.0:
 		return
 	if muestra_mando():
 		for hijo in _cuerpo.get_children():
 			if hijo != mapa:
+				_cuerpo.remove_child(hijo)
 				hijo.queue_free()
 		if mapa == null:
 			mapa = MapaMando.new()
@@ -127,10 +127,9 @@ func _reconstruir() -> void:
 		mapa.contexto = contexto
 		mapa.accion_resaltada = accion_resaltada
 		return
-	if mapa != null:
-		mapa.queue_free()
-		mapa = null
+	mapa = null
 	for hijo in _cuerpo.get_children():
+		_cuerpo.remove_child(hijo)
 		hijo.queue_free()
 	_cuerpo.add_child(lista_teclado(contexto, _cuerpo.size.x, sobre_papel, contexto_extra))
 

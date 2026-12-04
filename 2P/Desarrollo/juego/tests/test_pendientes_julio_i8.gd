@@ -208,3 +208,18 @@ func test_la_firma_dispara_el_sello_antes_de_terminar_la_animacion() -> void:
 	assert_signal_emitted(juego.firma, "confirmada")
 	assert_signal_not_emitted(juego.firma, "firmada")
 	assert_true(sello.playing, "El sello suena mientras la firma sigue en pantalla")
+
+func test_movimiento_reducido_termina_una_firma_en_curso_una_sola_vez() -> void:
+	var juego = _casino()
+	juego.firma.abrir(false)
+	juego.firma.nombre.text = "Lía"
+	watch_signals(juego.firma)
+	juego.firma.firmar()
+	juego.firma.boton_confirmar.pressed.emit()
+	assert_true(juego.firma.visible)
+	juego._cambiar_movimiento(true)
+	juego._cambiar_movimiento(true)
+	assert_false(juego.firma.visible)
+	assert_signal_emit_count(juego.firma, "confirmada", 1)
+	assert_signal_emitted_with_parameters(juego.firma, "firmada", ["Lía", "Moretti"])
+	assert_signal_emit_count(juego.firma, "firmada", 1)

@@ -71,3 +71,11 @@ func _terminar(completa: bool) -> void:
 func _parar_fundido() -> void:
 	if _fundido != null and _fundido.is_valid():
 		_fundido.kill()
+
+func establecer_movimiento_reducido(reducido: bool) -> void:
+	dialogo.establecer_movimiento_reducido(reducido)
+	if reducido and visible:
+		_parar_fundido()
+		modulate.a = 1.0
+		if not activa:
+			hide()
