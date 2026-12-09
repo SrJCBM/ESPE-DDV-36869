@@ -15,6 +15,9 @@
 | I10-05 | Continuidad del guion | Guion listo | Pendientes los recursos de Godot y las regresiones de M1 con y sin la pregunta opcional, incluido guardar y cargar, y de M3 según cómo se visitó la Vitrina. Revisar el resto de las líneas en partida. |
 | I10-06 | Prólogo al iniciar Nueva partida | Pendiente | Reproducir el inicio incompleto con y sin guardado y tras usar Saltar leído o Saltar escena. Nueva partida debe reproducir el prólogo completo después de firmar. Probar por separado Continuar, Nuevo intento y Revivir el camino. |
 | I10-07 | Firma personalizada incompleta | Pendiente | La propuesta es requerir nombre y apellido para una firma personalizada. Ambos vacíos usan la firma completa guardada o Klein Moretti en el primer viaje. Probar nombre solo, apellido solo, ambos campos, ambos vacíos, restaurar y cancelar. |
+| I10-08 | Experiencias Visual Novel y Casual | Implementada | Selector antes de la firma. Casual abrevia prólogo, primera recepción, presentación del Custodio e interludios E1–E5. El modo se conserva en el guardado y los reintentos. Pendiente repetir la prueba con un jugador nuevo. |
+| I10-09 | Orientación y primera mesa | Implementada | Ambos modos muestran el siguiente paso y marcan su posición en la sala. El Custodio muestra la meta, el umbral y el coste de iniciar mano antes de jugar. La explicación cambia al decidir y al resolver. Pendiente repetir el recorrido con DualSense físico y observar comprensión en una partida real. |
+| I10-10 | Respuesta del Gabinete | Implementada en Vitrina | Una operación completada indica el cambio, coste y saldo. El progreso de Vera espera a que el guion establezca `historia:restauradora.plan`. Probar saldo insuficiente y repetir con la Máscara de Ignacio cuando se integre su protección. |
 
 ## I10-01 · La Restauradora
 
@@ -73,3 +76,13 @@ Ejecutar las pruebas GUT de cada frente durante el desarrollo y la suite complet
 **I10-04.** Protocolo `juego/tests/qa_i10_glosario.gd`. Capturas en `juego/exportaciones/qa/i10_glosario/`. Se verificaron Cómo jugar, el Glosario del menú, el libro de mesa, Vitrina con reliquia y servicio, y Recompensa con Máscara y Vela de Racha ×2.
 
 **I10-02 e I10-04.** GUT 531/531 en 51 scripts, con 5.068 aserciones. Las pruebas de guardado verifican tres compras exitosas, el rechazo de un duplicado, la lectura de archivos anteriores y la restauración del contador al usar Continuar.
+
+## I10-08 a I10-10 · Prueba con un jugador nuevo
+
+El jugador encontró mucho texto, perdió el rumbo al omitirlo y tardó en comprender la mesa. Ambas experiencias conservan el mismo casino y las mismas reglas. Visual Novel conserva el guion completo. Casual resume el comienzo, mantiene la elección de motivo, el encuentro con el farolero y el objeto inicial, y abrevia interludios sin omitir las decisiones morales. Los finales y diálogos opcionales siguen disponibles con su texto completo.
+
+En la siguiente sesión, observar si el jugador llega al Custodio sin ayuda externa después de omitir el prólogo y si puede explicar cómo iniciar una mano, qué pasa al superar el umbral y cómo alcanzar la meta. Después, pedirle que realice un servicio y comprobar si entiende qué cambió y qué fichas le quedan. El protocolo `juego/tests/qa_i10_inicio.gd` captura el selector, el prólogo Casual, las pistas y la primera mesa a 1024 × 576 al 100 % y al 140 %.
+
+**Evidencia local.** Godot 4.7.2, GUT 532/532 en 51 scripts y 5.093 aserciones. Repetición de los cuatro scripts de inicio, guardado, orientación y Vitrina tras el ajuste de lectura y encuadre, 51/51. El protocolo visual generó 12 capturas en `juego/exportaciones/qa/i10_inicio/` y terminó con cero errores.
+
+La orientación y la respuesta del Gabinete aplican los patrones State, Progress y Focus de [Videojuego a usuario](../Referencias/Clase/dvj-Videojuego-jugador-Interfaz.pdf). Los casos de teclado y mando siguen el recorrido de entrada, validación y respuesta de [Jugador a videojuego](../Referencias/Clase/Unidad%202%20Jugador%20a%20Videojuego.pdf). El duelo sigue en el [incremento LAN 2.6](Diseno/DISENO_2_6_Y_DUELO_LAN.md).

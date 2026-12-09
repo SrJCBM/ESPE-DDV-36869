@@ -4,6 +4,7 @@ extends Control
 ## inicio no hace nada. Se navega con ratón, flechas, Tab y Enter.
 
 signal entrar
+var experiencia_casual := false
 signal continuar
 signal reanudar
 signal volver_al_inicio
@@ -181,7 +182,7 @@ func abrir(nombre: String) -> void:
 				_boton("Continuar", continuar.emit)
 				_boton("Nueva partida", abrir.bind("confirmar_nueva"))
 			else:
-				_boton("Entrar al casino", entrar.emit)
+				_boton("Entrar al casino", abrir.bind("experiencia"))
 			_boton("Cómo jugar", abrir.bind("como_jugar"))
 			_boton("Opciones", abrir.bind("opciones"))
 			_boton("Créditos", abrir.bind("creditos"))
@@ -301,10 +302,24 @@ func abrir(nombre: String) -> void:
 			_titulo("¿Empezar de nuevo?", 38)
 			_texto("Se borrará la partida guardada: la baraja, las fichas y los sellos.")
 			_boton("Cancelar", abrir.bind("inicio"))
-			_boton("Empezar de nuevo", entrar.emit)
+			_boton("Empezar de nuevo", abrir.bind("experiencia"))
+		"experiencia":
+			_marco(Rect2(375, 164, 690, 468))
+			_titulo("Elige tu experiencia", Tipografia.lectura(36))
+			_boton("Visual Novel", _elegir_experiencia.bind(false), Tipografia.lectura(19))
+			_texto("Prólogo completo y diálogos al ritmo de la historia.", false, Tipografia.lectura(18))
+			_separador()
+			_boton("Casual", _elegir_experiencia.bind(true), Tipografia.lectura(19))
+			_texto("Escenas clave más breves. Conserva las mesas y las decisiones morales.", false, Tipografia.lectura(18))
+			_separador()
+			_boton("Volver", abrir.bind("inicio"), Tipografia.lectura(19))
 	if volviendo and _indice_previo >= 0 and _indice_previo < botones.size():
 		botones[_indice_previo].grab_focus()
 	_ajustar_marco()
+
+func _elegir_experiencia(casual: bool) -> void:
+	experiencia_casual = casual
+	entrar.emit()
 
 func _capa_portada() -> TextureRect:
 	if _marco_portada == null:
@@ -429,8 +444,8 @@ func _titulo(texto: String, puntos: int) -> void:
 func _nota(texto: String) -> void:
 	_contenido.add_child(Libro.rotulo(texto, 17, MUTED))
 
-func _texto(texto: String, expandir := true) -> void:
-	var etiqueta := Libro.rotulo(texto, 18, Libro.PAPEL)
+func _texto(texto: String, expandir := true, puntos := 18) -> void:
+	var etiqueta := Libro.rotulo(texto, puntos, Libro.PAPEL)
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	etiqueta.custom_minimum_size.x = _contenido.size.x
 	if expandir:
@@ -442,13 +457,13 @@ func _separador() -> void:
 	espacio.custom_minimum_size.y = 8
 	_contenido.add_child(espacio)
 
-func _boton(texto: String, accion: Callable) -> void:
+func _boton(texto: String, accion: Callable, puntos := 19) -> void:
 	var boton := Button.new()
 	boton.text = texto
 	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boton.custom_minimum_size.y = 46
 	boton.add_theme_font_override("font", Libro.SANS)
-	boton.add_theme_font_size_override("font_size", 19)
+	boton.add_theme_font_size_override("font_size", puntos)
 	boton.add_theme_color_override("font_color", Libro.PAPEL)
 	var con_sello := pantalla in ["inicio", "pausa"]
 	Libro.estilizar_boton(boton, 44 if con_sello else 14)

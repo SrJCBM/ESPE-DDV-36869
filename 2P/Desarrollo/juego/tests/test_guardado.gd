@@ -54,6 +54,7 @@ func _terminar_mano(juego, palos: Array, valores: Array) -> void:
 func test_la_campana_se_reconstruye_igual_tras_pasar_por_json() -> void:
 	var c := CampanaCasino.new()
 	c.atender("objeto_inicial:moneda")
+	c.experiencia_casual = true
 	c.saldo = 100
 	c.azar_recompensas.seed = 5
 	assert_true(c.comprar("subir", c.baraja[0]))
@@ -68,6 +69,7 @@ func test_la_campana_se_reconstruye_igual_tras_pasar_por_json() -> void:
 	var datos = JSON.parse_string(JSON.stringify(c.a_datos()))
 	var copia := CampanaCasino.desde_datos(datos)
 	assert_eq(copia.a_datos(), c.a_datos())
+	assert_true(copia.experiencia_casual)
 	assert_true(copia.cumple("transacciones>=3"))
 	assert_eq(_ids(copia), _ids(c), "Las cartas conservan su identidad: ajustes y ganadas siguen ligados a ellas")
 	assert_eq(copia.opciones_recompensa(), c.opciones_recompensa(), "La recompensa pendiente se conserva")
@@ -81,6 +83,7 @@ func test_los_datos_invalidos_se_descartan_sin_fallar() -> void:
 		"ajustadas": {"x": 5}, "recompensas": [{"palo": "relojes", "valor": 11}],
 	})
 	assert_eq(copia.saldo, 0)
+	assert_false(copia.experiencia_casual)
 	assert_eq(copia.transacciones_gabinete, 0, "Un guardado anterior arranca con cero transacciones")
 	assert_eq(copia.superadas, 4)
 	assert_eq(copia.lentes, 2)
@@ -243,6 +246,9 @@ func test_nueva_partida_pide_confirmacion_y_borra_la_anterior() -> void:
 	otro.menu.botones[1].pressed.emit()
 	assert_eq(_textos(otro), ["Cancelar", "Empezar de nuevo"])
 	otro.menu.botones[1].pressed.emit()
+	assert_eq(otro.menu.pantalla, "experiencia")
+	assert_true(PartidaGuardada.existe(), "Elegir el modo es el último paso antes de reemplazar la partida")
+	otro.menu.botones[0].pressed.emit()
 	assert_false(otro.menu.visible)
 	assert_false(PartidaGuardada.existe())
 	assert_false(otro.campana.recibida)

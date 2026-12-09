@@ -57,9 +57,16 @@ func test_confirmar_cobra_una_vez_y_muestra_el_saldo_resultante() -> void:
 	assert_eq(juego.vitrina.saldo.cifra.text, "4")
 	assert_eq(juego.hud.saldo.cifra.text, "4", "El encabezado también se actualiza")
 	assert_string_contains(juego.vitrina.confirmacion.text, "Lente de humo")
+	assert_string_contains(juego.vitrina.confirmacion.text, "−6 fichas · Saldo 4")
+	assert_false(juego.vitrina.confirmacion.text.contains("Vera"), "La tienda no revela el encargo antes de tiempo")
+	assert_eq(juego.campana.transacciones_gabinete, 1)
 	juego.vitrina.detalle.boton_comprar.pressed.emit()
 	assert_eq(juego.campana.lentes, 1, "Tras comprar, el botón ya no repite la compra")
+	assert_eq(juego.campana.transacciones_gabinete, 1)
 	assert_eq(get_viewport().gui_get_focus_owner(), _ficha(juego, "lente"), "El foco vuelve al producto")
+	juego.campana.atender("historia:restauradora.plan")
+	juego.vitrina.abrir(juego.campana)
+	assert_string_contains(juego.vitrina.confirmacion.text, "1/3 transacciones")
 
 func test_un_bloqueo_explica_cuanto_falta_y_conserva_el_saldo() -> void:
 	var juego = _casino_en_tienda(10)
@@ -69,6 +76,7 @@ func test_un_bloqueo_explica_cuanto_falta_y_conserva_el_saldo() -> void:
 	assert_eq(juego.vitrina.detalle.aviso.text, "Faltan 5 fichas.")
 	assert_false(juego.vitrina.detalle.boton_comprar.visible)
 	assert_eq(juego.campana.saldo, 10)
+	assert_eq(juego.campana.transacciones_gabinete, 0)
 
 func test_esc_vuelve_del_detalle_al_catalogo_y_despues_al_mostrador() -> void:
 	var juego = _casino_en_tienda()

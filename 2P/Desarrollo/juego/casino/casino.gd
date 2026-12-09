@@ -26,6 +26,7 @@ const EnrutadorEntrada := preload("res://casino/entrada_casino_ui.gd")
 const PresentacionExploracion := preload("res://casino/exploracion/presentacion_exploracion.gd")
 const FlujoCinematica := preload("res://casino/dialogos/flujo_cinematica.gd")
 const EventosNovela := preload("res://casino/dialogos/eventos_novela.gd")
+const EntradaCasual := preload("res://casino/dialogos/entrada_casual.gd")
 const EncuentroCasino := preload("res://casino/encuentro_casino.gd")
 
 const BASE := Vector2(1440, 810)
@@ -305,6 +306,7 @@ func _entrar_desde_menu() -> void:
 	if guardado_activo and PartidaGuardada.existe():
 		PartidaGuardada.borrar()
 		_intento_en_blanco()
+	campana.experiencia_casual = menu.experiencia_casual
 	_reanudar()
 	if guardado_activo:
 		abrir_firma()
@@ -382,7 +384,10 @@ func entrar(destino: String, origen := "") -> void:
 	_refrescar()
 	# P6: la primera vez que se pisa el vestíbulo, una cinemática lleva a la anfitriona.
 	if sala == "vestibulo" and guardado_activo and campana.cumple("no:historia:vio_vestibulo"):
-		reproducir_cinematica.call_deferred(GuionCasino.LLEGADA, _recepcion)
+		if campana.experiencia_casual:
+			campana.atender("historia:vio_vestibulo")
+		else:
+			reproducir_cinematica.call_deferred(GuionCasino.LLEGADA, _recepcion)
 
 func cercano() -> Dictionary:
 	return exploracion.cercano(visitante.position)
@@ -469,7 +474,10 @@ func _eventos_del_umbral(origen: String) -> void:
 		_reproducir_evento(id, _eventos_del_umbral.bind(origen) if EventosNovela.encadena(id) else Callable())
 
 func _reproducir_evento(id: String, despues: Callable) -> void:
-	reproducir_cinematica(EventosNovela.ESCENAS[id], _evento_terminado.bind(id, despues))
+	var escena: Conversacion = EventosNovela.ESCENAS[id]
+	if campana.experiencia_casual:
+		escena = EntradaCasual.interludio(id, escena)
+	reproducir_cinematica(escena, _evento_terminado.bind(id, despues))
 
 func _evento_terminado(id: String, despues: Callable) -> void:
 	campana.atender("historia:i7." + id)
@@ -565,7 +573,8 @@ func _recepcion() -> void:
 	visitante.bloqueado = true
 	if dialogo.visible or cinematica.activa:
 		return
-	_conversar(GuionCasino.ANFITRIONA, GuionCasino.describir_opcion)
+	var conversacion := EntradaCasual.recepcion() if campana.experiencia_casual and not campana.recibida else GuionCasino.ANFITRIONA
+	_conversar(conversacion, GuionCasino.describir_opcion)
 
 ## Una elección del diálogo pide un cambio; la campaña comprueba si corresponde.
 func _solicitud(id: String) -> void:
@@ -598,6 +607,7 @@ func _configurar_lectura() -> void:
 	var ajustes := AjustesJuego.ajustes_dialogo()
 	dialogo.configurar(ajustes)
 	historia.configurar(ajustes)
+	indicador_objetivo.configurar_lectura()
 	if is_instance_valid(mesa):
 		mesa.comentarios = AjustesJuego.comentarios_crupieres()
 		mesa.consejos = AjustesJuego.consejos()
@@ -628,7 +638,8 @@ var _motivo_previo := ""
 
 func iniciar_prologo() -> void:
 	_olvidar_prologo()
-	reproducir_cinematica(GuionCasino.PROLOGO, _completar_prologo)
+	var prologo := EntradaCasual.prologo() if campana.experiencia_casual else GuionCasino.PROLOGO
+	reproducir_cinematica(prologo, _completar_prologo)
 
 ## N-7: al repetir el prólogo, sus elecciones se vuelven a tomar; las del intento anterior
 ## (invitación quemada, farolero) no deben sobrevivir si ahora se elige otra cosa.
@@ -686,9 +697,13 @@ func _presentar_jefe() -> void:
 		_reproducir_evento(interludio, _presentar_jefe)
 		return
 	visitante.bloqueado = true
-	if not _conversar(GuionCasino.CRUPIERES[sala]):
+	var conversacion: Conversacion = GuionCasino.CRUPIERES[sala]
+	var explicacion_breve := sala == "custodio" and not _condicion("mesa_superada") and campana.experiencia_casual
+	if explicacion_breve:
+		conversacion = EntradaCasual.custodio(conversacion)
+	if not _conversar(conversacion):
 		return
-	if not _condicion("mesa_superada"):
+	if not explicacion_breve and not _condicion("mesa_superada"):
 		var regla := CampanaCasino.MESAS_CAMPANA.de(sala)
 		dialogo.poner_anexo(CifrasMesa.new(regla, campana.campanadas_de_regla(sala)))
 
@@ -773,7 +788,8 @@ func _tras_derrota() -> void:
 	_nuevo_intento()
 	if revivir:
 		_olvidar_prologo()
-		reproducir_cinematica(GuionCasino.prologo_abreviado(), _completar_prologo)
+		var prologo := EntradaCasual.prologo() if campana.experiencia_casual else GuionCasino.prologo_abreviado()
+		reproducir_cinematica(prologo, _completar_prologo)
 
 func _nuevo_intento() -> void:
 	if guardado_activo:
@@ -783,6 +799,7 @@ func _nuevo_intento() -> void:
 ## Intento nuevo en memoria, sin tocar la partida guardada.
 func _intento_en_blanco() -> void:
 	var firmado := AjustesJuego.protagonista() if guardado_activo else {"nombre": campana.nombre, "apellido": campana.apellido}
+	var casual := campana.experiencia_casual
 	# N-1: el intento nuevo no repite el prólogo; conserva lo que se eligió en él (motivo,
 	# farolero…) y completa lo que falte con los valores canónicos.
 	var del_prologo := {}
@@ -790,6 +807,7 @@ func _intento_en_blanco() -> void:
 		if campana.historia.has(clave):
 			del_prologo[clave] = campana.historia[clave]
 	campana = CampanaCasino.new()
+	campana.experiencia_casual = casual
 	campana.historia.merge(del_prologo)
 	for clave in GuionCasino.PROLOGO_POR_DEFECTO:
 		if not campana.historia.has(clave):

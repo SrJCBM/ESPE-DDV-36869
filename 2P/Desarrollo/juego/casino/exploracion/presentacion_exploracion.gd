@@ -5,6 +5,8 @@ const Indicador := preload("res://casino/interfaz/indicador_objetivo.gd")
 const Minimapa := preload("res://casino/interfaz/minimapa.gd")
 const SalaExplorable := preload("res://casino/exploracion/sala_explorable.gd")
 const Transiciones := preload("res://casino/interfaz/transiciones_exploracion.gd")
+const Orientacion := preload("res://casino/exploracion/orientacion_casino.gd")
+const Libro := preload("res://casino/interfaz/libro.gd")
 
 var indicador_objetivo: Indicador
 var minimapa: Minimapa
@@ -15,9 +17,13 @@ var exploracion: SalaExplorable
 var mundo: Node2D
 var transiciones: Transiciones
 var _pista_es_salida := false
+var _marca_ruta: Label
 
 func presentar(sala: String, campana: CampanaCasino) -> void:
-	indicador_objetivo.presentar(campana.objetivo(), not pantallas.alguna())
+	var ruta := Orientacion.ruta(sala, campana)
+	var mostrar_ruta := not pantallas.alguna()
+	indicador_objetivo.presentar(campana.objetivo(), mostrar_ruta, str(ruta.get("texto", "")))
+	_marcar_ruta(ruta if mostrar_ruta else {})
 	var libre := not pantallas.alguna([&"mapa", &"velo", &"baraja"])
 	minimapa.visible = libre
 	if not libre:
@@ -41,6 +47,23 @@ func presentar(sala: String, campana: CampanaCasino) -> void:
 	# La marca fija y el aviso se relevan en el mismo fotograma, también al alejarse.
 	transiciones.mostrar_pista(mostrar, AjustesJuego.movimiento_reducido() or es_salida or _pista_es_salida)
 	_pista_es_salida = es_salida
+
+func _marcar_ruta(ruta: Dictionary) -> void:
+	if _marca_ruta == null:
+		_marca_ruta = Libro.rotulo("◆", 27, Libro.ORO)
+		_marca_ruta.name = "MarcaObjetivo"
+		_marca_ruta.z_index = 2
+		_marca_ruta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_marca_ruta.add_theme_constant_override("outline_size", 7)
+		_marca_ruta.add_theme_color_override("font_outline_color", Color("15231e"))
+		mundo.add_child(_marca_ruta)
+	if not ruta.is_empty():
+		for punto: Dictionary in exploracion.puntos:
+			if punto.tipo == ruta.tipo and punto.destino == ruta.get("destino", "") and visitante.position.distance_to(punto.pos) > 90.0:
+				_marca_ruta.position = punto.pos - Vector2(11, 44)
+				_marca_ruta.show()
+				return
+	_marca_ruta.hide()
 
 ## La indicación de la puerta se limita al control; el requisito se lee al interactuar.
 static func texto_pista(elegido: Dictionary, campana: CampanaCasino) -> String:

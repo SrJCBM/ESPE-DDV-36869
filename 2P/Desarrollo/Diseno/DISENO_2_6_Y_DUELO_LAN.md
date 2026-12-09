@@ -22,6 +22,12 @@ La 2.5 es la plantilla para futuras revisiones. Al incorporar contenido, reutili
 | LAN-05 | Pendiente | Comprobar marcador, revancha, abandono y desconexión. |
 | LAN-06 | Pendiente | Completar las tres rondas entre dos equipos y cotejar sus marcadores. |
 
+### Primera ronda de verificación
+
+El primer corte del duelo cubre una ronda de umbral 17 entre un anfitrión y un cliente, desde el vestíbulo de la sesión hasta el resultado. El anfitrión recibe la intención «Pedir» o «Plantarse», valida turno y estado y publica la vista de cada jugador después de aplicar un comando válido. Una acción fuera de turno debe dejar intactos el turno, el marcador y las manos. Cada cliente debe recibir únicamente los datos que le corresponden, con las Máscaras ocultas y el orden del mazo excluidos.
+
+En dos instancias, conectar, marcar a ambos como listos, completar la ronda y cotejar el resultado. Repetir entre dos equipos de la misma red antes de cerrar LAN-06. La revisión de arquitectura se apoya en [Unidad 2 · Juegos en red](../../Referencias/Clase/Unidad%202%20Juegos%20en%20red.pdf), pp. 21–22, 28–33 y 47.
+
 ## Cómo se enlazan Obsidian y Graphify
 
 Obsidian conserva las notas, las decisiones y sus vínculos con Word, código y pruebas. Graphify indexa esas notas junto con el proyecto y permite consultar las relaciones. Ambos trabajan sobre los Markdown de la bóveda Desarrollo. [Abrir el mapa interactivo local](../../../graphify-out/la-ultima-mesa/graph.html)

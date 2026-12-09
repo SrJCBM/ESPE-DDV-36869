@@ -16,6 +16,8 @@ var recibida := false
 var saldo := 0
 ## Compras y servicios completados en el Gabinete durante este intento.
 var transacciones_gabinete := 0
+## Variante de presentación elegida al comenzar el viaje.
+var experiencia_casual := false
 var superadas := 0
 var activa := ""
 var derrota := false
@@ -200,6 +202,7 @@ func a_datos() -> Dictionary:
 		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
 		"nombre": nombre, "apellido": apellido,
 		"transacciones_gabinete": transacciones_gabinete,
+		"experiencia_casual": experiencia_casual,
 	}
 
 ## Reconstruye un intento desde `a_datos()`. Descarta lo que no sea válido (palos,
@@ -209,6 +212,7 @@ static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	c.recibida = bool(datos.get("recibida", false))
 	c.saldo = maxi(0, int(datos.get("saldo", 0)))
 	c.transacciones_gabinete = maxi(0, int(datos.get("transacciones_gabinete", 0)))
+	c.experiencia_casual = bool(datos.get("experiencia_casual", false))
 	c.gastadas = maxi(0, int(datos.get("gastadas", 0)))
 	c.nombre = str(datos.get("nombre", "")).left(24)
 	c.apellido = str(datos.get("apellido", "")).left(24)

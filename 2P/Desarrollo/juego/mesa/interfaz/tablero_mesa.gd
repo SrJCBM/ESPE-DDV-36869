@@ -286,6 +286,12 @@ func presentar_lectura(vista: VistaPublicaMesa, cartas: Array, hay_resultado: bo
 		explicacion.text = ""
 		if intervalo.ocultas > 0:
 			explicacion.text = explicar_mascaras(int(intervalo.conocido), int(intervalo.ocultas), _con_lente)
+		elif vista.mesa == "custodio" and vista.fase == "preparado" and cartas.is_empty():
+			explicacion.position.x = C.LECTURA_TITULO.position.x
+			explicacion.size.x = C.EXPLICACION.end.x - explicacion.position.x
+			explicacion.text = "Cada mano cuesta una campanada. Acércate a %s sin pasarte.\nSuma %s puntos entre manos para ganar el sello." % [vista.umbral, vista.meta]
+		elif vista.mesa == "custodio" and vista.fase == "decision":
+			explicacion.text = "Pedir: otra carta. Plantarse: cierra la mano y cobra puntos si no te pasas."
 	explicacion.visible = not explicacion.text.is_empty()
 
 ## I7-11: de dónde sale el total posible y cómo se descubre. Cada Máscara oculta suma de 1 a 10.

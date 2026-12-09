@@ -122,7 +122,7 @@ func abrir(sesion: CampanaCasino) -> void:
 	campana = sesion
 	_producto = ""
 	_carta = null
-	confirmacion.text = linea_apertura()
+	confirmacion.text = linea_apertura() + _progreso_encargo()
 	show()
 	_actualizar()
 	detalle.vaciar()
@@ -198,14 +198,27 @@ func _elegir_carta(carta: CartaEnPartida) -> void:
 
 ## Cobra y aplica una sola vez: la campaña rechaza la compra si algo cambió.
 func _confirmar() -> void:
-	if _producto.is_empty() or not campana.comprar(_producto, _carta):
+	if _producto.is_empty():
 		return
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
+	var efecto := objeto.nombre
+	if _carta != null:
+		efecto = "%s de %s · %s" % [_carta.definicion.valor_impreso,
+			Palos.NOMBRES[_carta.definicion.palo], SelectorCartas._cambio(_producto, _carta)]
+	if not campana.comprar(_producto, _carta):
+		detalle.aviso.text = _motivo(_producto, _carta)
+		return
 	var vendido := _producto
-	confirmacion.text = "Comprado · %s · «%s»" % [objeto.nombre, GuionCasino.TIENDA_COMPRA.pick_random()]
+	confirmacion.text = "%s · −%s fichas · Saldo %s" % [efecto, objeto.precio, campana.saldo]
+	confirmacion.text += _progreso_encargo()
 	compra_realizada.emit(vendido)
 	_actualizar()
 	_volver_al_catalogo()
+
+func _progreso_encargo() -> String:
+	if not campana.cumple("historia:restauradora.plan"):
+		return ""
+	return "\nEncargo de Vera · %s/3 transacciones" % mini(3, campana.transacciones_gabinete)
 
 func _volver_al_catalogo() -> void:
 	var anterior := _producto
