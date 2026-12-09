@@ -143,6 +143,8 @@ func _ready() -> void:
 		controlador.vista_actualizada.connect(presentar_proyeccion)
 		presentar_proyeccion(controlador.proyectar_vista())
 	boton_iniciar_pedir.grab_focus()
+	if debe_mostrar_reglas():
+		mostrar_reglas_iniciales.call_deferred()
 
 func activar_audio(servicio: AudioCasino) -> void:
 	# El volumen vive en Opciones del menú de pausa (I4-07); V sigue abriendo el panel aquí.
@@ -444,6 +446,25 @@ func _abrir_modal(titulo: String, caja: Rect2 = ModalMesa.MARCO_NORMAL) -> void:
 	franja_patrones.limpiar()
 	_actualizar_orientacion()
 	modal.abrir(titulo, caja)
+
+## I10-09: la primera vez que se sienta ante el Custodio en este intento, antes de iniciar
+## la primera mano. Igual en Visual Novel y en Casual; las manos siguientes no se interrumpen.
+const CLAVE_REGLAS := "reglas.custodio"
+
+func debe_mostrar_reglas() -> bool:
+	return campana != null and campana.activa == "custodio" and not campana.historia.has(CLAVE_REGLAS) \
+		and _vista.fase == "preparado" and _vista.campanadas == _vista.presupuesto
+
+func mostrar_reglas_iniciales() -> void:
+	# Diferida: si la mano ya empezó (o la mesa se retiró) entretanto, no interrumpe.
+	if not is_inside_tree() or not debe_mostrar_reglas() or modal.visible:
+		return
+	# Se marca al mostrarla: cerrarla con ○ o Esc también cuenta como leída.
+	campana.historia[CLAVE_REGLAS] = "vista"
+	boton_iniciar_pedir.grab_focus() # El modal devuelve el foco aquí al cerrarse.
+	_abrir_modal(Consultas.TITULO_REGLAS)
+	var reglas: Dictionary = controlador.reglas_ayuda() if controlador != null else {}
+	Consultas.reglas_iniciales(modal, reglas, cerrar_modal)
 
 func cerrar_modal() -> void:
 	modal.cerrar()
