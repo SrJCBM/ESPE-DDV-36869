@@ -176,6 +176,7 @@ func _decidir(solicitud: String) -> bool:
 				var carta := FabricaCartas.crear_carta(Palos.MASCARAS, 10)
 				baraja.append(carta)
 				ganadas[carta.id_instancia] = true
+				historia["ignacio.carta"] = carta.id_instancia
 			sombra = opcion != "liberado"
 		"m4":
 			historia["final.fichas"] = opcion
@@ -334,10 +335,24 @@ func impedimento(id: String, carta: CartaEnPartida = null) -> String:
 	if amuletos.has(id): return "Ya llevas este amuleto."
 	if id in ["eliminar", "subir", "bajar"]:
 		if not baraja.has(carta): return "Selecciona una carta de tu baraja."
+		if es_ignacio(carta): return RECHAZO_IGNACIO
 		if id == "eliminar": return "Deben quedar doce cartas." if baraja.size() <= 12 else ""
 		if ajustadas.has(carta.id_instancia): return "Esta carta ya fue ajustada."
 		if (id == "subir" and carta.definicion.valor_impreso >= 10) or (id == "bajar" and carta.definicion.valor_impreso <= 1): return "El valor debe quedar entre uno y diez."
 	return ""
+
+## La Restauradora no retira ni ajusta la Máscara de Ignacio (I10-01, guion §7.5).
+const RECHAZO_IGNACIO := "«Esa no. Es tu maestro. A los maestros no se les recorta ni se les empeña.»"
+
+## La Máscara de Ignacio que entregó la Coleccionista en M3. Las partidas guardadas antes de I10
+## no anotaban su identidad: allí es la Máscara de diez ganada en la baraja.
+func es_ignacio(carta: CartaEnPartida) -> bool:
+	if carta == null or historia.get("ignacio.destino", "") != "en_la_baraja":
+		return false
+	var identidad := str(historia.get("ignacio.carta", ""))
+	if not identidad.is_empty():
+		return carta.id_instancia == identidad
+	return carta.definicion.palo == Palos.MASCARAS and carta.definicion.valor_impreso == 10 and ganadas.has(carta.id_instancia)
 
 func comprar(id: String, carta: CartaEnPartida = null) -> bool:
 	if not impedimento(id, carta).is_empty(): return false

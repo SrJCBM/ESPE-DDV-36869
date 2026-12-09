@@ -304,6 +304,7 @@ func test_campana_completa_con_baraja_normal_y_recompensas_unicas() -> void:
 		juego.interactuar(juego.cercano())
 		assert_true(juego.dialogo.visible, "El crupier habla en la escena de novela visual")
 		juego._solicitud("tomar_asiento")
+		_recorrer_interludios(juego) # I10-05: ante el Recaudador, la página de Ignacio y M1.
 		var m: ControladorMesa = juego.mesa.controlador
 		juego.mesa.movimiento_reducido = true
 		m.partida._rng.seed = 98+nivel

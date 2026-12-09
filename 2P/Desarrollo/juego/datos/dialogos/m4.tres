@@ -18,7 +18,9 @@ intervenciones = {
 "propias_dueno": {"personaje": "dueno", "texto": "«Justo. Qué aburrido.»\n\n«Es la primera vez que alguien lo hace.»", "siguiente": "adios", "expresion": "interes"},
 "todas": {"personaje": "narrador", "modo": "nvl", "texto": "Las barro hacia mí con el brazo. Pesan. Cientos de años, miles. Algunas fichas tiemblan; otras lloran.", "siguiente": "todas_dueno", "pagina_nueva": true, "fondo": "fichas", "musica": "atenuar"},
 "todas_dueno": {"personaje": "dueno", "texto": "«Ah. Así empecé yo.»", "siguiente": "adios", "expresion": "interes"},
-"ninguna": {"personaje": "dueno", "texto": "«Como quieras. Lo que la Casa cobra, la Casa no lo devuelve sin que se lo pidan.»", "siguiente": "adios", "expresion": "cansancio"},
+"ninguna": {"personaje": "dueno", "texto": "«Como quieras. Lo que la Casa cobra, la Casa no lo devuelve sin que se lo pidan.»", "siguiente": "ninguna_anos", "expresion": "cansancio"},
+"ninguna_anos": {"personaje": "dueno", "texto": "«Te mintieron, relojero: afuera no ha pasado un segundo. Cada campanada que gastaste aquí fue un año allí. Son {campanadas_gastadas} años. Corvera los ha vivido sin ti.»", "expresion": "cansancio", "siguiente": "ninguna_cuento"},
+"ninguna_cuento": {"personaje": "narrador", "modo": "nvl", "texto": "Años. Décadas, quizá. Cuento por costumbre y me detengo. No quiero saber quién sigue vivo.", "siguiente": "adios"},
 "ocupar": {"personaje": "dueno", "texto": "«Gracias.»", "expresion": "luz", "musica": "silencio"},
 "adios": {"personaje": "dueno", "texto": "«Dile adiós a Leonor. Yo no sabría cómo.»", "expresion": "cansancio"}
 }

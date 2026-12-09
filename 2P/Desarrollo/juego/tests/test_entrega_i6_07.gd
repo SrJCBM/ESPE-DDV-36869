@@ -39,6 +39,7 @@ func _tecla(nodo: Node, codigo: Key) -> void:
 
 func _sentar(juego, jefe: String) -> void:
 	juego.entrar(jefe)
+	juego.campana.historia["decision.m1"] = "rechazar" # I10-05: M1 ya decidida; su paso forzado se prueba aparte.
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	juego.mesa.establecer_movimiento_reducido(true)

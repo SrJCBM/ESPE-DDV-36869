@@ -37,7 +37,7 @@ func test_cerca_de_algo_aparece_una_sola_accion_breve() -> void:
 	juego.entrar("tienda")
 	juego.visitante.position = Vector2(645, 310)
 	juego.actualizar_exploracion()
-	assert_eq(juego.pista.text, "E · Abrir vitrina")
+	assert_eq(juego.pista.text, "E · Hablar con la Restauradora") # I10-01
 
 func test_las_puertas_solo_muestran_el_control_al_acercarse() -> void:
 	var juego = _casino()

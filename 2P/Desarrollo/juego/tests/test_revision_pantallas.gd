@@ -20,6 +20,7 @@ func _casino():
 func _sentar(juego, jefe := "custodio") -> void:
 	juego.campana.superadas = CampanaCasino.MESAS.find(jefe)
 	juego.entrar(jefe)
+	juego.campana.historia["decision.m1"] = "rechazar" # I10-05: M1 ya decidida; su paso forzado se prueba aparte.
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	juego.mesa.establecer_movimiento_reducido(true)

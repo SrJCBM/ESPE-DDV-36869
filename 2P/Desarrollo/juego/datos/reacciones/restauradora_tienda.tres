@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ReaccionesCrupier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mesa/reacciones/reacciones_crupier.gd" id="1_reac"]
+
+[resource]
+script = ExtResource("1_reac")
+lineas = {
+"restauradora": {
+"apertura": ["«Todo restaurado por mí. Si algo se rompe, es culpa tuya.»", "«Mira sin prisa. Aquí se cobran fichas; las campanadas, ahí fuera.»", "«Lo de la vitrina tuvo otro dueño. Lo he limpiado, pero a veces sigue tibio.»", "«¿Vienes a comprar o a mirar? Me gustan las dos. Una más que la otra.»"],
+"compra": ["«Vendido. Trátalo mejor que el anterior.»", "«Buena elección. Bueno, elección. Ya veremos si buena.»", "«Apuntado en mi libreta. La mía no termina con una raya, tranquilo.»"],
+"retirar": ["«Queda en prenda. Te la guardo por si vuelves a buscarla. Nadie vuelve, pero la guardo.»", "«Fuera de tu baraja. Menos donde elegir, menos donde equivocarse.»"],
+"retirar_mascara": ["«Esta me la quedo yo. Le limpiaré las grietas. Es lo menos.»"],
+"ignacio": ["«Esa no. Es tu maestro. A los maestros no se les recorta ni se les empeña.»"],
+"subir": ["«Un poco de cera caliente, un trazo de tinta… y vale uno más. Sopla, que quema.»", "«Uno más. No se lo cuentes al Recaudador; me cobraría el aire.»", "«Rellena y sellada. Como nueva. Mejor que nueva.»"],
+"bajar": ["«Tijeras. Quieto… quieto… Uno menos. Lo pequeño a veces llega más lejos.»", "«Un recorte limpio. Ahora cabe debajo del umbral.»"],
+"bajar_reloj": ["«¿A un Reloj? La Casa ya le quita un minuto. Ahora le quito otro yo.»"],
+"sin_fichas": ["«Sin fichas no hay cera. Ni tijeras. La sonrisa sí te la regalo.»", "«Vuelve con fichas. No fío: he visto lo que le pasa aquí a la gente que fía.»"]
+}
+}

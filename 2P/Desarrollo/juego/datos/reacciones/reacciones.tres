@@ -6,6 +6,8 @@
 script = ExtResource("1_reac")
 lineas = {
 "custodio": {
+"corona": ["«La Corona sobre una cara que no has visto. Valiente. O sordo.»"],
+"moneda": ["«La cifra exacta, y la Casa paga. Esa moneda suena más grave que las otras.»"],
 "sentarse": ["«Respira. El péndulo no se mueve hasta que tú lo decidas.»", "«Primera silla. Diez años sobre la mesa.»"],
 "iniciar_mano": ["«Una campanada. Un año. Lo anoto por ti.»", "«Dong. Ya van {usadas}.»", "«Otro año que se va.»"],
 "pedir": ["«Otra carta. Ojalá sepas por qué.»", "«Mira la suma, no la carta.»"],
@@ -28,6 +30,9 @@ lineas = {
 "derrota": ["«La décima. La contaré con cuidado.»"]
 },
 "recaudador": {
+"lente": ["«Consulta previa del valor. Sin cargo. Por esta vez.»"],
+"corona": ["«Multiplicador sobre un activo sin auditar. Arriesgado. Anotado.»"],
+"prudente": ["«Un año reembolsado. Me duele anotarlo.»"],
 "sentarse": ["«Quince fichas en su cuenta. Empiezan los cargos.»", "«Página abierta. Proceda.»"],
 "iniciar_mano": ["«Reparto inicial: sin cargo. El año sí se cobra.»", "«Campanada anotada.»"],
 "pedir": ["«Una ficha. Anotada.»", "«Cargo registrado.»", "«El deseo tiene precio.»"],
@@ -51,6 +56,10 @@ lineas = {
 "derrota": ["«Saldo cero. Archivado.»"]
 },
 "coleccionista": {
+"sentarse_ano": ["«Doce campanadas. Alguien te regaló un año. Qué generosos son los que se rinden.»"],
+"lente": ["«¿Le miras la cara antes de tiempo? Qué poca paciencia. Me encanta.»"],
+"prudente": ["«Te devuelven un año. Lo guardaré para cuando seas mío.»"],
+"moneda": ["«Cobrar por la exactitud. Qué vulgar. Qué eficaz.»"],
 "sentarse": ["«Enséñame tus mejores piezas, relojero.»", "«Qué baraja tan prometedora. Tan llena de caras.»"],
 "iniciar_mano": ["«Otra mano. Otra adquisición.»", "«Veamos qué me traes.»"],
 "pedir": ["«Más cartas, más donde elegir.»", "«Sí. Sigue pidiendo.»"],
@@ -74,6 +83,10 @@ lineas = {
 "derrota": ["«Ven aquí. Junto a él.»"]
 },
 "dueno": {
+"lente": ["«Mirar antes de tiempo. Yo también quise ver el alba antes de hora.»"],
+"corona": ["«Coronar lo que no ves. Así gané mi noche.»"],
+"prudente": ["«Un año de vuelta. Mi Casa se está volviendo blanda.»"],
+"moneda": ["«Exacto, y cobras. Yo jugaba igual, antes de no necesitarlo.»"],
 "sentarse": ["«Siéntate. La silla está tibia.»", "«Veinticinco. Por ahora.»"],
 "iniciar_mano": ["«Otro año para mi noche.»", "«Mano nueva. El alba espera. Yo también.»"],
 "pedir": ["«Pide. Es lo que hacía él.»", "«Una carta más. Siempre una más.»"],

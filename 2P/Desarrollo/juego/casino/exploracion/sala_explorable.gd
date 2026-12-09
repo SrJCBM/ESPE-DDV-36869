@@ -26,9 +26,8 @@ const FIGURAS := {
 		# El banco, contra el muro bajo la caja fuerte, con sitio para las piernas.
 		{"id": "benavides", "pies": Vector2(960, 318), "alto": 96.0, "sombra": 0.9, "nombre": "Benavides"},
 	],
-	"tienda": [
-		{"id": "anfitriona", "pies": Vector2(650, 174), "alto": 84.0, "sombra": 0.0},
-	],
+	# I10-01: la anfitriona ya no atiende el Gabinete; el recorte de la Restauradora está pendiente.
+	"tienda": [],
 }
 ## Notas de los pasillos: el péndulo sobre la puerta del Custodio y la caja fuerte del banco.
 const NOTAS_PASILLO := {"pasillo_custodio": Vector2(800, 318), "pasillo_recaudador": Vector2(1085, 330)}
@@ -107,7 +106,8 @@ func _agregar_interacciones(sala: String, nombre_nota: String, campana: CampanaC
 			_punto("nota", Vector2(640, 190), "Examinar el reloj")
 			_punto("nota", Vector2(300, 470), "Examinar a los jugadores", "jugadores")
 		"tienda":
-			_punto("tienda", Vector2(645, 290), "Abrir vitrina")
+			var nombre := "Vera" if campana.historia.has("restauradora_pregunta_3") else "la Restauradora"
+			_punto("restauradora", Vector2(645, 290), "Hablar con " + nombre)
 			_punto("nota", Vector2(168, 385), "Examinar la vitrina")
 		_:
 			_punto("mesa", Vector2(640, 521), "Hablar")

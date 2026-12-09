@@ -92,6 +92,7 @@ func test_la_derrota_ofrece_nuevo_intento_sin_tapar_el_parrafo() -> void:
 	juego._cerrar()
 	juego.campana.superadas = 1
 	juego.entrar("recaudador")
+	juego.campana.historia["decision.m1"] = "rechazar" # I10-05: M1 ya decidida; su paso forzado se prueba aparte.
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	juego._levantarse(false, 0)
@@ -119,6 +120,7 @@ func test_el_coste_de_la_mesa_no_pisa_el_nombre_de_la_accion() -> void:
 	juego._cerrar()
 	juego.campana.superadas = 1
 	juego.entrar("recaudador")
+	juego.campana.historia["decision.m1"] = "rechazar" # I10-05: M1 ya decidida; su paso forzado se prueba aparte.
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	await get_tree().process_frame

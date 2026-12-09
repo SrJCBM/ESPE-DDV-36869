@@ -34,17 +34,11 @@ static func prologo_abreviado() -> Conversacion:
 	escena.entradas = [{"ir": "p2c_1"}]
 	return escena
 
-## La anfitriona en la vitrina (guion §7.4): una línea al abrirla, sin repetir la anterior, otra
-## al comprar y otra cuando faltan fichas.
-const TIENDA_APERTURA := [
-	"Mira sin prisa. Las fichas no se cobran en años; las campanadas sí.",
-	"Retirar una carta también es una decisión. Y si es una Máscara, quizá un favor.",
-	"La Corona premia a quien se planta sin saber lo que tiene. Así ganó el Dueño su noche.",
-	"Todo lo de esta vitrina perteneció a alguien. Ninguno vino a reclamarlo.",
-	"Todo tiene precio. Hasta lo que te regalé.",
-]
-const TIENDA_COMPRA := ["Anotado.", "Que te dure más que a su último dueño.", "Bien."]
-const TIENDA_SIN_SALDO := "Te faltan fichas. La Casa no fía. Para eso está el Recaudador, y su interés es otro."
+## El taller de empeños del Gabinete (I10-01, guion §7.5): la Restauradora atiende la vitrina.
+## Su conversación (presentación, saludos y tres preguntas, una por sello) y sus líneas de tienda
+## por momento, con la misma forma que las reacciones de los crupieres.
+const RESTAURADORA: Conversacion = preload("res://datos/dialogos/restauradora.tres")
+const TIENDA_TALLER: ReaccionesCrupier = preload("res://datos/reacciones/restauradora_tienda.tres")
 const CRUPIERES := {
 	"custodio": preload("res://datos/dialogos/custodio.tres"),
 	"recaudador": preload("res://datos/dialogos/recaudador.tres"),
@@ -83,6 +77,12 @@ static func condicion(texto: String, sala: String, campana: CampanaCasino) -> bo
 	if texto == "mesa_superada":
 		var mesa_actual := CampanaCasino.MESAS.find(sala)
 		return mesa_actual >= 0 and mesa_actual < campana.superadas
+	# Hay una pregunta de la Restauradora esperando: la siguiente sin responder y con su sello.
+	if texto == "restauradora_pendiente":
+		for n in range(1, 4):
+			if not campana.historia.has("restauradora_pregunta_%s" % n):
+				return campana.superadas >= n
+		return false
 	if texto == "historia:lore.garantia":
 		return campana.cumple(texto) or campana.cumple("historia:garantia")
 	return campana.cumple(texto)
@@ -174,6 +174,48 @@ static func aviso_puerta(titulo: String, mensaje: String) -> Conversacion:
 	aviso.entradas = [{"ir": "aviso"}]
 	aviso.intervenciones = {"aviso": {"texto": mensaje}}
 	return aviso
+
+## Placa de la Restauradora: «Vera» desde que responde la tercera pregunta (§7.5).
+static func nombre_restauradora(campana: CampanaCasino) -> String:
+	return "Vera" if campana.historia.has("restauradora_pregunta_3") else "Restauradora"
+
+static var _ultimo_saludo := ""
+
+## Conversación del taller: la presentación la primera vez en el intento; después, un saludo al
+## azar sin repetir el anterior, entre los que cumplen su condición («saludo» en el recurso).
+static func restauradora(campana: CampanaCasino, azar: RandomNumberGenerator = null) -> Conversacion:
+	var escena: Conversacion = RESTAURADORA.duplicate(true)
+	escena.resource_name = RESTAURADORA.resource_path
+	escena.personajes["restauradora"]["nombre"] = nombre_restauradora(campana)
+	if not campana.historia.has("restauradora.presentada"):
+		return escena
+	var saludos: Array[String] = []
+	for id: String in escena.intervenciones:
+		var linea: Dictionary = escena.intervenciones[id]
+		if linea.has("saludo") and (str(linea.saludo).is_empty() or condicion(str(linea.saludo), "tienda", campana)):
+			saludos.append(id)
+	if saludos.size() > 1:
+		saludos.erase(_ultimo_saludo)
+	var indice := azar.randi_range(0, saludos.size() - 1) if azar != null else randi_range(0, saludos.size() - 1)
+	_ultimo_saludo = saludos[indice]
+	escena.entradas = [{"ir": _ultimo_saludo}]
+	return escena
+
+## M1 forzada (I10-05): si Klein toma asiento ante el Recaudador sin haber preguntado por su
+## entrada, el Recaudador le lee la página de Ignacio antes del reparto. La página fija
+## `historia:garantia` en su primera línea, así que no se repite; al responder, la escena termina
+## y llega M1.
+static func garantia_forzada() -> Conversacion:
+	var base: Conversacion = CRUPIERES["recaudador"]
+	var escena: Conversacion = base.duplicate(true)
+	escena.resource_name = base.resource_path + "#garantia_forzada"
+	escena.entradas = [{"ir": "garantia_forzada"}]
+	escena.intervenciones["garantia_forzada"] = {"personaje": "recaudador", "expresion": "neutral",
+		"texto": "«Un momento. Antes del reparto, una formalidad. Usted no ha preguntado por el origen de su entrada. Se lo leo igual. Aquí nadie se sienta sin conocer su saldo.»",
+		"siguiente": "garantia_1"}
+	for respuesta in ["garantia_miente", "garantia_silencio", "garantia_gano"]:
+		escena.intervenciones[respuesta].erase("siguiente")
+	return escena
 
 ## La revisita al crupier tras volver de su recuerdo.
 static func revisita(jefe: String) -> Conversacion:

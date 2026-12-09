@@ -230,6 +230,9 @@ func _reaccionar(previa: Dictionary, nueva: Dictionary) -> void:
 	for id in ReaccionesCrupier.disparadores(previa, nueva):
 		if id in ["iniciar_mano", "pedir", "plantarse_pronto"] and _azar_reacciones.randf() > 0.35:
 			continue
+		# I10-05: con el año de Benavides, la Coleccionista nota la campanada de más al sentarse.
+		if id == "sentarse" and crupier == "coleccionista" and campana.cumple("historia:benavides.estado=cedio_su_año"):
+			id = "sentarse_ano"
 		var linea := REACCIONES.linea(crupier, id, str(_ultimas_reacciones.get(id, "")), _azar_reacciones)
 		if linea.is_empty():
 			continue

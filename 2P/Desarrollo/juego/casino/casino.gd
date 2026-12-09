@@ -442,6 +442,7 @@ func interactuar(p: Dictionary) -> void:
 	match p.tipo:
 		"anfitriona": _recepcion()
 		"tienda": tienda()
+		"restauradora": _taller()
 		"nota": examinar(p.get("destino", ""))
 		"mesa": _presentar_jefe()
 		"visitante": _hablar_visitante(p.destino)
@@ -544,11 +545,24 @@ func _al_cerrar_dialogo() -> void:
 	if ofrece_garantia and not is_instance_valid(mesa):
 		_ofrecer_garantia()
 
-func _ofrecer_garantia(despues := Callable()) -> bool:
-	if campana.superadas != 1 or not _condicion("historia:lore.garantia") or campana.historia.has("decision.m1"):
+## M1 tras la página de Ignacio. Al hablar con el Recaudador solo se ofrece si Klein ya preguntó
+## por su entrada; al tomar asiento (`forzar`), la página se lee antes si faltaba (I10-05).
+## La decisión se toma una vez por intento: con `decision.m1`, «Tomar asiento» va a la mesa.
+func _ofrecer_garantia(despues := Callable(), forzar := false) -> bool:
+	if campana.superadas != 1 or campana.historia.has("decision.m1"):
 		return false
-	_reproducir_evento("m1", despues)
+	if _condicion("historia:lore.garantia"):
+		_reproducir_evento("m1", despues)
+		return true
+	if not forzar:
+		return false
+	reproducir_cinematica(GuionCasino.garantia_forzada(), _tras_garantia_forzada.bind(despues))
 	return true
+
+func _tras_garantia_forzada(despues: Callable) -> void:
+	guardar() # La página ya leída sobrevive al guardado aunque se cierre el juego antes de M1.
+	if not _ofrecer_garantia(despues) and despues.is_valid():
+		despues.call()
 
 ## Abre una conversación en el diálogo de la sala; el visitante queda quieto mientras dure.
 func _conversar(conversacion: Conversacion, describir := Callable(), barra_lectura := true) -> bool:
@@ -580,8 +594,11 @@ func _recepcion() -> void:
 ## Una elección del diálogo pide un cambio; la campaña comprueba si corresponde.
 func _solicitud(id: String) -> void:
 	if id == "tomar_asiento":
-		if sala != "recaudador" or not _ofrecer_garantia(_jugar):
+		if sala != "recaudador" or not _ofrecer_garantia(_jugar, true):
 			_jugar()
+		return
+	if id == "abrir_vitrina":
+		tienda.call_deferred() # Tras cerrar el diálogo del taller.
 		return
 	if id == "ver_recuerdo":
 		if GuionCasino.RECUERDOS.has(sala) and _condicion("mesa_superada"):
@@ -904,6 +921,16 @@ func tienda() -> void:
 	_preparar_libro()
 	vitrina.abrir(campana)
 	_consejo_tienda.call_deferred() # Tras colocar las fichas de la vitrina.
+
+## El mostrador del Gabinete (I10-01): la Restauradora se presenta o saluda y ofrece su menú;
+## «Ver la vitrina» abre la vitrina de siempre.
+func _taller() -> void:
+	if dialogo.visible or cinematica.activa:
+		return
+	if not campana.recibida:
+		tienda() # Mostrador cerrado hasta entregar la invitación.
+		return
+	_conversar(GuionCasino.restauradora(campana))
 
 func _consejo_tienda() -> void:
 	if not vitrina.visible:

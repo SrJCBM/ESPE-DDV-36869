@@ -133,14 +133,16 @@ func test_vitrina_habla_sin_repetir_y_avisa_sin_saldo() -> void:
 	juego.campana.saldo = 0
 	juego.tienda()
 	var vitrina: VitrinaGabinete = juego.vitrina
-	assert_true(vitrina.confirmacion.text.begins_with("«"), vitrina.confirmacion.text)
+	# I10-01: habla la Restauradora, con su nombre.
+	assert_true(vitrina.confirmacion.text.begins_with("Restauradora: «"), vitrina.confirmacion.text)
 	var anterior: String = vitrina.confirmacion.text
 	for i in range(12):
 		var nueva := vitrina.linea_apertura()
 		assert_ne(nueva, anterior, "No repite la línea anterior")
 		anterior = nueva
 	vitrina._elegir("corona")
-	assert_eq(vitrina.confirmacion.text, "«%s»" % GuionCasino.TIENDA_SIN_SALDO)
+	var sin_fichas: Array = GuionCasino.TIENDA_TALLER.lineas.restauradora.sin_fichas
+	assert_has(sin_fichas, vitrina.confirmacion.text.trim_prefix("Restauradora: "))
 
 # --- I8-08 · firma del nombre ---
 

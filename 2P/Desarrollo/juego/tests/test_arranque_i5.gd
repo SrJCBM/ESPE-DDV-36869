@@ -167,6 +167,7 @@ func test_elegir_la_carta_la_suma_y_sale_en_la_siguiente_mesa() -> void:
 	juego.entrar("pasillo_recaudador", "pasillo_custodio")
 	juego.entrar("recaudador", "pasillo_recaudador")
 	assert_eq(juego.sala, "recaudador")
+	juego.campana.historia["decision.m1"] = "rechazar" # I10-05: M1 ya decidida; su paso forzado se prueba aparte.
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	var m: ControladorMesa = juego.mesa.controlador

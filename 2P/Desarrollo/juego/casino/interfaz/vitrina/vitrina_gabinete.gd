@@ -2,6 +2,7 @@ extends Control
 ## Vitrina del Gabinete de la anfitriona (I4-01). Coordina fichas, detalle y selector de cartas.
 ## La campaña valida y aplica cada compra; la vitrina solo la solicita y presenta el resultado.
 ## Esc vuelve del detalle al catálogo y del catálogo al mostrador; el foco regresa al producto.
+## I10-01: atiende la Restauradora; habla al abrir, al cobrar cada servicio y cuando faltan fichas.
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const FichaProducto := preload("res://casino/interfaz/vitrina/ficha_producto.gd")
@@ -25,7 +26,8 @@ var saldo := SaldoFichas.new(32, 24)
 var confirmacion: Label
 var _producto := ""
 var _carta: CartaEnPartida
-var _ultima_linea := -1
+## Última línea dicha por momento del taller, para no repetirla.
+var _ultimas_lineas := {}
 
 func _init() -> void:
 	name = "VitrinaGabinete"
@@ -42,7 +44,9 @@ func _ready() -> void:
 	add_child(marco)
 	Libro.decorar_marco(marco)
 	var retrato := TextureRect.new()
-	retrato.texture = preload("res://historia/retratos/anfitriona_neutral.webp")
+	# El retrato de la Restauradora llegará con su arte; mientras, el detalle no lleva retrato.
+	var ruta_retrato := "res://historia/retratos/restauradora_neutral.webp"
+	retrato.texture = load(ruta_retrato) if ResourceLoader.exists(ruta_retrato) else null
 	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	retrato.position = Vector2(955, 442)
@@ -91,7 +95,7 @@ func _ready() -> void:
 	selector.motivo_consultado.connect(func(texto: String) -> void: detalle.aviso.text = texto)
 	add_child(selector)
 	selector.visibility_changed.connect(func() -> void: retrato.visible = not selector.visible)
-	# La voz de la anfitriona y la confirmación de compra comparten la franja inferior.
+	# La voz de la Restauradora y la confirmación de compra comparten la franja inferior.
 	confirmacion = Libro.rotulo("", 18, Libro.ORO)
 	confirmacion.name = "Confirmacion"
 	confirmacion.position = Vector2(156, 672)
@@ -129,14 +133,23 @@ func abrir(sesion: CampanaCasino) -> void:
 	selector.hide()
 	fichas[0].grab_focus()
 
-## Una línea de la anfitriona al abrir, distinta de la de la última vez (guion §7.4).
+## Una línea de la Restauradora al abrir, distinta de la de la última vez (guion §7.5).
 func linea_apertura() -> String:
-	var lineas := GuionCasino.TIENDA_APERTURA
-	var indice := randi() % lineas.size()
-	if indice == _ultima_linea:
-		indice = (indice + 1) % lineas.size()
-	_ultima_linea = indice
-	return "«%s»" % lineas[indice]
+	return linea_taller("apertura")
+
+## «Restauradora: «…»» (o «Vera: …» tras su tercera pregunta) para un momento del taller.
+func linea_taller(ocasion: String) -> String:
+	var linea := GuionCasino.TIENDA_TALLER.linea("restauradora", ocasion, str(_ultimas_lineas.get(ocasion, "")))
+	_ultimas_lineas[ocasion] = linea
+	return "%s: %s" % [GuionCasino.nombre_restauradora(campana), linea]
+
+## Momento del taller que corresponde a un servicio cobrado sobre `carta`.
+static func momento(id: String, carta: CartaEnPartida) -> String:
+	match id:
+		"eliminar": return "retirar_mascara" if carta.definicion.palo == Palos.MASCARAS else "retirar"
+		"subir": return "subir"
+		"bajar": return "bajar_reloj" if carta.definicion.palo == Palos.RELOJES else "bajar"
+	return "compra"
 
 func cerrar() -> void:
 	hide()
@@ -184,7 +197,7 @@ func _elegir(id: String) -> void:
 	selector.hide()
 	detalle.presentar(objeto, objeto.efecto(), _motivo(id, null), campana.saldo, true)
 	if campana.saldo < objeto.precio:
-		confirmacion.text = "«%s»" % GuionCasino.TIENDA_SIN_SALDO
+		confirmacion.text = linea_taller("sin_fichas")
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 
@@ -193,6 +206,10 @@ func _elegir_carta(carta: CartaEnPartida) -> void:
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
 	var cambio := "%s de %s. %s" % [carta.definicion.valor_impreso, Palos.NOMBRES.get(carta.definicion.palo, ""), SelectorCartas._cambio(_producto, carta)]
 	detalle.presentar(objeto, "%s\n%s" % [objeto.descripcion, cambio], _motivo(_producto, carta), campana.saldo, true)
+	if campana.es_ignacio(carta):
+		confirmacion.text = linea_taller("ignacio")
+	elif campana.saldo < objeto.precio:
+		confirmacion.text = linea_taller("sin_fichas")
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 
@@ -209,7 +226,7 @@ func _confirmar() -> void:
 		detalle.aviso.text = _motivo(_producto, _carta)
 		return
 	var vendido := _producto
-	confirmacion.text = "%s · −%s fichas · Saldo %s" % [efecto, objeto.precio, campana.saldo]
+	confirmacion.text = "%s\n%s · −%s fichas · Saldo %s" % [linea_taller(momento(vendido, _carta)), efecto, objeto.precio, campana.saldo]
 	confirmacion.text += _progreso_encargo()
 	compra_realizada.emit(vendido)
 	_actualizar()

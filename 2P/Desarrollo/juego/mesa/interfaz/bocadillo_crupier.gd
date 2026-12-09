@@ -40,7 +40,9 @@ func mostrar(quien: String, linea: String) -> void:
 	nombre.text = quien.to_upper()
 	texto.size = Vector2(ANCHO - 28, 0)
 	texto.text = linea
-	var alto := float(texto.get_line_count() * texto.get_line_height() + 4)
+	# El interlineado del tema también ocupa alto: sin él, una línea de tres renglones perdía el último.
+	var renglon := texto.get_line_height() + texto.get_theme_constant("line_spacing")
+	var alto := float(texto.get_line_count() * renglon + 4)
 	texto.size.y = alto
 	size = Vector2(ANCHO, 26 + alto + 12)
 	_fondo.size = size

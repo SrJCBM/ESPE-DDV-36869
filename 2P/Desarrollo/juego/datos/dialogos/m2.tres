@@ -9,9 +9,10 @@ entradas = [{"ir": "inicio"}]
 permite_omitir = false
 intervenciones = {
 "inicio": {"personaje": "benavides", "texto": "Le quedan pocas, ¿verdad? Campanadas. Se le nota en la cara.", "siguiente": "oferta", "fondo": "banco"},
-"oferta": {"personaje": "benavides", "texto": "A mí me queda un año. Uno. No lo quiero. No quiero pasarlo aquí sentado viendo cómo me sube el frío hasta los ojos. Tómelo. Juéguelo usted. Yo me quedo dormido antes.", "decision": "moral", "musica": "atenuar", "opciones": [{"texto": "Lo acepto.", "ir": "frio", "solicitud": "decision:m2:aceptar"}, {"texto": "Me quedo con usted un rato.", "ir": "quedar", "solicitud": "decision:m2:acompanar"}, {"texto": "Guárdelo. Puede que ella vuelva.", "ir": "irse", "solicitud": "decision:m2:irse"}]},
+"oferta": {"personaje": "benavides", "texto": "A mí me queda un año. Uno. No lo quiero. No quiero pasarlo aquí sentado viendo cómo me sube el frío hasta los ojos. Tómelo. Juéguelo usted. Yo me quedo dormido antes.", "musica": "atenuar", "siguiente": "oferta_mesa"},
+"oferta_mesa": {"personaje": "benavides", "texto": "Le servirá en la mesa de la Coleccionista. Allí tendrá una campanada más que contar: doce en lugar de once. Un año es una mano más. Créame, lo he calculado.", "decision": "moral", "opciones": [{"texto": "Lo acepto.", "ir": "frio", "solicitud": "decision:m2:aceptar"}, {"texto": "Me quedo con usted un rato.", "ir": "quedar", "solicitud": "decision:m2:acompanar"}, {"texto": "Guárdelo. Puede que ella vuelva.", "ir": "irse", "solicitud": "decision:m2:irse"}]},
 "frio": {"personaje": "narrador", "texto": "Me toma la mano. Su palma está tibia; un segundo después ya no. Cuando la suelto, la porcelana le ha cerrado los ojos.", "modo": "nvl", "musica": "silencio", "sonido": "porcelana", "siguiente": "frio_ano"},
-"frio_ano": {"personaje": "narrador", "texto": "Tengo un año más. Pesa como un ataúd pequeño."},
+"frio_ano": {"personaje": "narrador", "texto": "Tengo un año más. Pesa como un ataúd pequeño. Lo gastaré en la mesa de la Coleccionista."},
 "quedar": {"personaje": "benavides", "texto": "Qué cosa tan rara aquí. Gracias. Váyase cuando quiera. Yo sigo esperando a mi esposa."},
 "irse": {"personaje": "benavides", "texto": "No volverá. Pero es bonito que alguien lo diga."}
 }

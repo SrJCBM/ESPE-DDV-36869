@@ -9,7 +9,8 @@ entradas = [{"ir": "inicio"}]
 intervenciones = {
 "inicio": {"personaje": "narrador", "texto": "Las doce y un minuto. Es lo más lejos que ha llegado la noche en siglos.", "siguiente": "baraja", "modo": "nvl", "fondo": "reloj", "pagina_nueva": true, "musica": "silencio", "efecto": "temblor_fuerte", "sonido": "tic"},
 "baraja": {"personaje": "narrador", "texto": "En el bolsillo, la baraja se calienta. Las Máscaras susurran. No entiendo las palabras. Creo que rezan. Creo que alguna se ríe.", "siguiente": "nombre", "modo": "nvl", "musica": "silencio"},
-"nombre": {"personaje": "anfitriona", "texto": "Me llamo Leonor. Hace mucho que no lo digo en voz alta.", "siguiente": "precio", "expresion": "tos", "sonido": "campana", "musica": "atenuar"},
+"nombre": {"personaje": "anfitriona", "texto": "Me llamo Leonor. Hace mucho que no lo digo en voz alta.", "siguiente": "cuenta", "expresion": "tos", "sonido": "campana", "musica": "atenuar"},
+"cuenta": {"personaje": "narrador", "texto": "Leonor. La cuenta del Recaudador. «Todos pagamos la noche de esa mujer.» La tengo delante, tosiendo.", "siguiente": "precio"},
 "precio": {"personaje": "anfitriona", "texto": "El médico me dio hasta el amanecer. Él no quiso que amaneciera. Apostó la noche entera para que yo no terminara de morir. Si le ganas, amanece. Y yo termino.", "fondo": "lecho", "opciones": [{"texto": "Lo siento.", "ir": "pena"}, {"texto": "¿Quiere que pierda?", "ir": "eleccion"}, {"texto": "Entonces usted escribió mi invitación.", "ir": "letra"}]},
 "pena": {"personaje": "anfitriona", "texto": "No lo sientas. Llevo siglos tosiendo. Llevo siglos escribiendo nombres. Estoy cansada, relojero.", "expresion": "compasiva"},
 "eleccion": {"personaje": "anfitriona", "texto": "Quiero que alguien elija por mí. Él nunca me lo preguntó."},

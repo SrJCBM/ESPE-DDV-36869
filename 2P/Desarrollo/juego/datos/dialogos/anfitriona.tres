@@ -29,7 +29,7 @@ intervenciones = {
 "motivo_taller": {"personaje": "anfitriona", "texto": "«Si sales, la Casa paga lo que promete. Pero recuerda que aquí no se paga en pesos. Se paga en años.»", "siguiente": "entrega", "fondo": ""},
 "motivo_ignacio": {"personaje": "anfitriona", "texto": "«Buscas a alguien. Eso te hará pedir una carta más cuando no debes. Así empezó él.»", "siguiente": "entrega", "fondo": ""},
 "motivo_curiosidad": {"personaje": "anfitriona", "texto": "«Quieres ver el mecanismo. Te lo enseñarán. Desde dentro.»", "siguiente": "entrega", "fondo": ""},
-"entrega": {"personaje": "anfitriona", "texto": "«La tienda queda más allá del Custodio: gánate su sello y la encontrarás junto al Recaudador. Cada campanada que oigas será un año tuyo. Cuéntalas.»", "fondo": ""},
+"entrega": {"personaje": "anfitriona", "texto": "«Mi Gabinete queda más allá del Custodio: gánate su sello y lo encontrarás junto al Recaudador. Ya no lo atiendo yo; hay una muchacha en el mostrador que arregla lo que se rompe. No dejes que te cobre de más. Cada campanada que oigas será un año tuyo. Cuéntalas.»", "fondo": ""},
 "saludo_cortes": {"personaje": "anfitriona", "texto": "«Sigues siendo educado. Bien. Escucha:» "},
 "saludo_desconfiado": {"personaje": "anfitriona", "texto": "«Sigues buscando la salida. Escucha:» "},
 "saludo_desafiante": {"personaje": "anfitriona", "texto": "«Sigues aquí. Escucha:» "},
