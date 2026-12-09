@@ -47,6 +47,8 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 - [Iteración 06](ITERACION_06.md)
 - [Iteración 07](ITERACION_07.md)
 - [Iteración 08](ITERACION_08.md)
+- [Iteración 09](ITERACION_09.md)
+- [Iteración 10](ITERACION_10.md)
 
 ## Contexto del chat
 

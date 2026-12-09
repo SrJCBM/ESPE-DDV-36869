@@ -7,12 +7,13 @@ extends Control
 
 const Carta := preload("res://cartas/carta.tscn")
 const Libro := preload("res://casino/interfaz/libro.gd")
+const RotuloGlosario := preload("res://casino/interfaz/rotulo_glosario.gd")
 const RETRATOS := {"custodio": "res://recursos/arte/custodio-grabado.png"}
 const EFECTOS := {
 	Palos.VELAS: "Cada Vela conservada en una mano válida suma +1 al multiplicador.",
 	Palos.LLAVES: "Una vez por mano puedes devolverla al fondo del mazo y recibir otra carta.",
 	Palos.RELOJES: "Vale uno menos que lo impreso: pides con menos riesgo, pero suma menos.",
-	Palos.MASCARAS: "Su valor se oculta hasta plantarte; mientras tanto ves un intervalo.",
+	Palos.MASCARAS: "El valor de la Máscara se oculta hasta plantarte. Mientras tanto ves un intervalo.",
 }
 const ANCHO_CARTA := 196.0
 const ALTO_CARTA := 278.0
@@ -28,7 +29,7 @@ var boton_confirmar: Button
 var boton_omitir: Button
 var dicho: Label
 var titulo_detalle: Label
-var texto_detalle: Label
+var texto_detalle: RotuloGlosario
 var movimiento_reducido := false
 var elegida := -1
 var _opciones: Array[Dictionary] = []
@@ -152,11 +153,10 @@ func _construir_detalle() -> void:
 	titulo_detalle.position = Vector2(CONTENIDO.position.x + 22, 534)
 	titulo_detalle.size = Vector2(420, 30)
 	add_child(titulo_detalle)
-	texto_detalle = Libro.rotulo("", 16, Color("cfc6ad"))
-	texto_detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_detalle = RotuloGlosario.new()
+	texto_detalle.name = "TextoDetalle"
 	texto_detalle.position = Vector2(CONTENIDO.position.x + 22, 568)
-	texto_detalle.size = Vector2(410, 80)
-	texto_detalle.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	texto_detalle.size.x = 410
 	add_child(texto_detalle)
 	# Reparto de la baraja: una barra por palo; la del palo ofrecido crece en dorado.
 	var x := CONTENIDO.position.x + 462
@@ -408,10 +408,10 @@ func _mostrar(indice: int, animar := true) -> void:
 			texto += " Este suma %s." % maxi(1, int(opcion.valor) - 1)
 		if opcion.get("rasgo", "") == CartaEnPartida.RASGO_RACHA_DOBLE:
 			texto = "Cuenta como dos cartas para Racha. " + texto
-		texto_detalle.text = texto
+		texto_detalle.presentar(texto, 16, Color("cfc6ad"))
 	else:
 		titulo_detalle.text = "Elige una carta"
-		texto_detalle.text = "Señala una carta para ver su efecto y cómo cambia tu baraja. Una carta más también diluye las que ya tienes."
+		texto_detalle.presentar("Señala una carta para ver su efecto y cómo cambia tu baraja.", 16, Color("cfc6ad"))
 	var total := _total + (1 if not palo.is_empty() else 0)
 	_cifra_total.text = "%s cartas" % _total if palo.is_empty() else "%s → %s cartas" % [_total, total]
 	var mayor := 1

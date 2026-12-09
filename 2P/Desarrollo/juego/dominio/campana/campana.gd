@@ -14,6 +14,8 @@ const MESAS_CAMPANA: CatalogoMesas = preload("res://datos/mesas/mesas_campana.tr
 const TIENDA: CatalogoTienda = preload("res://datos/tienda/catalogo_tienda.tres")
 var recibida := false
 var saldo := 0
+## Compras y servicios completados en el Gabinete durante este intento.
+var transacciones_gabinete := 0
 var superadas := 0
 var activa := ""
 var derrota := false
@@ -67,7 +69,8 @@ func recibir_invitacion() -> void:
 
 ## Condiciones de progreso que usan los diálogos: «sin_invitacion», «con_invitacion»,
 ## «sellos==N», «sellos>=N», «historia:clave=valor» y «historia:clave» (la clave existe).
-## «sombra==N» y «sombra>=N» comparan `moral.sombra`; «a&b» exige ambas.
+## «sombra==N» y «sombra>=N» comparan `moral.sombra`; «transacciones>=N» cuenta compras y servicios.
+## «a&b» exige ambas.
 ## «no:» delante niega cualquier otra. Una condición desconocida no se cumple.
 func cumple(condicion: String) -> bool:
 	# «a&b»: todas a la vez. Se resuelve antes que «no:», que niega solo su parte.
@@ -98,6 +101,8 @@ func cumple(condicion: String) -> bool:
 		return superadas == int(condicion.trim_prefix("sellos=="))
 	if condicion.begins_with("sellos>=") and condicion.trim_prefix("sellos>=").is_valid_int():
 		return superadas >= int(condicion.trim_prefix("sellos>="))
+	if condicion.begins_with("transacciones>=") and condicion.trim_prefix("transacciones>=").is_valid_int():
+		return transacciones_gabinete >= int(condicion.trim_prefix("transacciones>="))
 	push_warning("Condición de diálogo desconocida: %s" % condicion)
 	return false
 
@@ -194,6 +199,7 @@ func a_datos() -> Dictionary:
 		"ganadas": ganadas.keys(), "retiradas": retiradas.duplicate(true),
 		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
 		"nombre": nombre, "apellido": apellido,
+		"transacciones_gabinete": transacciones_gabinete,
 	}
 
 ## Reconstruye un intento desde `a_datos()`. Descarta lo que no sea válido (palos,
@@ -202,6 +208,7 @@ static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	var c := CampanaCasino.new()
 	c.recibida = bool(datos.get("recibida", false))
 	c.saldo = maxi(0, int(datos.get("saldo", 0)))
+	c.transacciones_gabinete = maxi(0, int(datos.get("transacciones_gabinete", 0)))
 	c.gastadas = maxi(0, int(datos.get("gastadas", 0)))
 	c.nombre = str(datos.get("nombre", "")).left(24)
 	c.apellido = str(datos.get("apellido", "")).left(24)
@@ -341,4 +348,5 @@ func comprar(id: String, carta: CartaEnPartida = null) -> bool:
 			carta.definicion.valor_impreso += cambio
 			ajustadas[carta.id_instancia] = cambio
 		_: amuletos.append(id)
+	transacciones_gabinete += 1
 	return true

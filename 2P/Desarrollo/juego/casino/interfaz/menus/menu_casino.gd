@@ -17,7 +17,8 @@ const Libro := preload("res://casino/interfaz/libro.gd")
 const PanelOpciones := preload("res://casino/interfaz/menus/panel_opciones.gd")
 const PanelMando := preload("res://casino/interfaz/menus/panel_mando.gd")
 ## Subpantallas que vuelven a otra subpantalla, no a la raíz (I9-05).
-const PADRES := {"configurar_mando": "opciones", "controles": "como_jugar"}
+const PADRES := {"configurar_mando": "opciones", "controles": "como_jugar", "glosario": "como_jugar"}
+const RotuloGlosario := preload("res://casino/interfaz/rotulo_glosario.gd")
 const PORTADAS := [
 	preload("res://casino/interfaz/menus/arte/portada_invitacion.webp"),
 	preload("res://casino/interfaz/menus/arte/portada_corvera.webp"),
@@ -258,9 +259,29 @@ func abrir(nombre: String) -> void:
 			_contenido.add_child(atajos)
 			_separador()
 			_boton("Ver los controles", abrir.bind("controles"))
+			_boton("Glosario", abrir.bind("glosario"))
 			_boton("Volver", abrir.bind(_raiz))
 			if desde == "controles":
 				botones[0].grab_focus()
+			elif desde == "glosario":
+				botones[1].grab_focus()
+		"glosario":
+			_marco(Rect2(240, 130, 960, 480))
+			_titulo("Glosario", 40)
+			_separador()
+			for termino: String in RotuloGlosario.TERMINOS:
+				var fila := HBoxContainer.new()
+				var rotulo := Libro.rotulo(termino, Tipografia.lectura(18), Libro.ORO, true)
+				rotulo.custom_minimum_size.x = 166
+				fila.add_child(rotulo)
+				var definicion := RotuloGlosario.new()
+				definicion.custom_minimum_size.x = 680
+				definicion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				definicion.presentar(RotuloGlosario.TERMINOS[termino], 16, Libro.PAPEL)
+				fila.add_child(definicion)
+				_contenido.add_child(fila)
+			_separador()
+			_boton("Volver", abrir.bind("como_jugar"))
 		"inventario":
 			_marco(Rect2(370, 140, 700, 530))
 			_titulo("Tus pertenencias", 40)
@@ -443,7 +464,7 @@ func _boton(texto: String, accion: Callable) -> void:
 			boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color("dcc391"), Libro.ORO, 44))
 			boton.add_theme_stylebox_override("hover", Libro.caja_boton(Libro.PAPEL, Libro.ORO, 44))
 			boton.add_theme_stylebox_override("pressed", Libro.caja_boton(Color("c6a976"), Libro.ORO, 44, 1))
-	elif texto in ["Volver", "Ver los controles"] and pantalla in ["opciones", "creditos", "como_jugar", "inventario", "configurar_mando", "controles"]:
+	elif texto in ["Volver", "Ver los controles", "Glosario"] and pantalla in ["opciones", "creditos", "como_jugar", "inventario", "configurar_mando", "controles", "glosario"]:
 		# A2: el cierre de una subpantalla es una pieza acotada, no una barra de todo el ancho.
 		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		boton.custom_minimum_size = Vector2(280, 44)

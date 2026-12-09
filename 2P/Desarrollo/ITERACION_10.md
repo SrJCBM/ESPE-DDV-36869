@@ -1,0 +1,75 @@
+# Iteración 10 · Gabinete, rutas y economía
+
+[Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Cierre de I9](ITERACION_09.md) · [Guion maestro](Diseno/GUION_PROLOGO_Y_DIALOGOS.md)
+
+**Estado de entrega.** En integración sobre el cierre de I9 (`de6f0f6`) y el guion v6.1 (`827f157`). Se recuperaron el contador del Gabinete, el glosario y las simulaciones de economía. Los recursos jugables del guion siguen pendientes.
+
+## Entregas
+
+| ID | Tarea | Estado | Evidencia o pendiente |
+| --- | --- | --- | --- |
+| I10-01 | La Restauradora en el Gabinete | Guion listo | Una pregunta tras cada uno de los tres primeros sellos. Pendientes los recursos de Godot, el retrato, la prohibición de retirar o ajustar la Máscara de Ignacio y la revisión de foco al reabrir la Vitrina. |
+| I10-02 | Final D · Escape con La Restauradora | Estructura en curso | Tres transacciones completadas confirmadas por Julio. Contador persistente y condición de diálogo disponibles. Pendientes la integración con el guion, la CG, el cierre y las pruebas de A–D. |
+| I10-03 | Economía de fichas, servicios y reliquias | Simulada | Línea base de I9 y cuatro variantes con 1.000 semillas por política. Precios y premios de producción por ahora en los valores de I9. Pendiente una partida real para valorar las compras. |
+| I10-04 | Glosario breve y palabras clave | Implementada | Siete términos accesibles desde El libro de la casa y Cómo jugar. Rótulos dorados en Vitrina y Recompensa. 14 capturas verificadas a 1024 × 576 con texto al 100 % y al 140 %. Pendiente repetir la navegación con DualSense físico. |
+| I10-05 | Continuidad del guion | Guion listo | Pendientes los recursos de Godot y las regresiones de M1 con y sin la pregunta opcional, incluido guardar y cargar, y de M3 según cómo se visitó la Vitrina. Revisar el resto de las líneas en partida. |
+| I10-06 | Prólogo al iniciar Nueva partida | Pendiente | Reproducir el inicio incompleto con y sin guardado y tras usar Saltar leído o Saltar escena. Nueva partida debe reproducir el prólogo completo después de firmar. Probar por separado Continuar, Nuevo intento y Revivir el camino. |
+| I10-07 | Firma personalizada incompleta | Pendiente | La propuesta es requerir nombre y apellido para una firma personalizada. Ambos vacíos usan la firma completa guardada o Klein Moretti en el primer viaje. Probar nombre solo, apellido solo, ambos campos, ambos vacíos, restaurar y cancelar. |
+
+## I10-01 · La Restauradora
+
+Atiende el Gabinete y su taller de empeños, donde repara Máscaras y naipes con tijeras y cera y presta servicios de baraja. Es joven, observadora y expresiva. Se entusiasma con su oficio y tiene un humor irreverente que contrasta con lo macabro de las reparaciones. Leonor conserva su papel en el vestíbulo y el clímax de E3–M4.
+
+**Encargo visual.** Cabello largo rubio miel con puntas carmesí, ojos rubí, varios aros dorados, cinta negra al cuello con una perla de porcelana y atuendo victoriano de taller en verde abisal y bronce.
+
+### Prompts de arte para I10-01 e I10-02
+
+- **Retrato neutral.** Retrato de medio cuerpo en tres cuartos de La Restauradora, joven adulta de ojos rubí, cabello largo rubio miel con puntas teñidas de carmesí, aros pequeños dorados, cinta negra con una sola perla de porcelana. Chaqueta victoriana de taller verde abisal, costuras y herrajes de bronce, puños con trazas de cera. Mirada atenta, sonrisa apenas insinuada, manos relajadas. Pintura digital de novela visual gótica, iluminación cálida de banco de trabajo desde la izquierda, modelado mate, silueta limpia, fondo transparente, formato vertical y espacio sobre el cabello. Sin texto.
+- **Retrato entusiasta.** Usar el retrato neutral como referencia de identidad, encuadre, escala, ropa, peinado e iluminación. Levanta una ceja y sonríe abiertamente mientras muestra un naipe reparado entre dos dedos, como quien acaba de resolver algo difícil. Gesto vivo, manos bajo la línea del mentón, mismo fondo transparente. Sin texto.
+- **Retrato serio.** Partir del mismo retrato neutral. Sonrisa ausente, mirada directa y mandíbula firme. Baja el naipe y vuelve apenas el torso como si hubiera oído pasos tras la puerta. Conservar proporciones, silueta, ropa, luz y transparencia. Sin texto.
+- **CG del Final D.** Ilustración horizontal 16:9 para NVL. La Restauradora, con el mismo diseño de los retratos, empuja hacia afuera la puerta de servicio del Gabinete. Klein Moretti la sigue con la invitación doblada. Quedan atrás la cera, un naipe en reparación y el latón del taller. Al fondo entra luz fría de amanecer entre adoquines húmedos. Colocar a ambos hacia el tercio derecho y reservar la izquierda con valores oscuros y poco detalle para el texto NVL. Composición con margen para paneo suave, acabado pictórico gótico, sin texto ni interfaz.
+
+## I10-02 · Final D
+
+- **Confianza.** Completar las tres preguntas progresivas del taller y tres transacciones de reliquias o servicios de baraja. El guion puede consultar `transacciones>=3`. `CampanaCasino` contabiliza compras y servicios exitosos y restaura el dato con la partida. Las partidas anteriores a I10 parten de cero. Revisar el acceso a la conversación tras vencer a la Coleccionista o, si aún está pendiente, tras vencer al Dueño.
+- **Sombra.** Evaluar `moral.sombra < 2` después de aplicar la decisión de M4. Verificar que 1 permite optar por la ruta y 2 la bloquea si se cumplen las demás condiciones.
+- **Elección.** Tras vencer al Dueño y elegir «Recupero solo mis años» o «No toco nada» en M4, el jugador debe volver al Gabinete para recibir la oferta de la salida de servicio cuando cumpla los requisitos. «Me las llevo todas» bloquea D incluso si la sombra queda en 1. El portón lleva a A y «Tomaré su lugar» lleva a B. La salida de servicio abre la escena NVL y el cierre con el sello D.
+
+## I10-03 · Economía
+
+Primero medir la versión de I9. Comparar fichas base por sello, un bono por campanadas sobrantes o por Punto exacto y una rebaja de los servicios Retirar, +1 y −1. Probar cada cambio por separado antes de combinarlos. Medir Corona sola, Sello solo y ambos para decidir si ajustar su precio o efecto. Revisar a la Coleccionista y al Dueño después de medir estos cambios de tienda.
+
+Usar `tests/sim_campana.gd` con semillas y políticas comparables. Si la política vigente omite los servicios, añadir un escenario que los use para medirlos. Usar el 35 % del Dueño sin compras como [referencia histórica de I8](ITERACION_08.md#avance-del-3-de-diciembre). El 87 % citado corresponde a [la combinación histórica de Lente inicial, Corona y Sello en I7](ITERACION_07.md#línea-base-de-simulación-i7-01-29-de-noviembre-de-2026), con margen 6. Medir de nuevo ambas referencias sobre la base de I10.
+
+Comprobar si es viable realizar tres transacciones antes de la salida D con compras y servicios útiles, y comparar el efecto de poder adquirir tres o cuatro cosas. En partida, observar si el saldo permite elegir entre opciones que el jugador usaría por su valor en la campaña.
+
+### Simulación sobre la línea base de I9
+
+En Godot 4.7.2, 1.000 semillas por política, margen 6, sin cartas de recompensa ni decisiones morales. `--grupo=i10 --semillas=1000 --margen=6 --detalle` compara las mismas semillas. La política «Servicios» intenta Retirar, +1 y −1 una vez por intento. La política mixta prioriza Corona y Sello y luego aplica los mismos servicios. Las tasas del Dueño se calculan entre quienes llegan a su mesa. La tasa de campaña usa las 1.000 semillas.
+
+| Variante | Tres transacciones antes del Dueño, solo servicios | Tres transacciones antes del Dueño, combo y servicios | Dueño sin compras | Dueño con combo solo | Dueño con combo y servicios | Campaña con combo y servicios |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Base I9 | 700/700 | 845/845 | 35 % | 79 % | 85 % | 72 % |
+| `--extra-sello=2` | 730/730 | 810/810 | 35 % | 79 % | 85 % | 69 % |
+| `--extra-campanada=1` | 730/730 | 815/815 | 35 % | 79 % | 86 % | 70 % |
+| `--extra-exacto=2` | 701/701 | 807/807 | 35 % | 79 % | 85 % | 69 % |
+| Servicios a 3/4/4, antes 4/5/5 | 737/737 | 839/839 | 35 % | 79 % | 85 % | 72 % |
+
+Para reproducir el descuento, añadir `--cambio=objeto.eliminar.precio=3 --cambio=objeto.subir.precio=4 --cambio=objeto.bajar.precio=4` a la corrida base.
+
+Con solo servicios, las 887 semillas que superaron al Custodio compraron los tres en la primera visita incluso con los precios de I9. Sin compras, los saldos medios al ganar las cuatro mesas fueron 23,1 / 34,7 / 47,6 / 66,3 fichas. Corona sola y Sello solo dejaron al Dueño en 73 % y 42 % respectivamente. Con Lente inicial más Corona y Sello, ganó el 79 % contra el Dueño y el 68 % de campañas, frente al 87 % de campañas de la muestra histórica de I7.
+
+**Decisión de esta pasada.** Mantener los valores actuales en el juego. El requisito de D es viable en la simulación sin aumentar ingresos. Si una partida real confirma que las compras de baraja siguen poco atractivas, la rebaja a 3/4/4 es la primera candidata. En la simulación deja más saldo para el Recaudador y conserva el porcentaje redondeado de victorias con la política mixta. Esa política ya llega casi siempre más allá de la Coleccionista con la base de I9, así que cualquier ajuste del combo merece su propia comparación. La simulación no mide qué compras elegiría un jugador.
+
+## I10-04 e I10-05 · Glosario y guion
+
+- **I10-04.** Definir Umbral, Campanada, Máscara, Garantía, Comisión, Pasiva y Consumible. Destacar las palabras clave en oro en Vitrina y Recompensa.
+- **I10-05.** Hacer obligatorio M1 sin depender de la pregunta sobre la Garantía del Recaudador y ajustar la entrada a M3 según la conversación previa sobre la Vitrina. Explicar la campanada adicional de M2 en la Coleccionista y el paso de décadas en «No toco nada» de M4. Mencionar Corvera en el prólogo, introducir a Leonor antes de E3, ajustar la línea del Farolero en `E4 alba` si fue ignorado y añadir reacciones de crupieres a las reliquias y a la Lente.
+
+## Verificación de entrega
+
+Ejecutar las pruebas GUT de cada frente durante el desarrollo y la suite completa antes de integrar. Ampliar la suite donde cambien las reglas de acceso, las rutas o el guardado. Registrar por ID la revisión probada, los resultados GUT y de simulación y la evidencia visual o de mando que corresponda.
+
+**I10-04.** Protocolo `juego/tests/qa_i10_glosario.gd`. Capturas en `juego/exportaciones/qa/i10_glosario/`. Se verificaron Cómo jugar, el Glosario del menú, el libro de mesa, Vitrina con reliquia y servicio, y Recompensa con Máscara y Vela de Racha ×2.
+
+**I10-02 e I10-04.** GUT 531/531 en 51 scripts, con 5.068 aserciones. Las pruebas de guardado verifican tres compras exitosas, el rechazo de un duplicado, la lectura de archivos anteriores y la restauración del contador al usar Continuar.

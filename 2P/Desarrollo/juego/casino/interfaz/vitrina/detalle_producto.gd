@@ -3,6 +3,7 @@ extends PanelContainer
 ## el coste y el saldo resultante. Solo presenta; la vitrina decide qué hacer al confirmar.
 
 const Libro := preload("res://casino/interfaz/libro.gd")
+const RotuloGlosario := preload("res://casino/interfaz/rotulo_glosario.gd")
 const SaldoFichas := preload("res://casino/interfaz/hud/saldo_fichas.gd")
 
 signal compra_confirmada
@@ -10,7 +11,7 @@ signal compra_confirmada
 var titulo: Label
 ## I7-11: cómo se activa y qué cifra cambia («Automático · multiplicador»).
 var modo: Label
-var efecto: Label
+var efecto := RotuloGlosario.new()
 var aviso: Label
 var resto: Label
 var _precio := HBoxContainer.new()
@@ -39,8 +40,7 @@ func _init() -> void:
 	pastilla.set_corner_radius_all(12)
 	modo.add_theme_stylebox_override("normal", pastilla)
 	contenedor.add_child(modo)
-	efecto = Libro.rotulo("", 18, Libro.PAPEL)
-	efecto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	efecto.name = "Efecto"
 	efecto.custom_minimum_size.x = 320
 	contenedor.add_child(efecto)
 	aviso = Libro.rotulo("", 17, Color("e8b9a0"))
@@ -84,7 +84,11 @@ func presentar(objeto: ObjetoTienda, detalle: String, motivo: String, saldo: int
 	titulo.text = objeto.nombre
 	modo.text = objeto.modo().to_upper()
 	modo.visible = not modo.text.is_empty()
-	efecto.text = detalle
+	var tipo := ""
+	match objeto.activacion:
+		"manual": tipo = "Consumible. "
+		"automatico": tipo = "Pasiva. "
+	efecto.presentar(tipo + detalle, 18, Libro.PAPEL)
 	aviso.text = motivo
 	var tras := saldo - objeto.precio
 	_precio.show()

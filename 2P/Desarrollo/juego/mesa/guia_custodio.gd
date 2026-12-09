@@ -9,6 +9,7 @@ const TINTA := Color("263a2b")
 const SECUNDARIO := Color("4e5a42")
 const Carta = preload("res://cartas/carta.tscn")
 const CartaVisual := preload("res://cartas/carta_ui.gd")
+const RotuloGlosario := preload("res://casino/interfaz/rotulo_glosario.gd")
 var pagina_actual := 0
 var navegacion: Array[Button] = []
 var movimiento: CheckButton
@@ -56,7 +57,7 @@ func mostrar_patron(nombre: String) -> void:
 func _ready() -> void:
 	size = Vector2(1056, 520)
 	var grupo := ButtonGroup.new()
-	var nombres := ["La apuesta", "Los cuatro palos", "Patrones y puntos", "A tu ritmo"]
+	var nombres := ["La apuesta", "Los cuatro palos", "Patrones y puntos", "A tu ritmo", "Glosario"]
 	for indice in range(nombres.size()):
 		var boton := Button.new()
 		boton.text = nombres[indice]
@@ -76,8 +77,8 @@ func _ready() -> void:
 	var retrato := TextureRect.new()
 	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	retrato.texture = preload("res://recursos/arte/custodio-grabado.png")
-	retrato.position = Vector2(0, 226)
-	retrato.size = Vector2(205, 224)
+	retrato.position = Vector2(0, 264)
+	retrato.size = Vector2(205, 186)
 	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	retrato.modulate.a = 0.7
 	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -131,14 +132,26 @@ func ir_a_pagina(indice: int) -> void:
 		nodo.queue_free()
 	botones_patron.clear()
 	guia_controles = null
+	for boton in navegacion:
+		boton.set_pressed_no_signal(false)
 	navegacion[indice].set_pressed_no_signal(true)
 	movimiento.visible = indice == 3
-	_folio.text = "%s / 4" % (indice + 1)
+	_folio.text = "%s / %s" % [indice + 1, navegacion.size()]
 	match indice:
 		0: _apuesta()
 		1: _palos()
 		2: _puntos()
 		3: _controles()
+		4: _glosario()
+
+func _glosario() -> void:
+	_texto(_pagina, "Glosario", Rect2(0, 0, 758, 54), Tipografia.lectura(27), TINTA, true)
+	var y := 58.0
+	for termino: String in RotuloGlosario.TERMINOS:
+		_linea(y)
+		_texto(_pagina, termino, Rect2(0, y + 5, 172, 52), Tipografia.lectura(18), TINTA, true)
+		_texto(_pagina, RotuloGlosario.TERMINOS[termino], Rect2(184, y + 5, 574, 53), Tipografia.lectura(16), TINTA)
+		y += 60.0
 
 func _texto(padre: Node, contenido: String, rect: Rect2, tamano := 19, color := TINTA, display := false) -> Label:
 	var etiqueta := Label.new()
