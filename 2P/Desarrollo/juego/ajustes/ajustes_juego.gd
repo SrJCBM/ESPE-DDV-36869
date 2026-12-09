@@ -192,6 +192,16 @@ static func marcar_consejo(id: String) -> void:
 ## Vuelve a mostrar todos los consejos (Opciones › «Repetir los consejos»).
 static func reiniciar_consejos() -> void:
 	_escribir("tutorial", "vistos", [])
+	_escribir("progreso", "reglas_custodio", false) # I10-09: la ventana del Custodio también.
+
+## I10-09: la ventana de reglas del Custodio sale solo la primera vez que el jugador se sienta
+## ante él, también si después pierde y reintenta. Vive en el perfil, no en la partida.
+static func reglas_custodio_vistas() -> bool:
+	return bool(_leer("progreso", "reglas_custodio", false))
+
+static func marcar_reglas_custodio() -> void:
+	if not reglas_custodio_vistas():
+		_escribir("progreso", "reglas_custodio", true)
 
 ## Progreso que sobrevive a la derrota (I8, guion §5): el prólogo visto, los intentos perdidos
 ## (ecos de la repetición) y las líneas leídas («Saltar leído»). Va en este archivo y no en la

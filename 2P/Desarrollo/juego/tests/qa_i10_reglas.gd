@@ -26,6 +26,7 @@ func _r() -> void:
 			await process_frame
 			j._configurar_lectura()
 			j.campana.experiencia_casual = casual
+			AjustesJuego.reiniciar_consejos() # La marca vive en el perfil: cada captura, como la primera vez.
 			j._entregar()
 			j.entrar("custodio")
 			j._jugar()

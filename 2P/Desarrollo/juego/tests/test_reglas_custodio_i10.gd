@@ -50,6 +50,7 @@ func _textos(nodo: Node) -> String:
 
 func test_aparece_al_sentarse_en_visual_novel_y_casual() -> void:
 	for casual in [false, true]:
+		AjustesJuego.reiniciar_consejos() # Cada modo, como un perfil nuevo.
 		var juego = _casino(casual)
 		var mesa := await _sentarse(juego)
 		assert_true(mesa.modal.visible, "Casual=%s: la ventana aparece antes de la primera mano" % casual)
@@ -110,8 +111,29 @@ func test_solo_el_custodio() -> void:
 	var mesa := await _sentarse(juego, "recaudador")
 	assert_false(mesa.modal.visible, "Las demás mesas no muestran la ventana")
 
-func test_la_marca_se_guarda_con_la_partida() -> void:
-	var campana := CampanaCasino.new()
-	campana.historia[MesaUI.CLAVE_REGLAS] = "vista"
-	var copia := CampanaCasino.desde_datos(campana.a_datos())
-	assert_true(copia.historia.has(MesaUI.CLAVE_REGLAS))
+func test_tras_perder_y_reintentar_no_vuelve_a_salir() -> void:
+	var juego = _casino()
+	var mesa := await _sentarse(juego)
+	assert_true(mesa.modal.visible)
+	mesa.modal.contenido.find_child("boton_entendido", true, false).pressed.emit()
+	assert_true(AjustesJuego.reglas_custodio_vistas(), "La marca vive en el perfil")
+	juego._levantarse(false, 0)
+	juego._nuevo_intento()
+	juego._entregar()
+	assert_false(juego.campana.historia.has("reglas.custodio"), "La partida no guarda la marca")
+	mesa = await _sentarse(juego)
+	assert_false(mesa.modal.visible, "En el intento siguiente no reaparece")
+	# Un casino nuevo con el mismo perfil (cerrar y abrir el juego) tampoco la muestra.
+	var otro = _casino()
+	mesa = await _sentarse(otro)
+	assert_false(mesa.modal.visible)
+
+func test_repetir_los_consejos_la_vuelve_a_mostrar() -> void:
+	AjustesJuego.marcar_reglas_custodio()
+	var juego = _casino()
+	juego.menu.abrir("opciones")
+	juego.menu.panel_opciones.repetir_consejos.pressed.emit()
+	assert_false(AjustesJuego.reglas_custodio_vistas())
+	juego.menu.cerrar()
+	var mesa := await _sentarse(juego)
+	assert_true(mesa.modal.visible, "Tras «Repetir los consejos» aparece de nuevo")
