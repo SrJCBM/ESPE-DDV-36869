@@ -1,6 +1,6 @@
 # La Última Mesa · Prólogo y diálogos en formato de novela visual
 
-**Estado:** borrador para revisión de Julio, escrito por Kenned. **Versión 6**, del 4 de diciembre de 2026; los cambios entre versiones están en el [historial](#17-historial-de-versiones). La versión 6 recoge las tareas de guion de la Iteración 10: la Restauradora (I10-01), el final D (I10-02) y los parches de continuidad (I10-05). Cada bloque nuevo o modificado lleva su ID entre paréntesis.
+**Estado:** borrador para revisión de Julio, escrito por Kenned. **Versión 6.1**, del 9 de diciembre de 2026; los cambios entre versiones están en el [historial](#17-historial-de-versiones). La versión 6 recoge las tareas de guion de la Iteración 10: la Restauradora (I10-01), el final D (I10-02) y los parches de continuidad (I10-05). Cada bloque nuevo o modificado lleva su ID entre paréntesis.
 
 **Protagonista:** masculino. El nombre lo elegirá el jugador en una iteración futura; en el texto aparece como `{nombre}` (por defecto **Klein**) y `{apellido}` (por defecto **Moretti**). Los diálogos del protagonista en las opciones funcionan con cualquier nombre.
 
@@ -273,7 +273,7 @@ Ver [Los otros visitantes](#10-los-otros-visitantes). Cada uno tiene `neutral` y
 - **Una columna jugable.** Prólogo, llegada y cuatro mesas en orden fijo. Ninguna decisión cierra ni abre mesas.
 - **Elecciones que se recuerdan.** Las del prólogo (motivo, invitación, farolero, tono) cambian líneas posteriores de la anfitriona, la Coleccionista y el Dueño.
 - **Decisiones morales.** M1 a M3 suman `moral.sombra`. Con 2 o más se entra en la **ruta de sombra** (evento E4 propio y la opción de tomar el lugar del Dueño); con 1 o menos, en la **ruta del alba**.
-- **Cinco salidas.** Cuatro finales (A con tres variantes, B, C y D) y el fin del intento, que repite la noche con ecos. *(I10-02)* El final D no añade mesas: se gana en el taller de la Restauradora (preguntas y servicios) y se elige después de M4, al volver al Gabinete.
+- **Cinco salidas.** Cuatro finales (A con tres variantes, B, C y D) y el fin del intento, que repite la noche con ecos. *(I10-02)* El final D no añade mesas: se gana en el taller de la Restauradora (preguntas y transacciones) y se elige después de M4, al volver al Gabinete.
 
 ```mermaid
 flowchart TD
@@ -336,8 +336,8 @@ Calculado a unas 220 palabras por minuto. Hay una elección o reacción cada 1 o
 | `prologo.visto` | booleano persistente | Al terminar P5 | Permite saltar el prólogo en intentos nuevos |
 | `campana.intentos` | entero | Al perder y empezar de nuevo | Ecos de déjà vu (`intentos ≥ 1`) |
 | `lore.preguntas` | conjunto | Al elegir una pregunta de lore | Quita la opción ya respondida y desbloquea la siguiente |
-| `restauradora_pregunta_1` … `_3` *(I10-01)* | claves de `historia` | Al responder cada pregunta de la Restauradora | Cada una desbloquea la siguiente; las tres cuentan para el final D |
-| `restauradora.servicios` *(I10-01)* | entero | +1 por cada compra, retiro, carta +1 o carta −1 en su taller | Final D (3 o más) |
+| `restauradora_pregunta_1` … `_3` *(I10-01)* | claves de `historia` | Al responder cada pregunta de la Restauradora | Una por sello: la primera con 1 sello, la segunda con 2 y la tercera con 3; las tres cuentan para el final D |
+| `transacciones` *(I10-01)* | entero de `CampanaCasino` | +1 por cada compra, retiro, carta +1 o carta −1 pagados en el taller | Final D (`transacciones>=3`) |
 | `restauradora.presentada` *(I10-01)* | booleano | Presentación del taller | Saludo en las visitas siguientes |
 | `restauradora.confianza` *(I10-02)* | booleano | Al terminar la charla de confianza | Ofrece la salida de servicio tras M4 |
 | `coleccionista.prometio` *(I10-05)* | booleano | Vitrina de Ignacio, al elegir «Devuélvamelo.» | Primera línea de M3 |
@@ -805,17 +805,17 @@ Una línea al azar por acción, sin repetir la anterior. Van en el bocadillo o e
 | **Carta −1** | «Tijeras. Quieto… quieto… Uno menos. Lo pequeño a veces llega más lejos.» · «Un recorte limpio. Ahora cabe debajo del umbral.» · Si es un Reloj: «¿A un Reloj? La Casa ya le quita un minuto. Ahora le quito otro yo.» |
 | **Sin fichas** | «Sin fichas no hay cera. Ni tijeras. La sonrisa sí te la regalo.» · «Vuelve con fichas. No fío: he visto lo que le pasa aquí a la gente que fía.» |
 
-Cada compra, retiro, carta +1 o carta −1 que se llega a pagar suma 1 a `restauradora.servicios`. Los intentos sin fichas no cuentan.
+Cada compra, retiro, carta +1 o carta −1 que se llega a pagar suma 1 al contador `transacciones` de `CampanaCasino`. Los intentos sin fichas no cuentan.
 
 #### Preguntas a la Restauradora
 
-Menú **«Preguntar…»** del taller. Son progresivas: solo se ve una pregunta a la vez y cada una aparece después de responder la anterior, en la misma visita o en las siguientes. Cada respuesta fija su clave (`restauradora_pregunta_1`, `_2` y `_3`). «Nada más» devuelve al menú del taller.
+Menú **«Preguntar…»** del taller. Son progresivas y van una por sello: la primera se desbloquea al vencer al Custodio, la segunda al vencer al Recaudador y la tercera al vencer a la Coleccionista. Solo se ve una pregunta a la vez; cada una exige haber respondido la anterior y tener su sello. Antes del primer sello, «Preguntar…» no aparece en el menú del taller. Si el jugador vuelve tarde, puede encontrar una sola pregunta pendiente, nunca dos a la vez. Cada respuesta fija su clave (`restauradora_pregunta_1`, `_2` y `_3`). «Nada más» devuelve al menú del taller.
 
 | Pregunta | Disponible | Respuesta |
 | --- | --- | --- |
-| **«¿Cómo acabó trabajando aquí?»** | Siempre | «Vine con una invitación vacía. Bueno: con un nombre tachado y ninguno debajo. Las mesas no me quisieron; no había a quién cobrar.» *(pausa)* «La anfitriona me miró las manos y me dio un delantal. Soy la única de la Casa que no debe nada.» `[RETRATO: Restauradora · burlona]` «Es menos cómodo de lo que suena. Nadie se fía de quien no debe.» |
-| **«¿De quién era el nombre tachado?»** | Tras la primera | «De mi hermano. Julián. Estibador en el muelle de Corvera, de los que cargan dos sacos para presumir.» *(sonríe; deja de sonreír)* «Perdió sin ofrecer a nadie como garantía. Es lo único que sé de su última noche. No me vendió.» Con `lore.garantia`, Klein piensa: *Ignacio sí.* |
-| **«¿Qué es esa perla?»** | Tras la segunda | `[RETRATO: Restauradora · triste]` `[ACCIÓN: se lleva la mano a la cinta del cuello.]` «Julián. Un trocito.» *(pausa)* «Lo encontré en la baraja de un viejo, roto en cien pedazos. Las Máscaras que se juegan mucho se agrietan, y las que se agrietan mucho se rompen. Solo pude salvar este. Lo pulí hasta que dejó de cortar.» *(pausa)* «Por eso reparo todas las que pasan por aquí. Por si alguna abre los ojos. Ninguna lo ha hecho.» `[RETRATO: Restauradora · entusiasta]` «Por cierto: me llamo Vera. Vera, de Corvera. No te rías; mi madre tenía sentido del humor.» |
+| **«¿Cómo acabó trabajando aquí?»** | 1 sello (Custodio) · `sellos>=1` | «Vine con una invitación vacía. Bueno: con un nombre tachado y ninguno debajo. Las mesas no me quisieron; no había a quién cobrar.» *(pausa)* «La anfitriona me miró las manos y me dio un delantal. Soy la única de la Casa que no debe nada.» `[RETRATO: Restauradora · burlona]` «Es menos cómodo de lo que suena. Nadie se fía de quien no debe.» |
+| **«¿De quién era el nombre tachado?»** | 2 sellos (Recaudador) y la primera respondida · `sellos>=2&historia:restauradora_pregunta_1` | «De mi hermano. Julián. Estibador en el muelle de Corvera, de los que cargan dos sacos para presumir.» *(sonríe; deja de sonreír)* «Perdió sin ofrecer a nadie como garantía. Es lo único que sé de su última noche. No me vendió.» Con `lore.garantia`, Klein piensa: *Ignacio sí.* |
+| **«¿Qué es esa perla?»** | 3 sellos (Coleccionista) y la segunda respondida · `sellos>=3&historia:restauradora_pregunta_2` | `[RETRATO: Restauradora · triste]` `[ACCIÓN: se lleva la mano a la cinta del cuello.]` «Julián. Un trocito.» *(pausa)* «Lo encontré en la baraja de un viejo, roto en cien pedazos. Las Máscaras que se juegan mucho se agrietan, y las que se agrietan mucho se rompen. Solo pude salvar este. Lo pulí hasta que dejó de cortar.» *(pausa)* «Por eso reparo todas las que pasan por aquí. Por si alguna abre los ojos. Ninguna lo ha hecho.» `[RETRATO: Restauradora · entusiasta]` «Por cierto: me llamo Vera. Vera, de Corvera. No te rías; mi madre tenía sentido del humor.» |
 
 Después de la tercera pregunta, la placa de nombre pasa de «Restauradora» a «Vera».
 
@@ -2029,8 +2029,8 @@ Si no:
 
 | Paso | Requisito | Variable |
 | --- | --- | --- |
-| 1 · Las tres preguntas | Responder las tres preguntas de la Restauradora ([7.5](#preguntas-a-la-restauradora)) | `restauradora_pregunta_3` (implica las otras dos) |
-| 2 · Tres servicios | Hacer 3 compras o servicios pagados en su taller: objetos, retiros, carta +1 o carta −1, en cualquier combinación | `restauradora.servicios ≥ 3` |
+| 1 · Las tres preguntas | Responder las tres preguntas de la Restauradora ([7.5](#preguntas-a-la-restauradora)), una tras cada sello de las mesas 1 a 3 | `restauradora_pregunta_3` (implica las otras dos y 3 sellos) |
+| 2 · Tres transacciones | Hacer 3 compras o servicios pagados en su taller: objetos, retiros, carta +1 o carta −1, en cualquier combinación | `transacciones>=3` |
 | 3 · Poca sombra | Llegar con menos de 2 de sombra | `moral.sombra < 2` |
 | 4 · Charla de confianza | Con los pasos 1–3 cumplidos y la Coleccionista o el Dueño vencidos (`superadas ≥ 3`), entrar en el Gabinete reproduce la charla una sola vez por intento | Fija `restauradora.confianza = true` |
 | 5 · M4 | Vencer al Dueño y elegir «Recupero solo mis años.» o «No toco nada. Me voy.» | `final.fichas` en `propias` o `ninguna` |
@@ -2209,7 +2209,7 @@ Para cuando el equipo elija pasar del guion al juego:
 8. **Fichas del Dueño.** `final.fichas = "propias"` necesita saber cuántas campanadas gastó Klein en todo el intento: basta con un contador en `CampanaCasino`.
 9. **Sistemas de lectura.** Saltar leído e historial necesitan identificadores estables por línea (el id de la intervención basta) y un registro persistente de líneas vistas.
 10. **Revisitas y recuerdos (I5-11).** Las preguntas posvictoria sustituyen a las opciones de `preguntas_revisita` en cada recurso de jefe. Cada recuerdo es una `Conversacion` en `datos/dialogos/recuerdos/<jefe>.tres`, que el casino abre con `reproducir_cinematica`. Al terminar, o al saltarlo, se reabre la conversación del jefe en su línea de cierre. La opción que lo abre lleva la condición `no:historia:recuerdo_<jefe>`, y la cinemática fija esa clave al empezar.
-11. **Restauradora y final D (I10-01, I10-02).** La conversación del taller puede ser un recurso `restauradora.tres` con la presentación, los saludos y las tres preguntas encadenadas por `no:historia:restauradora_pregunta_N` y `historia:restauradora_pregunta_N-1`. Las líneas de tienda son datos con la misma forma que las reacciones (`momento → [variantes]`), que la vitrina del Gabinete muestra al abrir, comprar, retirar, ajustar o fallar por saldo. La campaña suma `restauradora.servicios` en los mismos puntos donde hoy cobra. La charla, la elección, la cocina y el cierre son conversaciones (`final_d.tres`); el cierre necesita un `final_id` `d` en `CierreViaje` y su sello propio.
+11. **Restauradora y final D (I10-01, I10-02).** La conversación del taller puede ser un recurso `restauradora.tres` con la presentación, los saludos y las tres preguntas encadenadas por `no:historia:restauradora_pregunta_N`, `historia:restauradora_pregunta_N-1` y `sellos>=N`. Las líneas de tienda son datos con la misma forma que las reacciones (`momento → [variantes]`), que la vitrina del Gabinete muestra al abrir, comprar, retirar, ajustar o fallar por saldo. La campaña suma 1 a `transacciones` en los mismos puntos donde hoy cobra en el Gabinete; el contador se guarda con la partida y `cumple()` acepta `transacciones>=N`. La charla, la elección, la cocina y el cierre son conversaciones (`final_d.tres`); el cierre necesita un `final_id` `d` en `CierreViaje` y su sello propio.
 12. **Parches de continuidad (I10-05).** `_ofrecer_garantia` deja de exigir `historia:lore.garantia`; si falta, «Tomar asiento» abre primero la entrada forzada y la página de Ignacio. `m3.tres` elige su intervención inicial con `historia:coleccionista.prometio` y `historia:vio_vitrina`. Las demás líneas son texto o reacciones nuevas.
 
 ---
@@ -2232,8 +2232,8 @@ Para cuando el equipo elija pasar del guion al juego:
 | Límite del tono | Horror contenido, sin sangre ni violencia explícita; revisar si el docente pide alguna clasificación | Equipo |
 | Voz y música | Usar las piezas del documento de diseño; añadir los efectos «llamada», «porcelana» y «pájaros» | Equipo |
 | Nombre de la Restauradora *(I10-01)* | **Vera Ilundain**, con su hermano Julián. Se revela en la tercera pregunta y cambia la placa. Si se prefiere otro nombre, cambia la broma «Vera, de Corvera» | Kenned y Julio |
-| Ritmo de las preguntas de la Restauradora *(I10-01)* | Cada una tras la anterior, sin exigir sellos. Alternativa: una por sello, para repartirlas entre la mesa 2 y la mesa 4 | Julio |
-| Final D y «todas» *(I10-02)* | Llevarse todas las fichas excluye la salida de servicio, porque podrían contener la cara de Julián. Alternativa: permitirla con un cierre más amargo | Julio |
+| Ritmo de las preguntas de la Restauradora *(I10-01)* | **Decidido (9 dic):** una por sello, tras el Custodio, el Recaudador y la Coleccionista | Julio |
+| Final D y «todas» *(I10-02)* | **Aprobado (9 dic):** «Me las llevo todas» en M4 bloquea la salida de servicio, porque podrían contener la cara de Julián | Julio |
 | Final D y final verdadero *(I10-02)* | El final D es el desenlace más luminoso, pero no sustituye a la variante «con clemencia» del final A ni al final verdadero completo pendiente | Equipo |
 
 ---
@@ -2248,6 +2248,7 @@ Para cuando el equipo elija pasar del guion al juego:
 | **4** | 24 nov 2026 | Las fichas del Dueño en el final A (joven, robado o viejo), el final C por no entregar la invitación, la puerta del vestíbulo que se cierra al entregarla, humor ligero, ecos concretos de la repetición, nuevo diseño victoriano de Klein y una revisión completa de coherencia. |
 | **4.1** | 25 nov 2026 | Marcas de escena para las cinemáticas: `[ENTRA]`, `[SALE]` y `[EFECTO]`; la narración `[NVL]` avanza párrafo a párrafo sobre la ilustración. Aplicadas en P0 y P4 y en el juego (I5-10). |
 | **5** | 26 nov 2026 | Revisitas posvictoria de los cuatro jefes (I5-11): tres preguntas nuevas por jefe, que sustituyen a las previas, y cuatro recuerdos opcionales con la marca `[RECUERDO]`. Primer tramo de reacciones del Custodio (I6-10), con una variante nueva para Al filo y otra para la cercanía a la meta. Secuencia concreta del fin del intento (I6-11) con el encuadre de `cg_derrota_manos` y la acción «Nuevo intento». |
+| **6.1** | 9 dic 2026 | Revisión de Julio: la condición del final D pasa de `restauradora.servicios` a `transacciones>=3` (contador de `CampanaCasino`); las preguntas de Vera se desbloquean una por sello (Custodio, Recaudador, Coleccionista). Quedan aprobados el bloqueo del final D con «Me las llevo todas» y la protección de la Máscara de Ignacio en el taller. |
 | **6** | 4 dic 2026 | Tareas de guion de I10. La Restauradora y su taller de empeños en el Gabinete (I10-01). El final D, «La salida de servicio» (I10-02). Parches de continuidad: M1 sin pregunta previa, inicio de M3, campanada de M2, décadas de M4, Corvera, Leonor, el farolero ignorado y reacciones a reliquias y a la Lente (I10-05). |
 
 ### Cambios de la versión 6 (I10)
@@ -2279,8 +2280,8 @@ Todas viven en `campana.historia`, con valores de texto como las demás claves, 
 
 | Variable | ID | Valor | Quién la fija | Quién la lee |
 | --- | --- | --- | --- | --- |
-| `restauradora_pregunta_1`, `_2`, `_3` | I10-01 | presente o ausente | Cada respuesta del taller | La pregunta siguiente, el saludo de «colega», la placa «Vera» y el final D |
-| `restauradora.servicios` | I10-01 | entero (texto) | La vitrina del Gabinete, en cada compra, retiro o ajuste pagado | Final D (≥ 3) |
+| `restauradora_pregunta_1`, `_2`, `_3` | I10-01 | presente o ausente | Cada respuesta del taller (la N exige `sellos>=N`) | La pregunta siguiente, el saludo de «colega», la placa «Vera» y el final D |
+| `transacciones` | I10-01 | entero, campo de `CampanaCasino` (no va en `historia`) | La vitrina del Gabinete, en cada compra, retiro o ajuste pagado | Final D (`transacciones>=3`) |
 | `restauradora.presentada` | I10-01 | presente o ausente | La presentación del taller | Elegir entre presentación y saludo |
 | `restauradora.confianza` | I10-02 | `true` | Charla de confianza | Elección de la salida tras M4 y que la charla no se repita |
 | `final.d` | I10-02 | `true` | «Ir con ella.» | El cierre D y su resumen en lugar del final A |
@@ -2312,9 +2313,10 @@ Revisión del guion v6 contra el juego en `3100170` (cierre de I9). Lo que el c�
 | Punto | Observación |
 | --- | --- |
 | Anfitriona en la tienda | Las líneas de 7.4 y el consejo de la tienda (`_consejo("tienda", …)`) se escribieron en su voz. Hay que revisar ese consejo para que hable la Restauradora o quede como narración. La nota examinable «La vitrina de humo» sigue valiendo. |
+| Preguntas por sello | Cada pregunta de Vera exige su sello (`sellos>=1`, `>=2`, `>=3`) y la anterior. Así la tercera llega justo cuando la charla de confianza ya puede dispararse (`superadas ≥ 3`). |
 | Placa «Restauradora» → «Vera» | El id de personaje es `restauradora` en todos los recursos; solo cambia el nombre mostrado, con `historia:restauradora_pregunta_3`. Los retratos siguen la ruta `historia/retratos/restauradora_<expresion>.webp`. |
 | Máscara de Ignacio | Con `ignacio.destino = "en_la_baraja"`, el taller rechaza retirarla o cambiarle el valor (línea propia en 7.5). Sin ese bloqueo, el cierre D y el final A podrían citar una Máscara que ya no está en la baraja. |
-| Servicios | `restauradora.servicios` cuenta solo operaciones pagadas. Un intento sin fichas muestra la línea «sin fichas» y no suma. |
+| Transacciones | `transacciones` cuenta solo operaciones pagadas. Un intento sin fichas muestra la línea «sin fichas» y no suma. En el código de `main` (de6f0f6) `CampanaCasino` aún no tiene este campo: hay que añadirlo, sumar 1 al final de `comprar()` (por ahí pasan objetos, Lente, `eliminar`, `subir` y `bajar`, y solo llega si `impedimento()` no bloquea el pago), guardarlo en `a_datos()`/`desde_datos()` (vuelve a 0 en cada intento) y reconocer `transacciones>=N` en `cumple()`. El bloqueo de la Máscara de Ignacio va en `impedimento()`, así que tampoco suma. |
 | Saltar leído e historial | Las líneas nuevas necesitan ids estables, como el resto (clave por recurso, id e huella de texto); el NVL de la cocina respeta Movimiento reducido igual que las demás cinemáticas. |
 
 **Reacciones de los crupieres (I10-05)**
