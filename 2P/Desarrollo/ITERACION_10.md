@@ -73,6 +73,12 @@ Con solo servicios, las 887 semillas que superaron al Custodio compraron los tre
 
 Ejecutar las pruebas GUT de cada frente durante el desarrollo y la suite completa antes de integrar. Ampliar la suite donde cambien las reglas de acceso, las rutas o el guardado. Registrar por ID la revisión probada, los resultados GUT y de simulación y la evidencia visual o de mando que corresponda.
 
+**I10-06 e I10-07 (`fb95120`).** GUT 543/543 en 52 scripts, con 5.194 aserciones. `tests/test_inicio_i10.gd` cubre el arranque con y sin guardado, tras «Saltar leído» y «Saltar escena», Continuar, Nuevo intento, Revivir el camino y los casos de la firma. Capturas en `juego/exportaciones/qa/i10_firma/` (`qa_i10_firma.gd`): nombre solo, apellido solo y confirmación con ambos, a 1024 × 576 al 100 % y al 140 %. Pendiente la prueba de Julio con DualSense.
+
+**I10-09 · Ventana de reglas del Custodio (`c0979ae`).** GUT 549/549 en 53 scripts, con 5.229 aserciones; `tests/test_reglas_custodio_i10.gd` aporta 6 pruebas. Capturas en `juego/exportaciones/qa/i10_reglas/` (`qa_i10_reglas.gd`): ventana en Visual Novel y Casual y foco en «Iniciar mano» tras «Entendido», a 1024 × 576 al 100 % y al 140 %. El recordatorio de Cómo jugar se queda dentro de la ventana, porque el botón ya está visible en la mesa.
+
+**Pendiente de acabado I10-09.** Hoy la ventana se muestra una vez por intento (`historia["reglas.custodio"]`), así que reaparece al perder y reintentar. Debe mostrarse solo la primera vez que el jugador se sienta ante el Custodio, también tras perder y reintentar: la marca pasa a guardarse fuera del intento, en el progreso de `AjustesJuego`. Opciones › «Repetir los consejos» la borra para que vuelva a aparecer. Hay que ajustar las pruebas de reintento y de «Repetir los consejos».
+
 **I10-04.** Protocolo `juego/tests/qa_i10_glosario.gd`. Capturas en `juego/exportaciones/qa/i10_glosario/`. Se verificaron Cómo jugar, el Glosario del menú, el libro de mesa, Vitrina con reliquia y servicio, y Recompensa con Máscara y Vela de Racha ×2.
 
 **I10-02 e I10-04.** GUT 531/531 en 51 scripts, con 5.068 aserciones. Las pruebas de guardado verifican tres compras exitosas, el rechazo de un duplicado, la lectura de archivos anteriores y la restauración del contador al usar Continuar.
