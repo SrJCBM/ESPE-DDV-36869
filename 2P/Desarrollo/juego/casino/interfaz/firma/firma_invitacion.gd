@@ -34,6 +34,11 @@ var _firmando := false
 var _animacion_sello: Tween
 var _firma_pendiente := PackedStringArray()
 var _pedido: Label
+const PEDIDO := "Escribe tu nombre en la invitación."
+## I10-07: una firma propia lleva nombre y apellido; con un solo campo no se completa con el
+## apellido del guion («Ana» terminaba en «Ana Moretti»).
+const PEDIDO_INCOMPLETO := "Escribe nombre y apellido, o deja ambos en blanco."
+const COLOR_AVISO := Color("e0a07a")
 var _ayuda: Label
 var _escala := -1.0
 var _velo_confirmacion := ColorRect.new()
@@ -129,7 +134,7 @@ func _ready() -> void:
 	rotulo.position = Vector2(560, 296)
 	rotulo.size = Vector2(840, 50)
 	add_child(rotulo)
-	_pedido = Libro.rotulo("Escribe tu nombre en la invitación.", 19, Color(TINTA, 0.9))
+	_pedido = Libro.rotulo(PEDIDO, 19, Color(TINTA, 0.9))
 	_pedido.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pedido.position = Vector2(560, 350)
 	_pedido.size = Vector2(840, 30)
@@ -140,7 +145,9 @@ func _ready() -> void:
 	nombre.text_submitted.connect(func(_t: String) -> void: apellido.grab_focus())
 	apellido.text_submitted.connect(func(_t: String) -> void: firmar())
 	for campo in [nombre, apellido]:
-		campo.text_changed.connect(func(_t: String) -> void: _reescribir())
+		campo.text_changed.connect(func(_t: String) -> void:
+			_reescribir()
+			_pedir(false))
 		campo.focus_entered.connect(_seguir_foco)
 	boton_firmar.text = "Firmar la invitación"
 	boton_firmar.custom_minimum_size = Vector2(300, 52)
@@ -230,6 +237,7 @@ func abrir(reducido := false, guardado := {}) -> void:
 	nombre.clear()
 	apellido.clear()
 	_reescribir()
+	_pedir(false)
 	show()
 	nombre.grab_focus()
 
@@ -266,6 +274,7 @@ func restaurar_original() -> void:
 	nombre.text = ORIGINAL.nombre
 	apellido.text = ORIGINAL.apellido
 	_reescribir()
+	_pedir(false)
 	boton_firmar.grab_focus()
 
 ## Nombre limpio: solo letras (con tildes), espacios, apóstrofos, guiones y puntos; sin llaves
@@ -278,9 +287,16 @@ static func limpiar(texto: String, defecto: String) -> String:
 func firmar() -> void:
 	if _firmando or _velo_confirmacion.visible or not visible:
 		return
+	var sin_nombre := limpiar(nombre.text, "").is_empty()
+	var sin_apellido := limpiar(apellido.text, "").is_empty()
+	if sin_nombre != sin_apellido:
+		_pedir(true)
+		(nombre if sin_nombre else apellido).grab_focus()
+		return
+	var en_blanco := sin_nombre and sin_apellido
+	# Ambos en blanco: la firma completa del viaje anterior o, en el primero, Klein Moretti.
 	var n := limpiar(nombre.text, _defecto.nombre)
 	var a := limpiar(apellido.text, _defecto.apellido)
-	var en_blanco := limpiar(nombre.text, "").is_empty() and limpiar(apellido.text, "").is_empty()
 	var mensaje := "La invitación se sellará con el nombre %s %s." % [n, a]
 	if en_blanco:
 		mensaje = "Dejaste la firma en blanco. Firmarás como %s %s." % [n, a]
@@ -294,6 +310,16 @@ func firmar() -> void:
 	Libro.estilizar_primario(boton_confirmar)
 	_confirmacion.ajustar()
 	volver.grab_focus()
+
+## El rótulo bajo «Firma» pide los dos campos cuando falta uno (I10-07).
+func _pedir(incompleta: bool) -> void:
+	if _pedido == null:
+		return
+	_pedido.text = PEDIDO_INCOMPLETO if incompleta else PEDIDO
+	_pedido.add_theme_color_override("font_color", COLOR_AVISO if incompleta else Color(TINTA, 0.9))
+
+func firma_incompleta() -> bool:
+	return _pedido != null and _pedido.text == PEDIDO_INCOMPLETO
 
 func _volver_a_firma() -> void:
 	_cerrar_confirmacion()

@@ -68,6 +68,18 @@ func _terminar(completa: bool) -> void:
 		_fundido.tween_callback(hide)
 	terminada.emit(completa)
 
+## I10-06: cierra la escena sin emitir `terminada`, para que su continuación no se ejecute.
+## La usa el casino al abandonar el intento (volver al inicio) con una escena a medias.
+func interrumpir() -> void:
+	if not activa:
+		return
+	activa = false
+	_parar_fundido()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialogo.cerrar() # Registra lo leído; con `activa` en falso, `_terminar` no hace nada.
+	modulate.a = 1.0
+	hide()
+
 func _parar_fundido() -> void:
 	if _fundido != null and _fundido.is_valid():
 		_fundido.kill()

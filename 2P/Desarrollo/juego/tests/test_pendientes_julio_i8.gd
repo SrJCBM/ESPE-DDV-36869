@@ -213,6 +213,7 @@ func test_movimiento_reducido_termina_una_firma_en_curso_una_sola_vez() -> void:
 	var juego = _casino()
 	juego.firma.abrir(false)
 	juego.firma.nombre.text = "Lía"
+	juego.firma.apellido.text = "Moretti"
 	watch_signals(juego.firma)
 	juego.firma.firmar()
 	juego.firma.boton_confirmar.pressed.emit()

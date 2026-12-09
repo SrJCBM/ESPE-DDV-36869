@@ -287,6 +287,7 @@ func _congelar(congelado: bool) -> void:
 ## curso vuelve a como estaba al sentarse); sin él, se abandona el intento.
 func volver_al_inicio() -> void:
 	guardar()
+	_interrumpir_cinematica()
 	_quitar_mesa()
 	_intento_en_blanco()
 	abrir_inicio()
@@ -637,6 +638,9 @@ func examinar(nota := "") -> void:
 var _motivo_previo := ""
 
 func iniciar_prologo() -> void:
+	# I10-06: una escena que quedó abierta (por ejemplo, pausar en el prólogo y volver al inicio)
+	# impedía empezar el prólogo nuevo; el jugador seguía en la línea donde lo dejó.
+	_interrumpir_cinematica()
 	_olvidar_prologo()
 	var prologo := EntradaCasual.prologo() if campana.experiencia_casual else GuionCasino.PROLOGO
 	reproducir_cinematica(prologo, _completar_prologo)
@@ -659,6 +663,15 @@ func _completar_prologo() -> void:
 	for clave in GuionCasino.PROLOGO_POR_DEFECTO:
 		if not campana.historia.has(clave):
 			campana.historia[clave] = GuionCasino.PROLOGO_POR_DEFECTO[clave]
+
+## Cierra la cinemática en curso sin ejecutar su continuación (I10-06).
+func _interrumpir_cinematica() -> void:
+	if not cinematica.activa:
+		return
+	_flujo_cinematica.descartar()
+	cinematica.interrumpir()
+	_actualizar_mezcla_dialogo()
+	pantallas.avisar()
 
 ## Abre una cinemática a pantalla completa; al terminar, vuelve la exploración y se llama a
 ## `despues` (por ejemplo, la conversación que la continúa).

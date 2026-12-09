@@ -186,12 +186,12 @@ func test_firmar_en_blanco_da_el_nombre_del_guion() -> void:
 	assert_string_contains(firma._confirmacion.cuerpo.text, "Firmarás como Klein Moretti")
 	firma.boton_confirmar.pressed.emit()
 	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Klein", "Moretti"])
-	# Solo el apellido vacío: el nombre escrito se respeta y el apellido es el del guion.
+	# I10-07: con un solo campo no se firma; ya no se completa con el apellido del guion.
 	firma.abrir(true)
 	firma.nombre.text = "Lía"
 	firma.firmar()
-	firma.boton_confirmar.pressed.emit()
-	assert_eq([juego.campana.nombre, juego.campana.apellido], ["Lía", "Moretti"])
+	assert_false(firma._velo_confirmacion.visible, "Sin apellido no se abre la confirmación")
+	assert_true(firma.firma_incompleta())
 
 func test_firma_con_mando_b_vuelve_al_menu() -> void:
 	var juego = _casino()
@@ -212,6 +212,7 @@ func test_cancelar_confirmacion_devuelve_el_foco_a_la_firma() -> void:
 	var firma: FirmaInvitacion = juego.firma
 	firma.abrir(true)
 	firma.nombre.text = "Lía"
+	firma.apellido.text = "Soto" # I10-07: la firma propia lleva los dos campos.
 	watch_signals(firma)
 	firma.boton_firmar.pressed.emit()
 	var cancelar := InputEventJoypadButton.new()

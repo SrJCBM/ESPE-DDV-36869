@@ -12,6 +12,10 @@ func iniciar(pantalla: Cinematica, conversacion: Conversacion, evaluar: Callable
 	_despues = Callable()
 	return false
 
+## Olvida la continuación pendiente sin llamarla (escena interrumpida).
+func descartar() -> void:
+	_despues = Callable()
+
 func continuar() -> void:
 	var siguiente := _despues
 	_despues = Callable()
