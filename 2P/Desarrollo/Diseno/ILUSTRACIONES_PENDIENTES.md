@@ -401,16 +401,16 @@ Las cuatro figuras secundarias son poses estáticas con alfa. Amparo y los jugad
 
 ## Lote 6 · Guion v6 (I10)
 
-Arte de la Restauradora (I10-01) y del final D (I10-02), según el [guion v6](GUION_PROLOGO_Y_DIALOGOS.md#75-el-taller-de-empeños--la-restauradora). Lo produce Kenned con los mismos formatos y el tramado de grabado de los lotes anteriores. Mientras falte una pieza, el juego muestra «Ilustración pendiente» o el retrato general.
+Arte de la Restauradora (I10-01) y del final D (I10-02), según el [guion v6](GUION_PROLOGO_Y_DIALOGOS.md#75-el-taller-de-empeños--la-restauradora). Los retratos y las dos imágenes de la cinemática se generaron con ImageGen. Los retratos usan el acabado semirrealista de Klein como referencia. La cocina y la CG conservan las texturas de los fondos narrativos de la Casa.
 
 ### La Restauradora (Vera Ilundain)
 
-Muchacha de unos veinte años, viva y algo irreverente. Cabello rubio miel con las puntas teñidas de carmesí por la tinta del taller, ojos rubí, aros dorados y una cinta negra al cuello con una perla de porcelana. Delantal de cuero sobre ropa de taller de Corvera apenas desteñida, con tijeras, espátulas y una barra de cera roja en los bolsillos. Manchas rojas en los dedos. Es la única persona de la Casa sin porcelana ni envejecimiento: piel con color, sin grietas. Ruta: `juego/historia/retratos/restauradora_<expresion>.webp`, 900 × 1200 con alfa, mismo encuadre de busto en las seis.
+Muchacha de unos veinte años, viva y algo irreverente. Cabello largo y liso, rubio miel con puntas carmesí, ojos rubí, pecas, aros dorados y una cinta negra al cuello con una perla de porcelana. La blusa entallada y el delantal de cuero ceñido dibujan su silueta. Lleva tijeras, espátula y cera roja en los bolsillos. Las seis expresiones se guardan en `juego/historia/retratos/restauradora_<expresion>.webp`, con alfa a 900 × 1200.
 
 | Id | Descripción | Mínimo |
 | --- | --- | :---: |
 | `neutral` | De pie tras el mostrador, una mano apoyada en la cadera, media sonrisa. | ✓ |
-| `entusiasta` | Sonrisa abierta, ojos brillantes, las tijeras en alto como quien enseña un trofeo. | ✓ |
+| `entusiasta` | Sonrisa de labios cerrados y mejillas relajadas, con la mirada viva y las tijeras levantadas. | ✓ |
 | `burlona` | Una ceja alzada y la comisura torcida; la cabeza un poco ladeada. | ✓ |
 | `concentrada` | Mirada baja sobre una carta, tijeras diminutas en la mano, la lengua entre los dientes. | ✓ |
 | `seria` | Sin sonrisa, mirada directa, los brazos cruzados sobre el delantal. | ✓ |
@@ -420,9 +420,9 @@ Muchacha de unos veinte años, viva y algo irreverente. Cabello rubio miel con l
 
 | Id | Tipo | Escena | Descripción |
 | --- | --- | --- | --- |
-| `cocina_servicio` | Fondo NVL, 1920 × 1080 | Final D · La cocina | Cocina enorme y fría de la Casa, fogones apagados desde hace siglos. Mesas de trabajo con cajas de madera llenas de porcelana rota: dedos, bocas, medias caras. Al fondo, una puerta baja de madera con herrajes negros; por debajo entra luz gris. Tercio inferior libre para el texto. |
+| `cocina_servicio` | Fondo NVL, 1920 × 1080 | Final D · La cocina | Integrado. Cocina fría, fogones apagados, cajas de porcelana rota y puerta baja con herrajes negros. El tercio inferior queda en sombra para el texto. |
 | `callejon_toneleros_alba` | Fondo NVL, 1920 × 1080 | Final D · Cierre | Callejón estrecho de Corvera entre toneles vacíos, al alba. Arriba el cielo empieza a blanquear sobre los tejados; abajo todavía es de noche. Un farol de aceite encendido al final del callejón. |
-| `cg_salida_servicio` | CG, 1920 × 1080 | Final D · Cierre | Klein y Vera de espaldas, saliendo por la puerta de servicio al callejón. Vera lleva el hatillo al hombro; la luz gris del alba los recorta. Detrás, la cocina oscura. Sin caras visibles, para servir con las dos variantes de edad de Klein. |
+| `cg_salida_servicio` | CG, 1920 × 1080 | Final D · Cierre | Integrada. Klein y Vera de espaldas cruzan la puerta hacia el callejón. Vera lleva el hatillo al hombro y la luz gris del alba recorta sus siluetas. |
 | `final_d` | Miniatura de galería | Galería de finales | Recorte de `cg_salida_servicio` con la puerta abierta y el primer gris del día, al formato de las miniaturas de A–C. |
 
 ### Exploración y taller
