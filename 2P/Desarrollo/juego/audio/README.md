@@ -18,3 +18,5 @@ El audio pertenece a la presentación. `AudioCasino` convierte eventos aceptados
 Los ocho bucles originales de I5 se sintetizaron para el proyecto. Se guardan en `recursos/ambientes_i5/` como WAV PCM mono de 16 bits a 22.050 Hz. Los pasillos duran 24 s y las mesas 96 s. Al entrar en el sector se funde el ambiente en 0,7 s. Sentarse añade el tema de la mesa y levantarse devuelve el motivo de exploración. [Documento de diseño 2.5](../../Diseno/Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx).
 
 **I8 (guion v5).** Dos efectos nuevos, sintetizados igual que el resto: **Tic** (golpe seco y resonancia metálica de 1,1 s) suena al colocar el primer y el tercer sello (E1 y E3) y al cerrar el final C; **Pájaros** (trinos de 3,2 s sobre aire suave) suena cuando cede la verja en el final A. Ambos en el canal de Efectos.
+
+**I10-02 (guion v6.1).** **Gaviotas** (tres graznidos que caen de tono sobre un rumor de agua, 3,4 s) suena al salir al callejón en el final D, después del tic de la cerradura. Sintetizado igual que el resto, en el canal de Efectos.

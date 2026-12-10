@@ -24,6 +24,8 @@ const SONIDOS := {
 	## I8 (guion v5): el tic enorme del reloj del vestíbulo y los pájaros del amanecer.
 	&"tic": preload("res://audio/recursos/tic.wav"),
 	&"pajaros": preload("res://audio/recursos/pajaros.wav"),
+	## I10-02: las gaviotas del callejón al salir por la puerta de servicio (final D).
+	&"gaviotas": preload("res://audio/recursos/gaviotas.wav"),
 }
 const SONIDOS_UI := [&"interfaz", &"foco_menu", &"conteo"]
 const GANANCIAS := {&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0, &"compra": -5.0, &"derrota": -5.0, &"reliquia": -6.0}

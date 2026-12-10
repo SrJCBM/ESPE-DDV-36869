@@ -14,12 +14,15 @@ const FINALES := {
 	"a": preload("res://datos/dialogos/final_a.tres"),
 	"b": preload("res://datos/dialogos/final_b.tres"),
 	"c": preload("res://datos/dialogos/final_c.tres"),
+	## I10-02: la charla, la elección y la salida de servicio con Vera (guion v6.1, §14.5).
+	"d": preload("res://datos/dialogos/final_d.tres"),
 }
 ## Rótulo de cierre de cada final («FIN · …» del guion).
 const CIERRES := {
 	"a": "Has salido de la Casa.",
 	"b": "La Casa tiene un nuevo Dueño.",
 	"c": "No entraste. La Casa esperó.",
+	"d": "Saliste por la puerta de servicio.",
 }
 ## Elecciones del prólogo que se completan si se salta antes de hacerlas (H-09).
 const PROLOGO_POR_DEFECTO := {"motivo": "taller"}
@@ -110,6 +113,8 @@ static func notas_final(campana: CampanaCasino, final_id: String) -> PackedStrin
 			"vitrina": "Ignacio Ferrer sigue tras el cristal de la Coleccionista."}
 		if ignacio.has(destino):
 			lineas.append(ignacio[destino])
+		if final_id == "d":
+			lineas.append("Vera Ilundain salió contigo por la puerta de servicio.")
 		lineas.append("Ruta de sombra." if campana.ruta_sombra() else "Ruta del alba.")
 	lineas.append("Noche número %s." % noche if noche > 1 else "Primera noche.")
 	return lineas
@@ -131,6 +136,26 @@ static func formatear(texto: String, sala: String, campana: CampanaCasino) -> St
 	return texto.format(marcas)
 
 ## Final que corresponde a la decisión del Dueño: B si tomó su lugar, A en los demás casos.
+## Paso del final D que toca al entrar en el Gabinete o hablar con Vera (guion v6.1, §14.5):
+## «charla» (preguntas y tres transacciones, con tres sellos; la sombra la comprueba el casino al
+## reproducirla), «eleccion» tras M4 con confianza, «rechazo» si se llevó todas las fichas,
+## «cierre» si ya eligió irse con ella, o vacío.
+static func paso_final_d(campana: CampanaCasino) -> String:
+	var h := campana.historia
+	if h.has("final.d"):
+		return "cierre"
+	if campana.superadas < 3:
+		return ""
+	var m4 := str(h.get("decision.m4", ""))
+	var preparada := h.has("restauradora_pregunta_3") and campana.cumple("transacciones>=3")
+	if m4 == "todas":
+		return "rechazo" if (preparada or h.has("restauradora.confianza")) and not h.has("restauradora.rechazo") else ""
+	if h.has("restauradora.confianza"):
+		return "eleccion" if m4 in ["propias", "ninguna"] and not campana.ruta_sombra() else ""
+	if not preparada or h.has("restauradora.sin_charla") or m4 == "ocupar":
+		return ""
+	return "charla"
+
 static func final_tras_m4(campana: CampanaCasino) -> String:
 	return "b" if campana.historia.get("decision.m4", "") == "ocupar" else "a"
 

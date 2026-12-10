@@ -3,7 +3,7 @@ extends RefCounted
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 const FICHA := preload("res://recursos/hud/ficha_casino.png")
-const ACENTOS := {"a": Color("dfbd75"), "b": Color("dc9989"), "c": Color("9cc6cc")}
+const ACENTOS := {"a": Color("dfbd75"), "b": Color("dc9989"), "c": Color("9cc6cc"), "d": Color("a9cfb4")}
 
 static func presentar(libro: Libro, final_id: String, campana: CampanaCasino, notas: PackedStringArray) -> void:
 	var sello := _placa(libro, "SelloFinal", "FIN  ·  DESENLACE %s" % final_id.to_upper(), ACENTOS[final_id])

@@ -467,6 +467,8 @@ func interactuar(p: Dictionary) -> void:
 				entrar(p.destino, origen)
 				_transiciones.cruzar(AjustesJuego.movimiento_reducido())
 				_eventos_del_umbral(origen)
+				if sala == "tienda":
+					_ofrecer_final_d.call_deferred() # I10-02: la charla o la elección al entrar.
 			else:
 				_aviso_puerta(CampanaCasino.NOMBRES[p.destino], PlanoGaleria.requisito(p.destino))
 
@@ -510,6 +512,8 @@ func _mostrar_cierre(final_id: String) -> void:
 	var titulos := {"propias": "El amanecer devuelto", "todas": "El amanecer robado",
 		"ninguna": "El primer amanecer", "ocupar": "La medianoche eterna"}
 	var titulo: String = titulos.get(campana.historia.get("decision.m4", "ninguna"), "El primer amanecer")
+	if final_id == "d":
+		titulo = "La salida de servicio"
 	_cierre_en_silencio = final_id == "c"
 	if _cierre_en_silencio:
 		titulo = "La invitación sin entregar"
@@ -610,6 +614,9 @@ func _solicitud(id: String) -> void:
 		if not id.begins_with("historia:") and not id.begins_with("decision:"):
 			audio.reproducir(&"sello")
 		_refrescar()
+	if id == "historia:final.d":
+		guardar()
+		_reproducir_final_d.call_deferred() # Tras cerrar el diálogo del taller.
 
 func _condicion(condicion: String) -> bool:
 	return GuionCasino.condicion(condicion, sala, campana)
@@ -930,7 +937,27 @@ func _taller() -> void:
 	if not campana.recibida:
 		tienda() # Mostrador cerrado hasta entregar la invitación.
 		return
-	_conversar(GuionCasino.restauradora(campana))
+	if not _ofrecer_final_d():
+		_conversar(GuionCasino.restauradora(campana))
+
+## Final D en el Gabinete (I10-02). La sombra se mira al reproducir la charla: con 2 o más, la
+## charla no aparece y no se vuelve a ofrecer en este intento. «Todavía no.» no cierra la opción.
+func _ofrecer_final_d() -> bool:
+	if sala != "tienda" or dialogo.visible or cinematica.activa:
+		return false
+	var paso := GuionCasino.paso_final_d(campana)
+	if paso == "charla" and campana.ruta_sombra():
+		campana.atender("historia:restauradora.sin_charla")
+		return false
+	if paso == "cierre":
+		_reproducir_final_d()
+		return true
+	if paso.is_empty():
+		return false
+	return _conversar(GuionCasino.FINALES["d"])
+
+func _reproducir_final_d() -> void:
+	reproducir_cinematica(GuionCasino.FINALES["d"], _mostrar_cierre.bind("d"))
 
 func _consejo_tienda() -> void:
 	if not vitrina.visible:

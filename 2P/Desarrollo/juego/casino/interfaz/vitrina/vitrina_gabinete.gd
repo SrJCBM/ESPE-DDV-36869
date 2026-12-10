@@ -126,7 +126,8 @@ func abrir(sesion: CampanaCasino) -> void:
 	campana = sesion
 	_producto = ""
 	_carta = null
-	confirmacion.text = linea_apertura() + _progreso_encargo()
+	var encargo := _progreso_encargo()
+	confirmacion.text = linea_apertura() + ("\n" + encargo if not encargo.is_empty() else "")
 	show()
 	_actualizar()
 	detalle.vaciar()
@@ -227,7 +228,9 @@ func _confirmar() -> void:
 		return
 	var vendido := _producto
 	confirmacion.text = "%s\n%s · −%s fichas · Saldo %s" % [linea_taller(momento(vendido, _carta)), efecto, objeto.precio, campana.saldo]
-	confirmacion.text += _progreso_encargo()
+	var encargo := _progreso_encargo()
+	if not encargo.is_empty():
+		confirmacion.text += " · " + encargo # En la misma línea: la franja tiene dos.
 	compra_realizada.emit(vendido)
 	_actualizar()
 	_volver_al_catalogo()
@@ -235,7 +238,8 @@ func _confirmar() -> void:
 func _progreso_encargo() -> String:
 	if not campana.cumple("historia:restauradora.plan"):
 		return ""
-	return "\nEncargo de Vera · %s/3 transacciones" % mini(3, campana.transacciones_gabinete)
+	var quien := GuionCasino.nombre_restauradora(campana)
+	return "Encargo de %s · %s/3 transacciones" % ["Vera" if quien == "Vera" else "la Restauradora", mini(3, campana.transacciones_gabinete)]
 
 func _volver_al_catalogo() -> void:
 	var anterior := _producto
