@@ -217,13 +217,39 @@ func test_la_eleccion_sobrevive_al_guardado() -> void:
 
 func test_el_encargo_aparece_con_la_primera_pregunta_y_sigue_en_dos_lineas() -> void:
 	var conversacion := GuionCasino.restauradora(CampanaCasino.new())
-	assert_eq(conversacion.intervencion("pregunta_1_delantal").solicitud, "historia:restauradora.plan")
+	assert_false(conversacion.intervencion("pregunta_1_delantal").has("solicitud"), "El plan no se activa antes de presentar el encargo")
+	assert_eq(conversacion.siguiente("pregunta_1_fin"), "pregunta_1_encargo")
+	var encargo := conversacion.intervencion("pregunta_1_encargo")
+	assert_string_contains(str(encargo.texto).to_lower(), "encargo", "Vera presenta el encargo en su propia voz")
+	assert_eq(encargo.solicitud, "historia:restauradora.plan")
+	assert_eq(conversacion.siguiente("pregunta_1_encargo"), "taller")
 	var juego = _casino()
 	juego._entregar()
 	var campana: CampanaCasino = juego.campana
+	campana.superadas = 1
 	campana.saldo = 30
-	campana.atender("historia:restauradora.plan")
-	juego.tienda()
+	campana.atender("historia:restauradora.presentada")
+	juego.entrar("tienda")
+	juego._taller()
+	juego.dialogo.completar()
+	juego.dialogo.elegir(1) # «Preguntar…»
+	juego.dialogo.completar()
+	juego.dialogo.elegir(0) # «¿Cómo acabó trabajando aquí?»
+	# Antes de llegar a la línea del encargo, historia:restauradora.plan sigue inactiva.
+	for esperado in ["pregunta_1", "pregunta_1_delantal", "pregunta_1_fin"]:
+		assert_eq(juego.dialogo.actual, esperado)
+		assert_false(campana.cumple("historia:restauradora.plan"), "Aún no activa en " + esperado)
+		juego.dialogo.completar()
+		juego.dialogo.avanzar()
+	assert_eq(juego.dialogo.actual, "pregunta_1_encargo")
+	assert_true(campana.cumple("historia:restauradora.plan"), "Se activa al presentar el encargo")
+	juego.dialogo.completar()
+	juego.dialogo.avanzar()
+	assert_eq(juego.dialogo.actual, "taller")
+	juego.dialogo.completar()
+	juego.dialogo.elegir(0) # «Ver la vitrina»
+	await get_tree().process_frame
+	assert_true(juego.vitrina.visible)
 	assert_string_contains(juego.vitrina.confirmacion.text, "Encargo de la Restauradora · 0/3 transacciones")
 	juego.vitrina._elegir("lente")
 	juego.vitrina._confirmar()
