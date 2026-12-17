@@ -4,7 +4,15 @@
 
 I6-07 se cerró el 30 de noviembre con tres fichas respondidas. Los tres participantes encontraron la tienda con el Plano. Las respuestas registran dudas sobre el intervalo de la Máscara y la activación de objetos. [Guía del piloto](../Diseno/PILOTO_I6_07.md) · [Estado de I6](../ITERACION_06.md#piloto-de-i6-07).
 
-## Qué queda por verificar
+## Validación pendiente de I10
+
+Estas comprobaciones pasan a la [propuesta de I11](../ITERACION_11.md), con criterios de observación y referencias de clase.
+
+- **Jugador nuevo.** Ver si llega al Custodio tras omitir el prólogo y si entiende cómo empezar una mano, qué pasa al superar el umbral y cómo acumular puntos para el sello. Repetir con Casual para valorar si la lectura abreviada ayuda. [Protocolo de inicio](../ITERACION_10.md#i10-08-a-i10-10--prueba-con-un-jugador-nuevo).
+- **DualSense y finales.** Repetir inicio, firma, modal del Custodio, glosario, retorno del foco en Vitrina y finales A–D. Registrar la revisión y el resultado de cada caso. [Plan y evidencia](../ITERACION_10.md).
+- **Economía en partida.** Observar qué servicios elige el jugador y si puede completar tres transacciones útiles antes del Dueño. Los valores de I9 siguen vigentes. [Simulación de I10](../ITERACION_10.md#simulación-sobre-la-línea-base-de-i9).
+
+## Comprobaciones previas de I6 e I7
 
 - **Legibilidad.** En `121ee01`, la mesa, el inventario y la recompensa caben en las capturas revisadas a 1024 × 576. En la baraja, los rótulos compactos de palo y efecto se ven pequeños. Una nota combinada se corta en la carta y aparece completa en el panel al enfocarla. [Capturas y mediciones](../ITERACION_06.md#comprobaciones-previas-del-28-de-noviembre-de-2026).
 - **Mando real.** Se probaron eventos simulados de X para iniciar o pedir y Start para pausar. En la comprobación de precondiciones del 28 de noviembre, Windows enumeró un DualSense por Bluetooth, pero Godot no detectó mandos. Los pasos físicos de exploración, diálogo, pedir, plantarse y recuperar el foco siguen pendientes. [Protocolo con mando](../Diseno/PILOTO_I6_07.md#comprobación-técnica-con-mando-físico).

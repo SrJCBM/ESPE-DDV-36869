@@ -429,8 +429,8 @@ Muchacha de unos veinte años, viva y algo irreverente. Cabello largo y liso, ru
 
 | Id | Tipo | Descripción |
 | --- | --- | --- |
-| `figura_restauradora` | Figura, hasta 175 px de ancho, con alfa | La Restauradora de pie tras el mostrador del Gabinete, en el ángulo cenital a tres cuartos de los fondos. Pies en el borde inferior, sin sombra pintada. |
-| `mostrador_taller` | Figura de mueble, hasta 340 px, con alfa | Mostrador del taller de empeños delante de la vitrina: tijeras, cera, frascos de tinta roja y dos Máscaras agrietadas esperando turno. Sustituye a la anfitriona en la sala `tienda`. |
+| `figura_restauradora` | Figura, hasta 175 px de ancho, con alfa | **Integrada y verificada en Godot.** Vera de pie detrás del mostrador actual del Gabinete. WebP de 175 × 226 con transparencia en `casino/arte/figura_restauradora.webp`. Capturas a 1024 × 576 y 1280 × 720 en `juego/exportaciones/qa/i10_vera/`. |
+| `mostrador_taller` | Figura de mueble, hasta 340 px, con alfa | Mostrador del taller de empeños delante de la vitrina: tijeras, cera, frascos de tinta roja y dos Máscaras agrietadas esperando turno. Pendiente como pieza de mobiliario. Vera ya usa el mostrador del fondo actual. |
 
 **Coherencia.** La perla del cuello es pequeña y blanca, de porcelana pulida, sin brillo nacarado; desaparece de la cinta en el último párrafo del final D (la guarda en el delantal), lo que no exige otra pieza. Las puntas carmesí son del mismo rojo que la tinta de las invitaciones y del libro del Recaudador.
 

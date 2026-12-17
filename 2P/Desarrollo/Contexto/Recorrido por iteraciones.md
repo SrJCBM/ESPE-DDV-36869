@@ -9,6 +9,11 @@
 | [I3](../ITERACION_03.md) | Pulido de lectura y sonido, respuesta al resolver manos y primeras pruebas del balance. |
 | [I4](../ITERACION_04.md) | Vitrina de objetos, HUD de fichas y tres sellos ilustrados, mesa más amplia, base de novela visual y menú de inicio o pausa. Los patrones dejaron de competir con las cartas. Quedaron cubiertas las correcciones de foco y de nodos huérfanos que se habían observado. |
 | [I5](../ITERACION_05.md) | Entrada y pasillos personalizados, regalo de la Anfitriona, recompensas, baraja consultable, guardado, guion, recuerdos y audio por jefe. El Word 2.5 consolidó el diseño. |
-| [I6](../ITERACION_06.md) | Portada ilustrada, visitantes, inventario, mesa, vitrina, derrota, reacciones y tutorial contextual. `121ee01` publicó el ajuste de interfaz y estructura del código. El piloto con tres jugadores sigue pendiente. |
+| [I6](../ITERACION_06.md) | Portada ilustrada, visitantes, inventario, vitrina, reacciones y tutorial contextual. El piloto I6-07 se cerró con tres sesiones. |
+| [I7](../ITERACION_07.md) | Desglose animado de varios patrones, pulido visual, separación de Casino y MesaUI y puesta en escena NVL. |
+| [I8](../ITERACION_08.md) | Rutas y finales A–C, firma de la invitación y auditoría visual. |
+| [I9](../ITERACION_09.md) | Cierre de los once hallazgos, reasignación, glifos reactivos y vibración de DualSense. Integrada en `main`. |
+| [I10](../ITERACION_10.md) | Visual Novel y Casual, orientación, primera mesa, Vera, encargo del Gabinete y Final D. Implementación cerrada. La validación manual se traslada a I11. |
+| [I11](../ITERACION_11.md) | Propuesta para la build Windows, el piloto inicial, DualSense, finales A–D y economía en partida. |
 
 Se integraron los aportes de Kenned por incrementos. El commit `2fd6a5d` reunió guion v5, reacciones iniciales, mesa y figuras. `c3c49de` reunió el cierre técnico local de I5 e I6 y la preparación del piloto. Desde ahí se añadieron correcciones de auditoría, prueba de campaña y consejos. Consulta el historial para ubicar la revisión vigente. [Código equipo y pruebas](C%C3%B3digo%20equipo%20y%20pruebas.md) · [Piloto y próximos cambios](Piloto%20y%20pr%C3%B3ximos%20cambios.md).

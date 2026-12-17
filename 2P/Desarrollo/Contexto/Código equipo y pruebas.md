@@ -10,8 +10,12 @@ Las pruebas han cubierto cálculo, navegación, diálogos, foco, fallos de colis
 
 Kenned publicó la revisión técnica de I6 en `121ee01`. `PilaPantallas` identifica qué control recibe la entrada. El casino actualiza el objetivo, el minimapa y las pistas por eventos. El guion, las notas y el inventario de mesa se separaron en sus propios archivos. El catálogo centraliza los límites de objetos, `ingresar()` y `gastar()` gestionan el saldo y los ajustes se mantienen en memoria y se guardan al cambiar. La migración de la vista pública a tipos explícitos se sigue en I7-05. [Commit en GitHub](https://github.com/SrJCBM/ESPE-DDV-36869/commit/121ee015cff1c99bd76fe91daa969dbac1fe8bb9).
 
+## Evidencia de I10
+
+El guion jugable en `3272d8c` registró 581/581 pruebas GUT en 55 scripts. Tras integrar el arte en `f6f53a7`, se verificaron la importación de los ocho recursos y 38/38 pruebas específicas de Final D, guion y Vitrina. La ventana del Custodio se guarda por perfil y «Repetir los consejos» la restablece. La pasada con DualSense queda en el [plan de I11](../ITERACION_11.md). [Evidencia por ID](../ITERACION_10.md#verificación-de-entrega) · [Validación pendiente](Piloto%20y%20pr%C3%B3ximos%20cambios.md#validación-pendiente-de-i10).
+
 ## Pruebas de I6 e I7
 
-El 28 de noviembre se repitió GUT en una copia limpia de `121ee01` con Godot 4.7.2. Ambas corridas pasaron 370 de 370 pruebas, con 3.273 aserciones por corrida. Se revisaron nueve capturas a 1024 × 576. El commit no toca archivos `.import`. La verificación con mando físico y las tres sesiones de I6-07 siguen abiertas. [Piloto y próximos cambios](Piloto%20y%20pr%C3%B3ximos%20cambios.md).
+El 28 de noviembre se repitió GUT en una copia limpia de `121ee01` con Godot 4.7.2. Ambas corridas pasaron 370 de 370 pruebas, con 3.273 aserciones por corrida. Se revisaron nueve capturas a 1024 × 576. Las tres sesiones de I6-07 se registraron después y cerraron el piloto. [Piloto y próximos cambios](Piloto%20y%20pr%C3%B3ximos%20cambios.md).
 
 Para el desglose de I7, el evaluador entrega los índices participantes de cada patrón y la proyección pública los lleva a la mano resuelta. El desglose dibuja las relaciones entre cartas y patrones. El conteo anima los datos del resultado y la mesa coordina el foco al abrir y cerrar. La corrida de I7 sobre `121ee01` con cambios locales registró 373/373 pruebas GUT en 39 scripts, con 3.360 aserciones. Las 17 capturas de ventana documentan la revisión visual. El informe local de Graphify está en `graphify-out/la-ultima-mesa` desde la raíz de Git y cruza archivos de Godot con las notas enlazadas. [Criterios y comprobaciones de I7](../ITERACION_07.md#i7-05--uiux-y-arquitectura).

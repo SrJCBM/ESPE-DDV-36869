@@ -6,7 +6,11 @@ En Obsidian, `Ctrl+P` y el comando **Rho Network: Open** abren el mapa orbital. 
 
 ## Por dónde seguir
 
+**Cierre de I10, 16 de diciembre de 2026.** La entrega reúne el guion jugable de Vera y del Final D, la orientación de Visual Novel y Casual, la ventana del Custodio y la figura cenital de Vera en el Gabinete. El encargo se presenta antes de activar el contador. La [propuesta de I11](ITERACION_11.md) recoge las pruebas pendientes y las aplicaciones de los tres PDF de clase. [Cierre y evidencia](ITERACION_10.md) · [Validación de campaña](Contexto/Piloto%20y%20pr%C3%B3ximos%20cambios.md#validación-pendiente-de-i10).
+
 **Cierre de I9, 4 de diciembre de 2026.** El auditor aprobó los once hallazgos. La entrega conserva la prueba con DualSense USB y añade el rediseño del mapa ilustrado. [Cierre y capturas](ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned).
+
+### Cortes anteriores
 
 **Corte del 28 de noviembre de 2026.** Kenned publicó `121ee01` en `origin/main`. Se verificaron 370 de 370 pruebas GUT en dos corridas y nueve capturas de interfaz a 1024 × 576. Quedan la comprobación con mando real, la legibilidad de las cartas compactas y las tres sesiones de I6-07. La copia local estaba un commit atrás al actualizar estas notas. [Commit publicado](https://github.com/SrJCBM/ESPE-DDV-36869/commit/121ee015cff1c99bd76fe91daa969dbac1fe8bb9) · [Hallazgos y piloto](Contexto/Piloto%20y%20pr%C3%B3ximos%20cambios.md).
 
@@ -62,19 +66,17 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 
 ## Primer mensaje para un chat nuevo
 
-Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I6.
+Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I10.
 
 ```text
 Estoy trabajando en La Última Mesa, en Godot 4.7.2. Lee
-2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/Diseno/PILOTO_I6_07.md.
+2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/ITERACION_10.md.
 Revisa Git y conserva mis cambios locales de Obsidian antes de sincronizar.
 
-Quiero retomar I6-07. La última base verificada fue 121ee01 en origin/main,
-con 370 pruebas GUT aprobadas en dos corridas. Revisa la legibilidad de
-las cartas compactas a 1024 × 576 y prepara una prueba con mando real
-que cubra exploración, diálogo, pedir, plantarse y foco al reanudar.
-Deja I6-07 pendiente hasta registrar las tres sesiones con jugadores.
-El balance de objetos y mesas queda para I7.
+Quiero retomar I10. El corte documentado es f6f53a7 en
+origin/codex/iteracion-10. Comprueba si Kenned publicó cambios posteriores.
+Mantén las pruebas manuales y la integración a main pendientes hasta que
+lo indique. Registra cualquier avance por ID, estado y evidencia o pendiente.
 ```
 
 Al terminar una tarea, registra la decisión, la evidencia de prueba y lo que queda por hacer en el plan de la iteración o en el documento correspondiente. Así el siguiente chat puede continuar desde el repositorio.
