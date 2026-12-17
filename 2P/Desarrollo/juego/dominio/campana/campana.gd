@@ -3,7 +3,7 @@ extends RefCounted
 ## Recursos de un intento local. Solo un encuentro activo puede pagar su recompensa.
 
 const MESAS := ["custodio", "recaudador", "coleccionista", "dueno"]
-const NOMBRES := {"entrada":"Entrada al casino", "vestibulo":"Vestíbulo", "pasillo_custodio":"Pasillo del Custodio", "pasillo_recaudador":"Pasillo del Recaudador", "pasillo_coleccionista":"Pasillo de la Coleccionista","pasillo_dueno":"Pasillo del Dueño", "tienda":"Gabinete de la anfitriona", "custodio":"El Custodio", "recaudador":"El Recaudador", "coleccionista":"La Coleccionista", "dueno":"El Dueño de la Casa"}
+const NOMBRES := {"entrada":"Entrada al casino", "vestibulo":"Vestíbulo", "pasillo_custodio":"Pasillo del Custodio", "pasillo_recaudador":"Pasillo del Recaudador", "pasillo_coleccionista":"Pasillo de la Coleccionista","pasillo_dueno":"Pasillo del Dueño", "tienda":"Gabinete", "custodio":"El Custodio", "recaudador":"El Recaudador", "coleccionista":"La Coleccionista", "dueno":"El Dueño de la Casa"}
 ## Objetos que la anfitriona ofrece gratis al aceptar la invitación (I5). Uno por intento.
 const OBJETOS_INICIALES := ["lente", "prudente", "moneda"]
 ## Sellos que exige cada espacio que no es una mesa (I5). Todos piden además la invitación;

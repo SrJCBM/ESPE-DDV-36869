@@ -1,5 +1,5 @@
 extends Control
-## Vitrina del Gabinete de la anfitriona (I4-01). Coordina fichas, detalle y selector de cartas.
+## Vitrina del Gabinete. Coordina fichas, detalle y selector de cartas.
 ## La campaña valida y aplica cada compra; la vitrina solo la solicita y presenta el resultado.
 ## Esc vuelve del detalle al catálogo y del catálogo al mostrador; el foco regresa al producto.
 ## I10-01: atiende la Restauradora; habla al abrir, al cobrar cada servicio y cuando faltan fichas.
@@ -54,7 +54,7 @@ func _ready() -> void:
 	retrato.modulate.a = 0.38
 	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(retrato)
-	var titulo := Libro.rotulo("Gabinete de la anfitriona", 36, Libro.PAPEL, true)
+	var titulo := Libro.rotulo(CampanaCasino.NOMBRES["tienda"], 36, Libro.PAPEL, true)
 	titulo.position = Vector2(156, 86)
 	add_child(titulo)
 	Libro.filete(self, Vector2(156, 134), 1128, 0.35)

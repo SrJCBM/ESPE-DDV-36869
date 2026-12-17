@@ -26,9 +26,12 @@ const FIGURAS := {
 		# El banco, contra el muro bajo la caja fuerte, con sitio para las piernas.
 		{"id": "benavides", "pies": Vector2(960, 318), "alto": 96.0, "sombra": 0.9, "nombre": "Benavides"},
 	],
-	# I10-01: la anfitriona ya no atiende el Gabinete; el recorte de la Restauradora está pendiente.
-	"tienda": [],
+	"tienda": [
+		{"id": "restauradora", "pies": Vector2(646, 222), "alto": 104.0, "sombra": 0.0},
+	],
 }
+## Parte del mostrador que se dibuja por delante de Vera, en coordenadas del fondo original.
+const FRENTE_GABINETE := Rect2(780, 247, 125, 137)
 ## Notas de los pasillos: el péndulo sobre la puerta del Custodio y la caja fuerte del banco.
 const NOTAS_PASILLO := {"pasillo_custodio": Vector2(800, 318), "pasillo_recaudador": Vector2(1085, 330)}
 ## Los jefes, sentados tras su mesa: la silla tapa la sombra.
@@ -81,6 +84,17 @@ func montar(sala: String, origen: String, campana: CampanaCasino, nombre_nota: S
 		arte.scale = Vector2(1280, 720) / arte.texture.get_size()
 		_decorado.add_child(arte)
 		_agregar_interacciones(sala, nombre_nota, campana)
+		if sala == "tienda":
+			var frente := Sprite2D.new()
+			frente.name = "FrenteGabinete"
+			frente.texture = arte.texture
+			frente.centered = false
+			frente.region_enabled = true
+			frente.region_rect = FRENTE_GABINETE
+			frente.scale = arte.scale
+			frente.position = Vector2(FRENTE_GABINETE.position.x, FRENTE_GABINETE.end.y) * arte.scale
+			frente.offset = Vector2(0, -FRENTE_GABINETE.size.y)
+			_decorado.add_child(frente)
 		entrada = Vector2(640, 550 if sala == "vestibulo" else 593)
 		if sala == "vestibulo" and PlanoGaleria.es_pasillo(origen):
 			entrada = PUERTA_ESTE_VESTIBULO - Vector2(70, 0)

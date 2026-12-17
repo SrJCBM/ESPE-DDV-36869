@@ -1,6 +1,6 @@
 class_name ObjetoTienda
 extends Resource
-## Producto o servicio del gabinete de la anfitriona. Dato de catálogo: no se modifica durante el juego.
+## Producto o servicio del Gabinete. Dato de catálogo: no se modifica durante el juego.
 ## Los límites de cada objeto viven aquí y solo aquí: la campaña, la mesa y el inventario los leen.
 
 @export var id: String = ""

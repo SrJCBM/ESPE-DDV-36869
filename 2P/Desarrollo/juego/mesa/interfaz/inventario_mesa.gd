@@ -31,7 +31,7 @@ static func construir(destino: Control, campana: CampanaCasino, usos: Dictionary
 	cabecera.add_child(_placa("REGLA DE ESTA MESA", regla, true))
 	var objetos := TarjetaObjeto.inventario(campana, usos)
 	if objetos.is_empty():
-		var vacio := Piezas.etiqueta(destino, "Aún no tienes objetos. Se compran en el Gabinete de la anfitriona.", Rect2(32, 168, 696, 30), 16, Piezas.MUTED)
+		var vacio := Piezas.etiqueta(destino, "Aún no tienes objetos. Se compran en el Gabinete.", Rect2(32, 168, 696, 30), 16, Piezas.MUTED)
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return
 	var lista := ScrollContainer.new()
