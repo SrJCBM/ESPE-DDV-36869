@@ -103,4 +103,6 @@ func pedir_confirmacion(mensaje: String, accion: Callable) -> void:
 	var cancelar := boton_cerrar("CANCELAR")
 	cancelar.position = Vector2(48, 315)
 	cancelar.size = Vector2(348, 54)
+	cancelar.focus_neighbor_right = cancelar.get_path_to(confirmar)
+	confirmar.focus_neighbor_left = confirmar.get_path_to(cancelar)
 	Piezas.etiqueta(contenido, "Tu partida solo cambia al confirmar.", Rect2(48, 406, 724, 32), 16, Piezas.MUTED)

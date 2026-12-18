@@ -35,6 +35,9 @@ func al_cambiar_conexion(dispositivo: int, conectado: bool) -> void:
 	conexion_cambiada.emit(dispositivo, conectado)
 
 func _input(evento: InputEvent) -> void:
+	registrar(evento)
+
+func registrar(evento: InputEvent) -> void:
 	var nuevo := tipo
 	if Acciones.es_pulsacion(evento):
 		nuevo = Tipo.MANDO if evento is InputEventJoypadButton else Tipo.TECLADO

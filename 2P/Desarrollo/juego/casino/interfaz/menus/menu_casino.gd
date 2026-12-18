@@ -56,6 +56,7 @@ var botones: Array[Button] = []
 var _raiz := "inicio"
 ## I7-05: botón de la raíz que abrió la subpantalla, para devolverle el foco al volver.
 var _indice_previo := -1
+var _textos_guia: Array[Label] = []
 ## Panel de Opciones y de «Configurar mando» de la pantalla abierta (o null).
 var panel_opciones: VBoxContainer
 var panel_mando: HBoxContainer
@@ -163,6 +164,7 @@ func abrir(nombre: String) -> void:
 		_contenido.remove_child(hijo)
 		hijo.queue_free()
 	botones.clear()
+	_textos_guia.clear()
 	panel_opciones = null
 	panel_mando = null
 	match nombre:
@@ -250,8 +252,8 @@ func abrir(nombre: String) -> void:
 			_titulo("Cómo jugar", 40)
 			for fila: Array in GUIA_RAPIDA:
 				_contenido.add_child(Libro.rotulo(fila[0], 22, Libro.ORO, true))
-				var mover := "El stick izquierdo o la cruceta" if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO else "WASD o flechas"
-				_texto(str(fila[1]).format({"mover": mover, "interactuar": _atajo(Acciones.INTERACTUAR), "mapa": _atajo(Acciones.MAPA)}), false)
+				_textos_guia.append(_texto("", false))
+			_al_cambiar_dispositivo()
 			_separador()
 			# I9-05: los atajos se dibujan como teclas (o glifos del mando) y siguen al dispositivo.
 			var atajos := FilaAtajos.new()
@@ -426,12 +428,9 @@ func _ajustar_marco() -> void:
 func _al_cambiar_dispositivo() -> void:
 	if not is_visible_in_tree() or pantalla != "como_jugar":
 		return
-	var indice := botones.find(get_viewport().gui_get_focus_owner())
-	var previo := _indice_previo # El botón de la raíz al que se vuelve después.
-	abrir("como_jugar")
-	_indice_previo = previo
-	if indice >= 0 and indice < botones.size():
-		botones[indice].grab_focus()
+	var mover := "El stick izquierdo o la cruceta" if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.MANDO else "WASD o flechas"
+	for indice in _textos_guia.size():
+		_textos_guia[indice].text = str(GUIA_RAPIDA[indice][1]).format({"mover": mover, "interactuar": _atajo(Acciones.INTERACTUAR), "mapa": _atajo(Acciones.MAPA)})
 
 ## Atajo que se nombra en un texto: el del dispositivo en uso, o la tecla con el ratón.
 static func _atajo(accion: StringName) -> String:
@@ -444,13 +443,14 @@ func _titulo(texto: String, puntos: int) -> void:
 func _nota(texto: String) -> void:
 	_contenido.add_child(Libro.rotulo(texto, 17, MUTED))
 
-func _texto(texto: String, expandir := true, puntos := 18) -> void:
+func _texto(texto: String, expandir := true, puntos := 18) -> Label:
 	var etiqueta := Libro.rotulo(texto, puntos, Libro.PAPEL)
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	etiqueta.custom_minimum_size.x = _contenido.size.x
 	if expandir:
 		etiqueta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_contenido.add_child(etiqueta)
+	return etiqueta
 
 func _separador() -> void:
 	var espacio := Control.new()

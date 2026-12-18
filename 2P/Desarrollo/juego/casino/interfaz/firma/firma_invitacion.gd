@@ -22,6 +22,7 @@ var apellido := LineEdit.new()
 var boton_firmar := Button.new()
 var boton_restaurar := Button.new()
 var boton_confirmar: Button
+var _boton_editar: Button
 var movimiento_reducido := false
 var _invitacion := RichTextLabel.new()
 var _retrato := TextureRect.new()
@@ -184,7 +185,10 @@ func _ready() -> void:
 	_actualizar_ayuda()
 
 func _actualizar_ayuda() -> void:
-	_ayuda.text = "" if DispositivoEntrada.tipo == DispositivoEntrada.Tipo.RATON else "%s     %s" % [Acciones.aviso("firmar", Acciones.ACEPTAR), Acciones.aviso("volver al menú", Acciones.VOLVER)]
+	_ayuda.visible = not _velo_confirmacion.visible
+	_ayuda.text = "%s     %s" % [Acciones.aviso("volver al menú", Acciones.VOLVER), Acciones.aviso("seleccionar", Acciones.ACEPTAR)] if DispositivoEntrada.tipo != DispositivoEntrada.Tipo.RATON else ""
+	if _velo_confirmacion.visible and is_instance_valid(_boton_editar):
+		_boton_editar.text = Acciones.rotulo_previo("Volver a editar", Acciones.VOLVER)
 
 func _campo(campo: LineEdit, marcador: String, posicion: Vector2) -> void:
 	campo.placeholder_text = marcador
@@ -305,11 +309,12 @@ func firmar() -> void:
 	_velo_confirmacion.show()
 	_confirmacion.escala_texto = Tipografia.escala()
 	_confirmacion.presentar("Confirmar firma", mensaje, "", _volver_a_firma)
-	var volver := _confirmacion.opcion("Volver a editar", _volver_a_firma)
+	_boton_editar = _confirmacion.opcion("Volver a editar", _volver_a_firma)
 	boton_confirmar = _confirmacion.opcion("Sellar la invitación", _sellar.bind(n, a))
 	Libro.estilizar_primario(boton_confirmar)
 	_confirmacion.ajustar()
-	volver.grab_focus()
+	_actualizar_ayuda()
+	_boton_editar.grab_focus()
 
 ## El rótulo bajo «Firma» pide los dos campos cuando falta uno (I10-07).
 func _pedir(incompleta: bool) -> void:
@@ -327,6 +332,7 @@ func _volver_a_firma() -> void:
 
 func _cerrar_confirmacion() -> void:
 	_velo_confirmacion.hide()
+	_actualizar_ayuda()
 	for control in [nombre, apellido, boton_firmar, boton_restaurar]:
 		control.focus_mode = Control.FOCUS_ALL
 
@@ -398,6 +404,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or _firmando or not Acciones.es_pulsacion(evento):
 		return
 	if evento.is_action_pressed(Acciones.VOLVER):
+		DispositivoEntrada.registrar(evento)
 		get_viewport().set_input_as_handled()
 		if _velo_confirmacion.visible:
 			_volver_a_firma()

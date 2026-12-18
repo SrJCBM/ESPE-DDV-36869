@@ -217,14 +217,33 @@ func test_cancelar_confirmacion_devuelve_el_foco_a_la_firma() -> void:
 	firma.apellido.text = "Soto" # I10-07: la firma propia lleva los dos campos.
 	watch_signals(firma)
 	firma.boton_firmar.pressed.emit()
+	assert_false(firma._ayuda.visible, "La confirmación no anuncia que se volverá al menú")
+	assert_true(firma._boton_editar.has_focus())
 	var cancelar := InputEventJoypadButton.new()
 	cancelar.button_index = JOY_BUTTON_B
 	cancelar.pressed = true
 	firma._unhandled_input(cancelar)
 	assert_true(firma.visible)
 	assert_true(firma.boton_firmar.has_focus())
+	assert_string_contains(firma._ayuda.text, Acciones.glifo_mando(JOY_BUTTON_B))
 	assert_eq(firma.nombre.text, "Lía")
 	assert_signal_not_emitted(firma, "confirmada")
+
+func test_aviso_de_sala_cierra_con_circulo_o_escape() -> void:
+	var juego = _casino()
+	juego.menu.hide()
+	var mando := InputEventJoypadButton.new()
+	mando.button_index = JOY_BUTTON_B
+	mando.pressed = true
+	var teclado := InputEventKey.new()
+	teclado.keycode = KEY_ESCAPE
+	teclado.pressed = true
+	for evento in [mando, teclado]:
+		juego._aviso_puerta("Puerta", "La puerta está cerrada.")
+		assert_true(juego.visitante.bloqueado)
+		get_viewport().push_input(evento)
+		assert_false(juego.dialogo.visible)
+		assert_false(juego.visitante.bloqueado)
 
 func test_firma_en_blanco_conserva_el_nombre_y_puede_restaurarse() -> void:
 	var juego = _casino()

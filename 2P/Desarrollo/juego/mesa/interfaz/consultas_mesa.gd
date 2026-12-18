@@ -97,6 +97,10 @@ static func reglas_iniciales(modal: ModalMesa, reglas: Dictionary, al_entender: 
 	Piezas.relieve(entendido)
 	entendido.pressed.connect(al_entender)
 	columna.add_child(entendido)
+	var rotular := func() -> void: entendido.text = Acciones.rotulo("ENTENDIDO", Acciones.ACEPTAR)
+	rotular.call()
+	DispositivoEntrada.cambiado.connect(rotular)
+	entendido.tree_exiting.connect(func() -> void: DispositivoEntrada.cambiado.disconnect(rotular))
 	# El panel se ajusta al contenido para que el texto al 140 % no se salga ni quede hueco.
 	var alto := 92.0 + columna.get_combined_minimum_size().y + 28.0
 	var caja := Rect2((1440.0 - ANCHO_REGLAS) * 0.5, maxf(20.0, (810.0 - alto) * 0.5), ANCHO_REGLAS, alto)

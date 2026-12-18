@@ -1270,6 +1270,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
 		return
 	var es_volver := evento.is_action_pressed(Acciones.VOLVER)
+	if es_volver and conversacion != null and conversacion.resource_name.begins_with("aviso:"):
+		get_viewport().set_input_as_handled()
+		cerrar()
+		return
 	# I9-05a: con el foco en «Saltar escena», ○ (o volver a pulsar su botón) devuelve el foco.
 	if boton_saltar.has_focus() and (es_volver or evento.is_action_pressed(&"saltar_escena")):
 		devolver_foco_saltar()

@@ -88,15 +88,15 @@ foreach ($t in '1024x576','1280x720') {
 
 ## Exportar para Windows
 
-En el editor: **Editor → Administrar plantillas de exportación** y comprobar las plantillas **4.7.2**. Después **Proyecto → Exportar → Windows Desktop → Exportar proyecto**, desmarcar exportación de depuración y guardar en `exportaciones/LaUltimaMesa-I2.exe`. El preset ya existe.
+En el editor: **Editor → Administrar plantillas de exportación** y comprobar las plantillas **4.7.2**. Después **Proyecto → Exportar → Windows Desktop → Exportar proyecto**, desmarcar exportación de depuración y guardar en `exportaciones/LaUltimaMesa-I11.exe`. El preset ya existe.
 
 También se puede exportar por PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path '2P/Desarrollo/juego/exportaciones' | Out-Null
-& $GodotExe --headless --path '2P/Desarrollo/juego' --export-release 'Windows Desktop' 'exportaciones/LaUltimaMesa-I2.exe'
+& $GodotExe --headless --path '2P/Desarrollo/juego' --export-release 'Windows Desktop' 'exportaciones/LaUltimaMesa-I11.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Falló la exportación' }
-& '.\2P\Desarrollo\juego\exportaciones\LaUltimaMesa-I2.exe'
+& '.\2P\Desarrollo\juego\exportaciones\LaUltimaMesa-I11.exe'
 ```
 
 La ruta de salida del comando es relativa a `project.godot`. El preset incrusta el `.pck` en el `.exe`; Godot puede generar también bibliotecas de soporte: conservarlas junto al ejecutable y copiar la carpeta de distribución completa al otro equipo. GUT, pruebas y `exportaciones/` se excluyen del paquete; las salidas no se suben a Git. El ejecutable de I2 se verificó localmente. Ariel ya distribuyó el de I1 y faltan los comentarios del piloto.

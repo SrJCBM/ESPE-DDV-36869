@@ -115,7 +115,8 @@ var _aviso_salir: Label
 
 ## I9-05e: «Esc · volver al mostrador» con teclado y «○ · …» con mando.
 func _rotular_salir() -> void:
-	_aviso_salir.text = Acciones.rotulo_previo("volver al mostrador", Acciones.VOLVER)
+	var destino := "volver al mostrador" if _producto.is_empty() else "volver al catálogo"
+	_aviso_salir.text = Acciones.rotulo_previo(destino, Acciones.VOLVER)
 
 func _seccion(texto: String, posicion: Vector2) -> void:
 	var rotulo := Libro.rotulo(texto, 14, Libro.ORO)
@@ -126,6 +127,7 @@ func abrir(sesion: CampanaCasino) -> void:
 	campana = sesion
 	_producto = ""
 	_carta = null
+	_rotular_salir()
 	var encargo := _progreso_encargo()
 	confirmacion.text = linea_apertura() + ("\n" + encargo if not encargo.is_empty() else "")
 	show()
@@ -185,6 +187,7 @@ func _elegir(id: String) -> void:
 	pieza_consultada.emit()
 	_producto = id
 	_carta = null
+	_rotular_salir()
 	confirmacion.text = ""
 	var objeto := CampanaCasino.TIENDA.buscar(id)
 	if SERVICIOS.has(id):
@@ -245,6 +248,7 @@ func _volver_al_catalogo() -> void:
 	var anterior := _producto
 	_producto = ""
 	_carta = null
+	_rotular_salir()
 	selector.hide()
 	detalle.vaciar()
 	for ficha in fichas:
