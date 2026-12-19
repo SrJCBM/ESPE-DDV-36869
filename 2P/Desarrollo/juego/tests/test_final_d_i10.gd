@@ -3,19 +3,25 @@ extends GutTest
 ## condiciones del guion v6.1, §14.5.
 
 var _ruta_previa := ""
+var _ruta_partida_previa := ""
 
 func before_all() -> void:
 	_ruta_previa = AjustesJuego.ruta
+	_ruta_partida_previa = PartidaGuardada.ruta
 
 func after_all() -> void:
 	AjustesJuego.ruta = _ruta_previa
+	PartidaGuardada.ruta = _ruta_partida_previa
 
 func before_each() -> void:
 	AjustesJuego.ruta = "user://ajustes_test_final_d_i10.cfg"
+	PartidaGuardada.ruta = "user://partida_test_final_d_i10.json"
 	AjustesJuego.borrar()
+	PartidaGuardada.borrar()
 
 func after_each() -> void:
 	AjustesJuego.borrar()
+	PartidaGuardada.borrar()
 	await get_tree().process_frame
 
 func _casino():
@@ -213,6 +219,32 @@ func test_la_eleccion_sobrevive_al_guardado() -> void:
 	var juego = await _en_el_gabinete(copia)
 	assert_true(juego.cinematica.activa, "Al volver al Gabinete se reproduce la salida")
 
+func test_continuar_reanuda_final_d_interrumpido_y_limpia_el_guardado() -> void:
+	var preparada := _preparada(4)
+	preparada.historia.merge({"restauradora.confianza": "si", "decision.m4": "propias",
+		"final.fichas": "propias", "i7.m4": "si"}, true)
+	var juego = await _en_el_gabinete(preparada)
+	juego.guardado_activo = true
+	_recorrer(juego.dialogo, 10) # «Ir con ella.»
+	await get_tree().process_frame
+	assert_true(juego.cinematica.activa)
+	assert_eq(PartidaGuardada.cargar().get("sala"), "tienda")
+	juego.volver_al_inicio()
+	assert_false(juego.cinematica.activa)
+	var continuar: Button = juego.menu.botones[0]
+	assert_eq(continuar.text, "Continuar")
+	continuar.pressed.emit()
+	assert_true(juego.cinematica.activa, "Continuar abre la cinemática")
+	assert_eq(juego.historia.actual, "cocina")
+	assert_true(juego.visitante.bloqueado)
+	assert_eq(GuionCasino.final_tras_m4(juego.campana), "d", "El portón respeta el compromiso con Vera")
+	_recorrer(juego.historia, 60)
+	await get_tree().process_frame
+	assert_true(juego.libro.visible)
+	if juego.libro.visible:
+		assert_eq(juego.libro.cuerpo.text, "Saliste por la puerta de servicio.")
+	assert_false(PartidaGuardada.existe())
+
 # --- I10-10 · Encargo ---
 
 func test_el_encargo_aparece_con_la_primera_pregunta_y_sigue_en_dos_lineas() -> void:
@@ -259,3 +291,34 @@ func test_el_encargo_aparece_con_la_primera_pregunta_y_sigue_en_dos_lineas() -> 
 	campana.atender("historia:restauradora_pregunta_3")
 	juego.vitrina.abrir(campana)
 	assert_string_contains(juego.vitrina.confirmacion.text, "Encargo de Vera · 1/3 transacciones")
+
+func test_cancelar_detalle_restaura_encargo_y_el_servicio_cabe_al_140_por_ciento() -> void:
+	AjustesJuego.guardar_lectura("tamano_texto", 140)
+	var juego = _casino()
+	juego._entregar()
+	juego.campana.saldo = 25
+	juego.campana.atender("historia:restauradora.plan")
+	juego.entrar("tienda")
+	juego.tienda()
+	var vitrina = juego.vitrina
+	vitrina._elegir("lente")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	vitrina._unhandled_input(esc)
+	assert_string_contains(vitrina.confirmacion.text, "Encargo de la Restauradora · 0/3 transacciones")
+	assert_eq(juego.campana.saldo, 25)
+	vitrina._elegir("bajar")
+	for carta: CartaEnPartida in juego.campana.baraja:
+		if carta.definicion.valor_impreso == 5 and carta.definicion.palo == Palos.LLAVES:
+			vitrina._elegir_carta(carta)
+			break
+	assert_string_contains(vitrina.detalle.efecto.text, "Pasará a 4.")
+	vitrina._confirmar()
+	await get_tree().process_frame
+	var etiqueta: Label = vitrina.confirmacion
+	assert_string_contains(etiqueta.text, "5 de Llaves → 4 · −5 fichas · Saldo 20")
+	assert_string_contains(etiqueta.text, "Encargo de la Restauradora · 1/3 transacciones")
+	assert_eq(etiqueta.get_theme_font_size("font_size"), 25)
+	assert_eq(etiqueta.get_line_count(), 2)
+	assert_eq(etiqueta.get_visible_line_count(), 2)

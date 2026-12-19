@@ -354,7 +354,9 @@ func continuar() -> bool:
 	entrar(sesion.sala)
 	if sesion.posicion is Vector2:
 		visitante.position = sesion.posicion
-	if campana.hay_recompensa():
+	if GuionCasino.paso_final_d(campana) == "cierre":
+		_reproducir_final()
+	elif campana.hay_recompensa():
 		_mostrar_recompensa(0, _linea_crupier("victoria"))
 	return true
 
@@ -452,7 +454,7 @@ func interactuar(p: Dictionary) -> void:
 		"salida":
 			if campana.superadas == 4:
 				audio.reproducir(&"puerta")
-				if EventosNovela.visto(campana, "m4"):
+				if GuionCasino.paso_final_d(campana) == "cierre" or EventosNovela.visto(campana, "m4"):
 					_reproducir_final()
 				else:
 					_abrir("El primer amanecer", "El portón se abre. Antes de cruzarlo, el Dueño empuja un montón de fichas hacia ti.", "", _cerrar)
@@ -497,7 +499,7 @@ func _tras_m4() -> void:
 	else:
 		_cerrar()
 
-## Final A o B tras la oferta del Dueño (guion §14, I8). Al terminar, o al saltarlo, el cierre.
+## Desenlace tras la oferta del Dueño. Al terminar, o al saltarlo, el cierre.
 func _reproducir_final() -> void:
 	var final_id := GuionCasino.final_tras_m4(campana)
 	reproducir_cinematica(GuionCasino.FINALES[final_id], _mostrar_cierre.bind(final_id))
@@ -616,7 +618,7 @@ func _solicitud(id: String) -> void:
 		_refrescar()
 	if id == "historia:final.d":
 		guardar()
-		_reproducir_final_d.call_deferred() # Tras cerrar el diálogo del taller.
+		_reproducir_final.call_deferred() # Tras cerrar el diálogo del taller.
 
 func _condicion(condicion: String) -> bool:
 	return GuionCasino.condicion(condicion, sala, campana)
@@ -950,14 +952,11 @@ func _ofrecer_final_d() -> bool:
 		campana.atender("historia:restauradora.sin_charla")
 		return false
 	if paso == "cierre":
-		_reproducir_final_d()
+		_reproducir_final()
 		return true
 	if paso.is_empty():
 		return false
 	return _conversar(GuionCasino.FINALES["d"])
-
-func _reproducir_final_d() -> void:
-	reproducir_cinematica(GuionCasino.FINALES["d"], _mostrar_cierre.bind("d"))
 
 func _consejo_tienda() -> void:
 	if not vitrina.visible:

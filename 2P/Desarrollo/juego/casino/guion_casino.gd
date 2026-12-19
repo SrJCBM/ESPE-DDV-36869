@@ -157,6 +157,8 @@ static func paso_final_d(campana: CampanaCasino) -> String:
 	return "charla"
 
 static func final_tras_m4(campana: CampanaCasino) -> String:
+	if paso_final_d(campana) == "cierre":
+		return "d"
 	return "b" if campana.historia.get("decision.m4", "") == "ocupar" else "a"
 
 ## Línea del crupier de `sala` para la victoria o la derrota, o vacío.

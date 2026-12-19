@@ -98,8 +98,8 @@ func _ready() -> void:
 	# La voz de la Restauradora y la confirmación de compra comparten la franja inferior.
 	confirmacion = Libro.rotulo("", 18, Libro.ORO)
 	confirmacion.name = "Confirmacion"
-	confirmacion.position = Vector2(156, 672)
-	confirmacion.size = Vector2(860, 56)
+	confirmacion.position = Vector2(156, 668)
+	confirmacion.size = Vector2(1128, 64)
 	confirmacion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	confirmacion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(confirmacion)
@@ -108,7 +108,7 @@ func _ready() -> void:
 	_aviso_salir = salir
 	_rotular_salir()
 	DispositivoEntrada.cambiado.connect(_rotular_salir)
-	salir.position = Vector2(1040, 700)
+	salir.position = Vector2(896, 102)
 	add_child(salir)
 
 var _aviso_salir: Label
@@ -128,6 +128,7 @@ func abrir(sesion: CampanaCasino) -> void:
 	_producto = ""
 	_carta = null
 	_rotular_salir()
+	confirmacion.add_theme_font_size_override("font_size", Tipografia.lectura(18))
 	var encargo := _progreso_encargo()
 	confirmacion.text = linea_apertura() + ("\n" + encargo if not encargo.is_empty() else "")
 	show()
@@ -222,18 +223,20 @@ func _confirmar() -> void:
 	if _producto.is_empty():
 		return
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
-	var efecto := objeto.nombre
-	if _carta != null:
-		efecto = "%s de %s · %s" % [_carta.definicion.valor_impreso,
-			Palos.NOMBRES[_carta.definicion.palo], SelectorCartas._cambio(_producto, _carta)]
+	var valor_anterior := _carta.definicion.valor_impreso if _carta != null else 0
 	if not campana.comprar(_producto, _carta):
 		detalle.aviso.text = _motivo(_producto, _carta)
 		return
 	var vendido := _producto
-	confirmacion.text = "%s\n%s · −%s fichas · Saldo %s" % [linea_taller(momento(vendido, _carta)), efecto, objeto.precio, campana.saldo]
+	var efecto := objeto.nombre
+	if _carta != null:
+		var carta := "%s de %s" % [valor_anterior, Palos.NOMBRES[_carta.definicion.palo]]
+		efecto = "%s retirada" % carta if vendido == "eliminar" else "%s → %s" % [carta, _carta.definicion.valor_impreso]
+	var resultado := "%s\n%s · −%s fichas · Saldo %s" % [linea_taller(momento(vendido, _carta)), efecto, objeto.precio, campana.saldo]
 	var encargo := _progreso_encargo()
 	if not encargo.is_empty():
-		confirmacion.text += " · " + encargo # En la misma línea: la franja tiene dos.
+		resultado += " · " + encargo
+	confirmacion.text = resultado
 	compra_realizada.emit(vendido)
 	_actualizar()
 	_volver_al_catalogo()
@@ -262,5 +265,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if evento.is_action_pressed(Acciones.VOLVER):
 		if _producto.is_empty(): cerrar()
-		else: _volver_al_catalogo()
+		else:
+			confirmacion.text = _progreso_encargo()
+			_volver_al_catalogo()
 		get_viewport().set_input_as_handled()
