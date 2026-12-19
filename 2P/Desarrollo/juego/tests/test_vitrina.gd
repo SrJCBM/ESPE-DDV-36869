@@ -9,6 +9,7 @@ func _casino_en_tienda(saldo := 10):
 	juego.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	juego.size = Vector2(1440, 810)
 	add_child_autofree(juego)
+	juego.guardado_activo = false
 	juego._entregar()
 	juego._cerrar()
 	juego.campana.saldo = saldo
@@ -74,8 +75,43 @@ func test_un_bloqueo_explica_cuanto_falta_y_conserva_el_saldo() -> void:
 	assert_eq(corona.marca_bloqueo.text, "No disponible")
 	corona.pressed.emit()
 	assert_eq(juego.vitrina.detalle.aviso.text, "Faltan 5 fichas.")
+	assert_string_contains(juego.vitrina.detalle.resto.text, "saldo actual: 10")
 	assert_false(juego.vitrina.detalle.boton_comprar.visible)
 	assert_eq(juego.campana.saldo, 10)
+	assert_eq(juego.campana.transacciones_gabinete, 0)
+
+func test_comparar_cuenta_solo_alternativas_que_se_pueden_comprar_ahora() -> void:
+	var juego = _casino_en_tienda(15)
+	var vitrina = juego.vitrina
+	_ficha(juego, "lente").pressed.emit()
+	assert_eq(vitrina.confirmacion.text, "Si compras, te faltarán 6 fichas para Corona del riesgo.")
+	juego.campana.amuletos.append("corona")
+	_ficha(juego, "lente").pressed.emit()
+	assert_eq(vitrina.confirmacion.text, "Si compras, te faltarán 3 fichas para Sello del prudente.")
+	juego.campana.saldo = 16
+	juego.campana.amuletos.append("prudente")
+	_ficha(juego, "lente").pressed.emit()
+	assert_eq(vitrina.confirmacion.text, "", "Diez fichas todavía alcanzan para la Moneda")
+	assert_eq(juego.campana.saldo, 16)
+	assert_eq(juego.campana.transacciones_gabinete, 0)
+
+func test_servicio_sin_saldo_informa_faltante_antes_de_escoger_carta() -> void:
+	var juego = _casino_en_tienda(4)
+	_ficha(juego, "subir").pressed.emit()
+	assert_eq(juego.vitrina.detalle.aviso.text, "Falta 1 ficha.")
+	assert_false(juego.vitrina.selector.visible)
+	assert_false(juego.vitrina.detalle.boton_comprar.visible)
+
+func test_cobro_rechazado_actualiza_la_prevision_y_el_foco() -> void:
+	var juego = _casino_en_tienda(10)
+	var lente = _ficha(juego, "lente")
+	lente.pressed.emit()
+	juego.campana.saldo = 5
+	juego.vitrina.detalle.boton_comprar.pressed.emit()
+	assert_eq(juego.vitrina.detalle.aviso.text, "Falta 1 ficha.")
+	assert_string_contains(juego.vitrina.detalle.resto.text, "saldo actual: 5")
+	assert_false(juego.vitrina.detalle.boton_comprar.visible)
+	assert_eq(get_viewport().gui_get_focus_owner(), lente)
 	assert_eq(juego.campana.transacciones_gabinete, 0)
 
 func test_esc_vuelve_del_detalle_al_catalogo_y_despues_al_mostrador() -> void:
@@ -100,6 +136,8 @@ func test_servicio_de_baraja_elige_carta_con_cambio_previsto_y_motivos() -> void
 		if carta.definicion.valor_impreso == 10: diez = carta
 	_ficha(juego, "subir").pressed.emit()
 	assert_true(juego.vitrina.selector.visible)
+	assert_string_contains(juego.vitrina.detalle.resto.text, "saldo tras la compra: 25")
+	assert_false(juego.vitrina.detalle.boton_comprar.visible)
 	var marco_derecho := 1320.0
 	assert_lte(juego.vitrina.selector.get_rect().end.x, marco_derecho, "El selector no se sale del marco de la vitrina")
 	assert_lte(juego.vitrina.selector.rejilla.get_combined_minimum_size().x, juego.vitrina.selector.size.x)
@@ -115,6 +153,30 @@ func test_servicio_de_baraja_elige_carta_con_cambio_previsto_y_motivos() -> void
 	juego.vitrina.detalle.boton_comprar.pressed.emit()
 	assert_eq(uno.definicion.valor_impreso, valor + 1)
 	assert_eq(juego.campana.saldo, 25)
+
+func test_prevision_visible_al_140_por_ciento_con_selector() -> void:
+	var ruta_previa := AjustesJuego.ruta
+	AjustesJuego.ruta = "user://ajustes_test_vitrina_i12.cfg"
+	AjustesJuego.guardar_lectura("tamano_texto", 140)
+	var juego = _casino_en_tienda(15)
+	var vitrina = juego.vitrina
+	_ficha(juego, "subir").pressed.emit()
+	var boton: Button = vitrina.selector.botones[0]
+	boton.pressed.emit()
+	await get_tree().process_frame
+	var resto: Label = vitrina.detalle.resto
+	var oportunidad: Label = vitrina.confirmacion
+	assert_eq(resto.get_theme_font_size("font_size"), 24)
+	assert_eq(oportunidad.get_theme_font_size("font_size"), 25)
+	assert_eq(resto.get_visible_line_count(), resto.get_line_count())
+	assert_eq(oportunidad.get_visible_line_count(), oportunidad.get_line_count())
+	assert_string_contains(oportunidad.text, "te faltarán 5 fichas para Corona del riesgo")
+	# El viewport 1024 × 576 conserva la relación del lienzo 1440 × 810.
+	assert_lte(vitrina.detalle.get_rect().end.y, vitrina.selector.position.y)
+	assert_lte(vitrina.selector.get_rect().end.y, oportunidad.position.y)
+	assert_lte(oportunidad.get_rect().end.y, 740.0)
+	AjustesJuego.borrar()
+	AjustesJuego.ruta = ruta_previa
 
 func test_retirar_respeta_el_minimo_de_doce_cartas() -> void:
 	var juego = _casino_en_tienda(200)

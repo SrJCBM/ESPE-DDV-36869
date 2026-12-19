@@ -79,7 +79,7 @@ func vaciar() -> void:
 	_precio.hide()
 	boton_comprar.hide()
 
-## motivo vacío: se puede comprar. saldo_tras < 0 cuando falta saldo.
+## El saldo proyectado solo se presenta si la operación sigue disponible.
 func presentar(objeto: ObjetoTienda, detalle: String, motivo: String, saldo: int, confirmable: bool) -> void:
 	titulo.text = objeto.nombre
 	modo.text = objeto.modo().to_upper()
@@ -90,8 +90,11 @@ func presentar(objeto: ObjetoTienda, detalle: String, motivo: String, saldo: int
 		"automatico": tipo = "Pasiva. "
 	efecto.presentar(tipo + detalle, 18, Libro.PAPEL)
 	aviso.text = motivo
+	aviso.add_theme_font_size_override("font_size", Tipografia.lectura(17))
+	aviso.visible = not motivo.is_empty()
 	var tras := saldo - objeto.precio
 	_precio.show()
-	resto.text = "Precio %s · saldo tras la compra: %s" % [objeto.precio, tras] if tras >= 0 else "Precio %s · saldo actual: %s" % [objeto.precio, saldo]
+	resto.add_theme_font_size_override("font_size", Tipografia.lectura(17))
+	resto.text = "Precio %s · saldo tras la compra: %s" % [objeto.precio, tras] if motivo.is_empty() else "Precio %s · saldo actual: %s" % [objeto.precio, saldo]
 	boton_comprar.visible = confirmable and motivo.is_empty()
 	boton_comprar.text = "Comprar · −%s fichas" % objeto.precio
