@@ -203,6 +203,7 @@ func _actualizar_insignia() -> void:
 	_insignia.text = insignia
 	_insignia.visible = not insignia.is_empty() and not _devolucion_disponible
 	var margen := 7.0 if size.x < 100 else 11.0
+	_insignia.add_theme_font_size_override("font_size", 12 if size.x < 100 else 16)
 	var ancho := ceilf(_insignia.get_theme_font("font").get_string_size(insignia,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, _insignia.get_theme_font_size("font_size")).x) + 10.0
 	var junto_al_valor := size.x - margen - ancho >= _valor.position.x + _valor.size.x + 4.0
@@ -211,6 +212,12 @@ func _actualizar_insignia() -> void:
 	else:
 		_insignia.position = Vector2(size.x - margen - ancho, _valor.position.y + _valor.size.y + 4.0)
 	_insignia.size = Vector2(ancho, 20 if size.x < 100 else 23)
+	# Reservar el alto real de la placa cuando pasa a la segunda línea.
+	var inicio := 27.0 if size.x < 100 else 40.0
+	if _insignia.visible:
+		inicio = maxf(inicio, _insignia.get_rect().end.y + 1.0)
+	_arte.position.y = inicio
+	_arte.size.y = maxf(1.0, _palo.position.y - inicio)
 	_efecto.visible = not (_insignia.visible and (size.x < 130 or not junto_al_valor))
 
 func _actualizar() -> void:
