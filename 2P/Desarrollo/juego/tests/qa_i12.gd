@@ -52,5 +52,19 @@ func _recorrer() -> void:
 			await _foto("ritmo")
 		juego.queue_free()
 		await process_frame
+	var palos := [Palos.VELAS, Palos.LLAVES, Palos.RELOJES, Palos.MASCARAS]
+	for i in range(4):
+		for compacta in [true, false]:
+			var carta = load("res://cartas/carta.tscn").instantiate()
+			root.add_child(carta)
+			carta.custom_minimum_size = Vector2.ZERO
+			carta.size = Vector2(88, 128) if compacta else Vector2(210, 300)
+			carta.position = Vector2(100 + i * 290, 100 if compacta else 300)
+			carta.establecer_movimiento_reducido(true)
+			carta.presentar({"palo": palos[i], "valor": 10, "oculta": i == 3})
+			if i == 1:
+				carta.establecer_devolucion_disponible(true)
+				carta.establecer_seleccionada(true)
+	await _foto("cartas")
 	AjustesJuego.borrar()
 	quit()

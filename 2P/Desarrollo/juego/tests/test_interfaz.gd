@@ -303,12 +303,17 @@ func test_el_diez_y_la_insignia_caben_en_cartas_estrechas() -> void:
 	var carta = load("res://cartas/carta.tscn").instantiate()
 	add_child_autofree(carta)
 	carta.theme = preload("res://temas/mesa.tres")
-	for ancho: int in [65, 102, 126]:
+	carta.custom_minimum_size = Vector2.ZERO
+	for ancho: int in [65, 88, 102, 126]:
 		carta.size = Vector2(ancho, 130)
 		carta.presentar({"palo": Palos.RELOJES, "valor": 10, "valor_efectivo": 9})
 		var fuente: Font = carta._valor.get_theme_font("font")
 		var tamano: int = carta._valor.get_theme_font_size("font_size")
 		assert_gte(carta._valor.size.x, fuente.get_string_size("10", HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x)
+		assert_false(carta._valor.get_rect().intersects(carta._insignia.get_rect()))
+		assert_eq(carta.size.x, float(ancho))
+		carta.presentar({"palo": Palos.MASCARAS, "oculta": true})
+		assert_false(carta._insignia.get_rect().intersects(carta._arte.get_rect()))
 		assert_false(carta._valor.get_rect().intersects(carta._insignia.get_rect()))
 
 func test_el_indice_inferior_se_lee_aparte_del_palo_y_del_efecto() -> void:
