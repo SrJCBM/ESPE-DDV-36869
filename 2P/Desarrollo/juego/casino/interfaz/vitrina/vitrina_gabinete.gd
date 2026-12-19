@@ -88,11 +88,14 @@ func _ready() -> void:
 		audio.vincular_boton(detalle.boton_comprar, false)
 	selector.audio = audio
 	add_child(detalle)
-	# Cinco columnas y la barra de desplazamiento caben dentro del marco (borde derecho en 1320).
+	# El selector y la barra de desplazamiento caben dentro del marco.
 	selector.position = Vector2(892, 458)
 	selector.size = Vector2(392, 206)
 	selector.carta_elegida.connect(_elegir_carta)
-	selector.motivo_consultado.connect(func(texto: String) -> void: detalle.aviso.text = texto)
+	selector.motivo_consultado.connect(func(texto: String) -> void:
+		if _carta == null:
+			detalle.aviso.text = texto
+	)
 	add_child(selector)
 	selector.visibility_changed.connect(func() -> void: retrato.visible = not selector.visible)
 	# La voz de la Restauradora y la confirmación de compra comparten la franja inferior.
@@ -167,65 +170,99 @@ func _actualizar() -> void:
 
 ## Motivo legible: el saldo insuficiente indica cuánto falta.
 func _motivo(id: String, carta: CartaEnPartida) -> String:
-	var objeto := CampanaCasino.TIENDA.buscar(id)
-	if campana.saldo < objeto.precio:
-		var faltan := objeto.precio - campana.saldo
+	var motivo := campana.impedimento(id, carta)
+	if motivo == "Fichas insuficientes.":
+		var faltan := CampanaCasino.TIENDA.buscar(id).precio - campana.saldo
 		return "Falta 1 ficha." if faltan == 1 else "Faltan %s fichas." % faltan
-	return campana.impedimento(id, carta)
+	return motivo
 
 ## Bloqueo que no depende de la carta elegida (saldo, límites de objetos o de baraja).
 func _motivo_general(id: String) -> String:
-	if not SERVICIOS.has(id):
-		return _motivo(id, null)
-	var objeto := CampanaCasino.TIENDA.buscar(id)
-	if campana.saldo < objeto.precio:
-		return _motivo(id, null)
+	var motivo := _motivo(id, null)
+	if not SERVICIOS.has(id) or motivo != "Selecciona una carta de tu baraja.":
+		return motivo
 	if id == "eliminar" and campana.baraja.size() <= 12:
 		return "Deben quedar doce cartas."
-	return ""
+	for carta in campana.baraja:
+		if campana.impedimento(id, carta).is_empty():
+			return ""
+	return "Ninguna carta admite este servicio."
+
+## Destaca la alternativa disponible de mayor precio que dejaría de alcanzar.
+func _coste_oportunidad(objeto: ObjetoTienda) -> String:
+	var restante := campana.saldo - objeto.precio
+	var alternativa: ObjetoTienda
+	for otra: ObjetoTienda in CampanaCasino.TIENDA.objetos:
+		if otra == objeto or otra.precio <= restante or not _motivo_general(otra.id).is_empty():
+			continue
+		if alternativa == null or otra.precio > alternativa.precio:
+			alternativa = otra
+	if alternativa == null:
+		return ""
+	var faltan := alternativa.precio - restante
+	var faltante := "te faltará 1 ficha" if faltan == 1 else "te faltarán %s fichas" % faltan
+	return "Si compras, %s para %s." % [faltante, alternativa.nombre]
+
+func _presentar_detalle(objeto: ObjetoTienda, texto: String, motivo: String, confirmable: bool) -> void:
+	detalle.presentar(objeto, texto, motivo, campana.saldo, confirmable)
+	if campana.impedimento(objeto.id, _carta) == "Fichas insuficientes.":
+		confirmacion.text = linea_taller("sin_fichas")
+	elif motivo.is_empty():
+		confirmacion.text = _coste_oportunidad(objeto)
+	else:
+		confirmacion.text = ""
 
 func _elegir(id: String) -> void:
 	pieza_consultada.emit()
 	_producto = id
 	_carta = null
 	_rotular_salir()
-	confirmacion.text = ""
 	var objeto := CampanaCasino.TIENDA.buscar(id)
 	if SERVICIOS.has(id):
 		var bloqueo := _motivo_general(id)
-		detalle.presentar(objeto, objeto.efecto(), bloqueo if not bloqueo.is_empty() else "Elige la carta en el selector.", campana.saldo, false)
-		selector.presentar(id, campana)
-		selector.show()
+		_presentar_detalle(objeto, objeto.efecto(), bloqueo, false)
+		selector.visible = bloqueo.is_empty()
 		if bloqueo.is_empty():
+			detalle.aviso.text = "Elige la carta en el selector."
+			detalle.aviso.show()
+			selector.presentar(id, campana)
 			selector.enfocar_primera()
 		return
 	selector.hide()
-	detalle.presentar(objeto, objeto.efecto(), _motivo(id, null), campana.saldo, true)
-	if campana.saldo < objeto.precio:
-		confirmacion.text = linea_taller("sin_fichas")
+	_presentar_detalle(objeto, objeto.efecto(), _motivo(id, null), true)
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 
 func _elegir_carta(carta: CartaEnPartida) -> void:
 	_carta = carta
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
-	var cambio := "%s de %s. %s" % [carta.definicion.valor_impreso, Palos.NOMBRES.get(carta.definicion.palo, ""), SelectorCartas._cambio(_producto, carta)]
-	detalle.presentar(objeto, "%s\n%s" % [objeto.descripcion, cambio], _motivo(_producto, carta), campana.saldo, true)
+	var motivo := _motivo(_producto, carta)
+	var texto := "%s de %s." % [carta.definicion.valor_impreso, Palos.NOMBRES[carta.definicion.palo]]
+	if motivo.is_empty():
+		texto += " " + SelectorCartas._cambio(_producto, carta)
+	_presentar_detalle(objeto, texto, motivo, true)
 	if campana.es_ignacio(carta):
 		confirmacion.text = linea_taller("ignacio")
-	elif campana.saldo < objeto.precio:
-		confirmacion.text = linea_taller("sin_fichas")
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
 
 ## Cobra y aplica una sola vez: la campaña rechaza la compra si algo cambió.
 func _confirmar() -> void:
-	if _producto.is_empty():
+	if _producto.is_empty() or not detalle.boton_comprar.visible:
 		return
 	var objeto := CampanaCasino.TIENDA.buscar(_producto)
 	var valor_anterior := _carta.definicion.valor_impreso if _carta != null else 0
 	if not campana.comprar(_producto, _carta):
-		detalle.aviso.text = _motivo(_producto, _carta)
+		_actualizar()
+		if _carta == null:
+			_presentar_detalle(objeto, objeto.efecto(), _motivo(_producto, null), true)
+		else:
+			_elegir_carta(_carta)
+			selector.visible = _motivo_general(_producto).is_empty()
+			if selector.visible:
+				selector.presentar(_producto, campana)
+		if not detalle.boton_comprar.visible:
+			_enfocar_producto(_producto)
 		return
 	var vendido := _producto
 	var efecto := objeto.nombre
@@ -254,8 +291,11 @@ func _volver_al_catalogo() -> void:
 	_rotular_salir()
 	selector.hide()
 	detalle.vaciar()
+	_enfocar_producto(anterior)
+
+func _enfocar_producto(id: String) -> void:
 	for ficha in fichas:
-		if ficha.id == anterior:
+		if ficha.id == id:
 			ficha.grab_focus()
 			return
 	fichas[0].grab_focus()
