@@ -146,3 +146,12 @@ func test_repetir_los_consejos_desde_opciones() -> void:
 	assert_eq(AjustesJuego.consejos_vistos(), [])
 	panel.consejos.button_pressed = false
 	assert_false(AjustesJuego.consejos())
+
+func test_consejo_diferido_no_tapa_el_precio_si_ya_se_eligio() -> void:
+	var juego = _casino()
+	juego.entrar("tienda")
+	juego.tienda()
+	juego.vitrina.fichas[0].pressed.emit()
+	await get_tree().process_frame
+	assert_false(juego.globo.visible)
+	assert_false(juego.vitrina.detalle.resto.text.is_empty())

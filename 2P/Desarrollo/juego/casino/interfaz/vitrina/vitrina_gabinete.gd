@@ -212,6 +212,9 @@ func _presentar_detalle(objeto: ObjetoTienda, texto: String, motivo: String, con
 	else:
 		confirmacion.text = ""
 
+func hay_seleccion() -> bool:
+	return not _producto.is_empty()
+
 func _elegir(id: String) -> void:
 	pieza_consultada.emit()
 	_producto = id

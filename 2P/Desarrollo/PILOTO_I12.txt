@@ -1,0 +1,21 @@
+﻿LA ÚLTIMA MESA  •  Prueba de Windows I12  •  0.2.1
+
+Extrae el ZIP y abre LaUltimaMesa-I12.exe. Si ya tenías una partida
+que quieres conservar, usa otro perfil de Windows para este piloto.
+
+Juega en Casual hasta terminar la primera mesa y visita el Gabinete
+cuando puedas. Decide libremente si quieres comprar algo. Si te atascas,
+anota qué estabas intentando hacer y qué esperabas que ocurriera.
+
+Después de jugar, guarda una copia de este texto con tus respuestas
+y devuélvela a quien te compartió el juego. No hace falta poner tu nombre.
+
+1. ¿Qué hace que una mano valga cero? ¿Cómo se gana la mesa?
+2. ¿Cuándo decidiste plantarte? ¿Qué dato influyó más?
+3. ¿Qué compraste o decidiste guardar? ¿Qué otra opción consideraste?
+4. ¿Qué pasó al elegir una carta? ¿Se sintió inmediato o lento?
+5. ¿Hubo alguna imagen, cifra o aviso difícil de leer? ¿En qué pantalla?
+6. Del 1 al 5, ¿cuánto te apetece jugar otra mesa? ¿Por qué?
+
+Si encontraste un fallo, incluye los pasos para repetirlo, la resolución,
+el tamaño del texto y si jugabas con ratón, teclado o mando.

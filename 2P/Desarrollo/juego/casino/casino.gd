@@ -959,7 +959,7 @@ func _ofrecer_final_d() -> bool:
 	return _conversar(GuionCasino.FINALES["d"])
 
 func _consejo_tienda() -> void:
-	if not vitrina.visible:
+	if not vitrina.visible or vitrina.hay_seleccion():
 		return
 	var origen := pagina.get_global_transform().affine_inverse()
 	# UI-01: las filas tienen 4 y 3 fichas; el marco abarca todas, también la 4.ª columna.
