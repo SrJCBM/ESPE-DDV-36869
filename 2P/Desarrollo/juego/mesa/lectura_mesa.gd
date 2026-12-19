@@ -78,12 +78,20 @@ static func pista(vista: VistaPublicaMesa) -> String:
 			return "Sin campanadas: faltaron %s puntos · %s" % [maxi(0, int(vista.meta) - int(vista.puntos)), cuenta]
 		return cuenta
 	if vista.fase != "decision":
-		return "Inicia una mano: dos cartas, una campanada." if vista.cartas.is_empty() else ""
+		if vista.cartas.is_empty():
+			return "Inicia una mano: dos cartas, una campanada."
+		var faltan := vista.meta - vista.puntos
+		if vista.campanadas <= 0 or faltan <= 0:
+			return ""
+		if vista.campanadas == 1:
+			return "Última mano · Te falta 1 punto" if faltan == 1 else "Última mano · Te faltan %d puntos" % faltan
+		var ritmo := ceili(float(faltan) / vista.campanadas)
+		return "Restan %d pts en %d manos · Objetivo medio: %d pts/mano" % [faltan, vista.campanadas, ritmo]
 	var intervalo := vista.intervalo
 	if int(intervalo.minimo) > int(vista.umbral):
 		return "Quiebra segura. Cambia una Llave o plántate." if not vista.llaves_disponibles.is_empty() else "Quiebra segura. Plántate para revelar y cerrar."
 	if vista.comision:
-		return "Pedir cuesta una ficha. Saldo: %s." % vista.saldo if vista.saldo > 0 else "Sin fichas para la comisión. Puedes plantarte."
+		return "Pedir cuesta 1 ficha · Saldo: %d → %d" % [vista.saldo, vista.saldo - 1] if vista.saldo > 0 else "Sin fichas para la comisión. Puedes plantarte."
 	if not vista.acciones.pedir:
 		return "No quedan cartas disponibles. Plántate para cerrar la mano."
 	if int(vista.campanadas) == 0:

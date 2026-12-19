@@ -52,7 +52,7 @@ static func custodio(original: Conversacion) -> Conversacion:
 	var escena: Conversacion = original.duplicate(true)
 	escena.resource_name = "custodio_casual"
 	escena.entradas = [{"ir": "asiento"}]
-	escena.intervenciones.asiento.texto = "«Cada mano cuesta una campanada. Pide cartas o plántate. Si pasas de {umbral}, la mano vale cero. Acumula {meta} puntos para ganar mi sello.»"
+	escena.intervenciones.asiento.texto = "«Tienes {campanadas} campanadas. Cada mano cuesta una. Pide o plántate. Si pasas de {umbral}, sumas cero. Llega a {meta} puntos para ganar mi sello.»"
 	return escena
 
 ## Conservar las ramas y opciones de los interludios que dependen del viaje.

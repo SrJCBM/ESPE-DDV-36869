@@ -187,3 +187,18 @@ func test_la_pista_explica_la_regla_de_las_llaves_en_el_custodio() -> void:
 	otra_mesa.mesa = "recaudador"
 	otra_mesa.comision = false
 	assert_false(Lectura.pista(VistaPublicaMesa.new(otra_mesa)).contains("dos Llaves"), "Fuera del Custodio, la pista breve de siempre")
+
+func test_ritmo_entre_manos_y_ultima_oportunidad() -> void:
+	var datos := {"meta": 200, "puntos": 99, "campanadas": 3, "cartas": [{"id": "a"}]}
+	assert_string_contains(Lectura.pista(VistaPublicaMesa.new(datos)), "34 pts/mano")
+	datos.campanadas = 1
+	assert_eq(Lectura.pista(VistaPublicaMesa.new(datos)), "Última mano · Te faltan 101 puntos")
+	datos.puntos = 199
+	assert_eq(Lectura.pista(VistaPublicaMesa.new(datos)), "Última mano · Te falta 1 punto")
+
+func test_comision_anticipa_saldo_sin_gastar() -> void:
+	var datos := {"fase": "decision", "comision": true, "saldo": 1, "acciones": {"pedir": true}}
+	assert_string_contains(Lectura.pista(VistaPublicaMesa.new(datos)), "1 → 0")
+	assert_eq(datos.saldo, 1)
+	datos.saldo = 0
+	assert_string_contains(Lectura.pista(VistaPublicaMesa.new(datos)), "Sin fichas")

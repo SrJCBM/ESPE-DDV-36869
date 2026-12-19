@@ -423,7 +423,7 @@ func _solicitar_reinicio() -> void:
 	if boton_reiniciar.disabled:
 		return
 	if _vista.fase == "decision" or _vista.campanadas < _vista.presupuesto:
-		_confirmar("¿REINICIAR EL INTENTO?", "Volverás a la mesa con tu baraja completa, cero puntos y diez campanadas.", _reiniciar)
+		_confirmar("¿REINICIAR EL INTENTO?", "Volverás a la mesa con tu baraja completa, cero puntos y %d campanadas." % _vista.presupuesto, _reiniciar)
 	else:
 		_reiniciar()
 
