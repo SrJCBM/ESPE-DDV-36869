@@ -535,7 +535,11 @@ func _actualizar_orientacion() -> void:
 		var resultado := _vista.resultado_visible
 		if resultado != null:
 			# Lo que daría plantarse ahora se lee junto a la suma, no dentro del botón.
-			_explicacion.text = "Plantarse: %s puntos" % resultado.puntos
+			var margen := _vista.umbral - resultado.total
+			var riesgo := "Margen hasta el umbral: %d" % margen
+			if margen <= 0:
+				riesgo = "Umbral exacto" if margen == 0 else "Superas el umbral por %d" % -margen
+			_explicacion.text = "Plantarse: %s puntos\n%s" % [resultado.puntos, riesgo]
 			_explicacion.show()
 	elif _vista.terminado:
 		boton_iniciar_pedir.disabled = false

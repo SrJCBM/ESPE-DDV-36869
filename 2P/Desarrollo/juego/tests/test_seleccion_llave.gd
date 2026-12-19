@@ -90,10 +90,12 @@ func test_eleccion_permanece_dentro_de_mesa_sin_tapar_acciones() -> void:
 func test_puntuacion_al_plantarse_solo_se_publica_sin_valores_ocultos() -> void:
 	var mesa = _mesa()
 	assert_eq(mesa.vista.resultado_visible.puntos, 9)
+	assert_string_contains(mesa._explicacion.text, "Margen hasta el umbral: 8")
 	assert_eq(mesa.boton_plantarse.get_node("Coste").text, "", "El botón solo lleva la acción")
 	assert_string_contains(mesa._explicacion.text, "9 puntos", "Lo que daría plantarse se lee junto a la suma")
 	mesa.controlador.procesar_comando(PedirCarta.new())
 	assert_true(mesa.vista.resultado_visible.is_empty())
+	assert_false(mesa._explicacion.text.contains("Margen"))
 	var antes: Dictionary = mesa.controlador.obtener_vista()
 	mesa.controlador.partida.mano[-1].definicion.valor_impreso = 1
 	assert_eq(mesa.controlador.obtener_vista(), antes, "La orientación tampoco puede filtrar Máscaras")
