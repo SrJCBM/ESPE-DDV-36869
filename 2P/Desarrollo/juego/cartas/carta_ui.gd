@@ -63,6 +63,7 @@ func _ready() -> void:
 	for estado in ["normal", "hover", "pressed", "disabled"]:
 		add_theme_stylebox_override(estado, StyleBoxEmpty.new())
 	_arte = TextureRect.new()
+	_arte.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_arte.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,6 +88,8 @@ func _ready() -> void:
 	_efecto = _etiqueta(13, Color("b9c4a8"))
 	resized.connect(_colocar)
 	pressed.connect(func() -> void: ampliacion_solicitada.emit(_vista.duplicate(true)))
+	button_down.connect(func() -> void: _marco.self_modulate = Color(1.4, 1.3, 1.15))
+	button_up.connect(func() -> void: _marco.self_modulate = Color.WHITE)
 	mouse_entered.connect(_actualizar_enfasis)
 	mouse_exited.connect(_actualizar_enfasis)
 	focus_entered.connect(_actualizar_enfasis)

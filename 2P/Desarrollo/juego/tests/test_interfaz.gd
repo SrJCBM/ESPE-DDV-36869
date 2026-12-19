@@ -595,3 +595,13 @@ func test_enter_y_espacio_activan_botones_nativos_sin_duplicar_coste() -> void:
 	assert_eq(mesa.controlador.partida.mano.size(), 0)
 	assert_false(mesa.vista.ultima_mano.is_empty())
 	await get_tree().process_frame
+
+func test_presionar_ilumina_el_marco_sin_mover_la_carta() -> void:
+	var carta = load("res://cartas/carta.tscn").instantiate()
+	add_child_autofree(carta)
+	carta.establecer_movimiento_reducido(true)
+	carta.button_down.emit()
+	assert_ne(carta._marco.self_modulate, Color.WHITE)
+	assert_eq(carta._visual.scale, Vector2.ONE)
+	carta.button_up.emit()
+	assert_eq(carta._marco.self_modulate, Color.WHITE)
