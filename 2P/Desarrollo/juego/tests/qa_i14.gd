@@ -32,11 +32,13 @@ func _nuevo() -> void:
 	await get_tree().process_frame
 
 func _tecla(tecla: Key) -> void:
+	# Salir del callback de dibujo antes de inyectar una pulsación en la ventana.
+	await get_tree().process_frame
 	for estado in [true, false]:
 		var evento := InputEventKey.new()
 		evento.keycode = tecla
 		evento.pressed = estado
-		Input.parse_input_event(evento)
+		get_viewport().push_input(evento, true)
 		await get_tree().process_frame
 
 func _probar() -> void:
@@ -99,12 +101,18 @@ func _probar() -> void:
 	juego._presentar_jefe()
 	juego._solicitud("tomar_asiento")
 	var mesa = juego.mesa
-	mesa.modal.hide()
+	await get_tree().process_frame
+	if mesa.modal.visible:
+		mesa.cerrar_modal()
 	mesa.boton_iniciar_pedir.pressed.emit()
 	await get_tree().create_timer(0.6).timeout
 	var antes: int = mesa.controlador.partida.mano.size()
-	await _tecla(KEY_B)
-	_comprobar(juego.vista_baraja.visible and not mesa.can_process(), "Baraja en mesa")
+	for intento in 3:
+		await _tecla(KEY_B)
+		_comprobar(juego.vista_baraja.visible and not mesa.can_process(), "Baraja en mesa %d" % intento)
+		if intento < 2:
+			await _tecla(KEY_B)
+			_comprobar(not juego.vista_baraja.visible and mesa.can_process(), "Volver con B")
 	await _foto("baraja")
 	await _tecla(KEY_ESCAPE)
 	_comprobar(not juego.vista_baraja.visible and mesa.can_process() and antes == mesa.controlador.partida.mano.size(), "Regresar a mano")

@@ -17,5 +17,6 @@
 | [I11](../ITERACION_11.md) | Propuesta para la build Windows, el piloto inicial, DualSense, finales A–D y economía en partida. |
 | [I12](../ITERACION_12.md) | Más claridad al decidir en mesa: previsión de riesgo, señales visuales y ajustes para el piloto. |
 | [I13](../ITERACION_13.md) | Práctica guiada, economía, primer Duelo LAN y cierre visual de Portada, Inventario y Recibo. Versión 0.3.1 exportada y verificada para Windows. |
+| [I14](../ITERACION_14.md) | Seis desenlaces ilustrados, baraja directa, práctica ampliada, economía y duelo a tres rondas. Windows 0.4.0. |
 
 Se integraron los aportes de Kenned por incrementos. El commit `2fd6a5d` reunió guion v5, reacciones iniciales, mesa y figuras. `c3c49de` reunió el cierre técnico local de I5 e I6 y la preparación del piloto. Desde ahí se añadieron correcciones de auditoría, prueba de campaña y consejos. Consulta el historial para ubicar la revisión vigente. [Código equipo y pruebas](C%C3%B3digo%20equipo%20y%20pruebas.md) · [Piloto y próximos cambios](Piloto%20y%20pr%C3%B3ximos%20cambios.md).

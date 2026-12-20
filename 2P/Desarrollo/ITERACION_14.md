@@ -1,0 +1,55 @@
+# Iteración 14 · La Última Mesa · Windows 0.4.0
+
+[Anterior](ITERACION_13.md) · [Guía del piloto](PILOTO_I14.txt) · [Economía y persistencia](EVIDENCIA_I14_SOL.md) · [Duelo LAN](EVIDENCIA_DUELO_I14.md)
+
+## Qué probar
+
+- La práctica del Custodio permite ensayar la quiebra, deshacer y comparar decisiones. La segunda lección añade Relojes y Máscaras, devolución de Llave, elección entre carta y fichas, una compra simulada y una mano libre sin coste.
+- B abre y cierra la baraja en exploración y durante la mano. I conserva el inventario. La consulta congela la mesa y mantiene ocultas las Máscaras. La asignación predeterminada de mando para baraja es el panel táctil.
+- El recibo distingue la selección de la confirmación y muestra el saldo resultante del cobro. Volver conserva la oferta. El Gabinete tiene ilustraciones nuevas para los tres servicios. Los errores de escritura permiten reintentar sin repetir el pago.
+- En el duelo se puede elegir partida rápida o tres rondas y solicitar revancha. La campaña y las partidas de red son independientes. En red las Llaves no se devuelven y los objetos de campaña no están disponibles.
+
+## Desenlaces
+
+Se conservan cuatro rutas y seis cuadros. Cada escena presenta un veredicto, una frase de Klein, un grabado y el título. El balance del viaje y los créditos quedan en la siguiente pantalla. Los veredictos son una interpretación narrativa de la decisión, independiente de la puntuación. La presentación toma como referencia la composición aportada por el usuario. Los grabados y las herramientas son ilustraciones nuevas generadas para el juego.
+
+| Ruta | Decisión | Lectura |
+|---|---|---|
+| A | Recuperar los años propios | Buen final |
+| A | Llevarse los años de todos | Mal final |
+| A | Dejar las fichas | Final agridulce |
+| B | Ocupar el lugar del Dueño | Mal final |
+| C | No entregar la invitación | Final trágico |
+| D | Salir con Vera | Buen final secreto |
+
+## Auditoría y validación
+
+Neon utilizó el MCP de Godot para capturar la portada y el final D. Revisó además capturas de la mesa, el tutorial, el recibo, los servicios y la baraja. Se reforzó el foco del balance, se separó el aviso de las cartas, se añadió un atajo para marcar la carta y se corrigió el símbolo de Levantarse. También se incorporaron los atajos de práctica, consulta por foco de cartas retiradas y estado de retirada en el tapete. El aviso de volver usa el dispositivo activo. Hay que confirmar sus glifos en hardware real.
+
+- Godot 4.7.2 y GUT. Pasaron 632 pruebas de 60 scripts con 6161 aserciones. Registro local en juego/exportaciones/i14-final.log.
+- El recorrido tests/qa_i14.tscn probó los seis cuadros al 100 y 140 % y su transición al balance. La segunda parte del recorrido mantiene 140 % para exigir la escala máxima en tutorial y baraja. Tras ajustar la sincronización de la entrada de prueba, pasaron tres ejecuciones completas a 1024 × 576, 1920 × 1080 y 1024 × 576 con registro de piloto. Capturas locales en juego/exportaciones/qa/i14.
+- La campaña y los controles de práctica se verificaron con entradas simuladas. Dos procesos locales coincidieron en 334–229, revancha 179–91 y serie de tres rondas 0–3. El abandono del invitado concedió la victoria al anfitrión.
+- Falta una sesión con mando físico, una conexión entre equipos diferentes y una prueba con cinco participantes. La valoración del audio y del ritmo por jugadores sigue pendiente.
+
+## Experimento del recibo
+
+En dos corridas emparejadas de 500 semillas por estrategia, el bot cobró tres fichas en la primera mesa. En la referencia tomó la carta de menor valor efectivo en los siguientes recibos. En la variante cobró tres fichas también en los sellos segundo y tercero. El resultado mide la política de cobrar siempre y no el efecto de ofrecer una elección adicional a jugadores humanos.
+
+| Estrategia | Referencia, victorias | Variante, victorias |
+|---|---:|---:|
+| Sin compras | 170 | 102 |
+| Corona | 351 | 303 |
+| Sello | 215 | 151 |
+| Corona y Sello | 365 | 319 |
+| Servicios | 176 | 137 |
+| Corona, Sello y servicios | 357 | 350 |
+| Lente inicial, Corona y Sello | 375 | 331 |
+
+Se conserva +3 solo en el primer sello y precios de 4/5/5. Para repetir, usar el comando de EVIDENCIA_I14_SOL.md y añadir --cobrar-tres-sellos para la variante.
+
+## Entrega local
+
+Distribuir LaUltimaMesa-I14-Windows.zip con el ejecutable y PILOTO_I14.txt. Se verificó que el ejecutable extraído coincide con el exportado. Arrancó en dos perfiles limpios y cerró con código 0 después de 180 fotogramas en cada resolución. Solo la segunda ejecución, con --piloto, generó un CSV.
+
+- EXE SHA-256 9646AEFA2ADFC461A4387FC98060CA035A8D04695EF324CC6D744F94626E7385
+- ZIP SHA-256 82E6BEE413346263987D62161EF6A3505D4E5AB041DEF39C8A5B7C8F77AFA728

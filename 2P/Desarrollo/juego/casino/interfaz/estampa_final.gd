@@ -40,10 +40,10 @@ func presentar(libro: Libro, final_id: String, decision: String) -> void:
 	abrir.name = "Balance"
 	abrir.text = "Ver balance y créditos   ›"
 	abrir.position = Vector2(493, 703)
-	abrir.size = Vector2(454, 52)
+	abrir.size = Vector2(454, 58)
 	abrir.add_theme_font_override("font", Libro.SANS)
 	abrir.add_theme_font_size_override("font_size", roundi(21 * escala))
-	for estado in ["normal", "pressed", "hover", "focus"]:
+	for estado in ["normal", "pressed", "hover"]:
 		var activo: bool = estado != "normal"
 		abrir.add_theme_stylebox_override(estado, Libro.caja(Color("181916") if activo else TINTA, METAL if activo else Color.TRANSPARENT))
 		abrir.add_theme_color_override("font_" + estado + "_color", Libro.PAPEL)

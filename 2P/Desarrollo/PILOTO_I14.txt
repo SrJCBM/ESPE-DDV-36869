@@ -1,0 +1,52 @@
+﻿LA ÚLTIMA MESA  ·  Windows 0.4.0  ·  Piloto I14
+
+Extrae el ZIP y abre LaUltimaMesa-I14.exe. La campaña guarda tu progreso.
+Si quieres conservar una partida previa, usa Continuar u otro perfil de Windows.
+
+PARA LA DEMOSTRACIÓN
+1. Entra en Práctica guiada. Pide dos veces, deshaz la última decisión y
+   plántate. Compara el resultado. Elige Segunda lección para probar Máscaras,
+   Relojes, Llaves, una compra de ensayo y una mano libre.
+2. Entra al casino en Casual. Busca al Custodio, juega una mesa y revisa
+   el desglose. Al ganar, compara una carta con las tres fichas extra.
+3. Pulsa B para abrir o cerrar la baraja durante la exploración o una mano.
+   I abre el inventario. En el Gabinete selecciona un servicio
+   y compara la baraja antes de confirmar. Comprar es opcional.
+
+DUELO LAN
+En dos equipos Windows con esta versión y en la misma red privada de confianza,
+abran Duelo LAN. Una persona elige Crear mesa y comparte la IPv4 de su adaptador
+de red. La otra escribe esa IP y elige Unirse. Ambos pulsan Estoy listo.
+Si Windows pide acceso, basta la red privada. El anfitrión escucha en TCP 37117
+solo mientras espera al otro jugador. El duelo no usa cuentas ni cifrado.
+No expongas el puerto a Internet.
+
+El anfitrión empieza. Alternen manos completas con Pedir y Plantarse.
+En partida rápida, el umbral es 17 y gana quien más sume tras diez manos por
+persona. En Tres rondas se juega a 17, 21 y 25. Cada ronda estrena mazos y
+otorga una victoria al ganador. Una ronda empatada no suma victorias.
+Las Llaves solo suman su valor. No hay objetos de campaña en el duelo.
+Abandonar concede la victoria al rival. Una desconexión termina sin ganador.
+Cada duelo es independiente de la campaña. Si ambos aceptan la revancha,
+pueden volver a jugar sin escribir la IP.
+
+DESPUÉS DE JUGAR
+Anota las respuestas y compártelas con quien te invitó a probar el juego.
+No hace falta tu nombre.
+1. ¿Qué significa el umbral? ¿Cuándo vale cero una mano?
+2. ¿Qué te hizo pedir o plantarte? ¿Entendiste cómo se calcularon tus puntos?
+3. ¿Qué recompensa elegiste y por qué? ¿Qué harías con las fichas?
+4. ¿Qué animación o sonido te ayudó más? ¿Cuál te distrajo?
+5. ¿Dónde te atascaste o perdiste el foco? Incluye pasos y dispositivo.
+6. Si jugaste en red, ¿coincidían los marcadores? ¿Sabías de quién era el turno?
+7. Del 1 al 5, ¿cuánto te apetece volver a jugar? ¿Qué cambiarías primero?
+
+8. Si llegaste al final, ¿qué decisión te llevó ahí y qué te contó la imagen?
+
+REGISTRO OPCIONAL PARA LA PERSONA QUE ORGANIZA LA PRUEBA
+Solo con el consentimiento del participante, abre PowerShell en esta carpeta
+y ejecuta .\LaUltimaMesa-I14.exe -- --piloto
+El CSV queda en %APPDATA%\Godot\app_userdata\La Última Mesa\piloto_*.csv
+Registra tiempos relativos, salas, acciones de campaña, puntos, campanadas,
+saldo, compras, dispositivo y pasos de práctica y duelo. No incluye nombres, direcciones IP ni el contenido de las manos.
+Nada se envía automáticamente. Puedes eliminar el archivo al terminar.

@@ -116,7 +116,7 @@ static func texto_accion(boton: Button, titulo: String, detalle: String) -> void
 	var nombre: Label = boton.get_node("Etiqueta")
 	var coste: Label = boton.get_node("Coste")
 	var ficha: Panel = boton.get_node("Ficha")
-	boton.get_node("SelloAccion").visible = detalle.is_empty() and titulo.length() <= 14
+	boton.get_node("SelloAccion").visible = detalle.is_empty() and titulo.length() <= 14 and titulo not in ["LEVANTARSE", "VOLVER A JUGAR"]
 	nombre.text = titulo
 	coste.text = detalle
 	# El nombre siempre centrado en vertical; con coste, la ficha ocupa la derecha y el nombre

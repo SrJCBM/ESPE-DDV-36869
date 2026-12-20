@@ -188,6 +188,17 @@ func _botones_practica(opciones: Array, centro: int, y: int) -> void:
 	var x := centro - (ancho * opciones.size() + separacion * (opciones.size() - 1)) / 2
 	for i in opciones.size():
 		var b := _accion(opciones[i][0], opciones[i][1], Rect2(x + i * (ancho + separacion), y, ancho, 60), i == 0, false)
+		var tecla: StringName = {"Pedir carta": Acciones.PEDIR, "Pedir otra": Acciones.PEDIR,
+			"Pedir": Acciones.PEDIR, "Plantarse": Acciones.PLANTARSE, "Devolver": Acciones.DEVOLVER_LLAVE,
+			"Devolver Llave": Acciones.DEVOLVER_LLAVE, "Cambiar Llave": Acciones.DEVOLVER_LLAVE}.get(b.text, &"")
+		if tecla != &"":
+			b.set_meta("atajo_practica", tecla)
+			b.text = Acciones.rotulo(b.text, tecla)
+		var fuente := b.get_theme_font("font")
+		var puntos := Tipografia.lectura(22)
+		while puntos > 17 and fuente.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, puntos).x > ancho - 34:
+			puntos -= 1
+		b.add_theme_font_size_override("font_size", puntos)
 		if i == 0:
 			b.grab_focus()
 
@@ -205,7 +216,7 @@ func _ejercicio_llave(accion: String) -> void:
 	var mano := Ronda.mano_publica(practica)
 	var inicio := accion == "llaves"
 	var devuelta := accion == "devolver"
-	var frase := "«Has superado 17. Puedes devolver una Llave y tomar su reemplazo sin gastar otra campanada.»"
+	var frase := "«Pasaste de 17. Cambia la Llave por otra carta sin gastar campanadas.»"
 	if not inicio:
 		frase = "«La Llave volvió al fondo. La siguiente carta era un nueve. Esta vez salió bien.»" if devuelta else "«Conservaste la Llave y cerraste con 18. Prueba a devolverla antes de plantarte.»"
 	_pintar_ejercicio({"cartas":mano.cartas, "cara":1 if inicio else (3 if devuelta else 2),
@@ -295,6 +306,8 @@ func _pintar_ejercicio(datos: Dictionary, titulo: String) -> void:
 	_limpiar(_cuerpo)
 	escenario.cambiar("practica", int(datos.cara))
 	_mostrar_cartas(datos.cartas)
+	if datos.cartas.is_empty():
+		_letra("Vela retirada", Rect2(540, 288, 790, 100), 52, Libro.ORO, true)
 	_letra("M E S A   D E   P R Á C T I C A   ·   O P C I O N A L",Rect2(534,20,705,40),17,Escenario.ORO)
 	_letra(titulo,Rect2(515,51,762,92),52,Libro.PAPEL,true)
 	_letra("17",Rect2(1240,52,108,60),52,Libro.PAPEL,true)
@@ -336,7 +349,14 @@ func _actualizar_atajos_duelo() -> void:
 		_boton_plantarse.text = Acciones.rotulo("Plantarse", Acciones.PLANTARSE)
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if not is_visible_in_tree() or practica != null or _confirmando or not Acciones.es_pulsacion(evento):
+	if not is_visible_in_tree() or _confirmando or not Acciones.es_pulsacion(evento):
+		return
+	if practica != null:
+		for nodo in _cuerpo.get_children():
+			if nodo.has_meta("atajo_practica") and evento.is_action_pressed(nodo.get_meta("atajo_practica")):
+				get_viewport().set_input_as_handled()
+				nodo.pressed.emit()
+				return
 		return
 	if not is_instance_valid(sesion) or not sesion.conectada() or sesion.datos.is_empty():
 		return

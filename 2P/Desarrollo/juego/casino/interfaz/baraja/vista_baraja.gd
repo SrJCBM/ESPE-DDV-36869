@@ -92,6 +92,7 @@ func _ready() -> void:
 	detalle.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	detalle.position = caja.position + Vector2(22, 427)
 	detalle.size = Vector2(266, 112)
+	detalle.add_theme_font_size_override("font_size", mini(Tipografia.lectura(16), 19))
 	lienzo.add_child(detalle)
 	# Columna de valores: cuántas cartas hay de cada valor impreso.
 	valores = VBoxContainer.new()
@@ -107,7 +108,7 @@ func _ready() -> void:
 	lienzo.add_child(fondo_filas)
 	for indice in Palos.TODOS.size():
 		var posicion := FILAS.position + Vector2(0, indice * ALTO_FILA)
-		var nombre_palo := Libro.rotulo(Palos.NOMBRES[Palos.TODOS[indice]].to_upper(), 13, Libro.ORO)
+		var nombre_palo := Libro.rotulo(Palos.NOMBRES[Palos.TODOS[indice]].to_upper(), mini(19, Tipografia.lectura(15)), Libro.ORO)
 		nombre_palo.position = posicion - Vector2(0, 23)
 		lienzo.add_child(nombre_palo)
 		# O-2: la tira deja 4 px alrededor de las cartas para que el anillo de foco (3 px fuera
@@ -191,6 +192,12 @@ func presentar(datos: Dictionary) -> void:
 		nombres.append("%s de %s" % [retirada.valor, Palos.NOMBRES.get(retirada.palo, "")])
 	rotulo_retiros.tooltip_text = ", ".join(nombres)
 	rotulo_retiros.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not nombres.is_empty():
+		rotulo_retiros.focus_mode = Control.FOCUS_ALL
+		var retiradas_visibles := func() -> void:
+			detalle.text = "Retiradas · " + ", ".join(nombres)
+		rotulo_retiros.focus_entered.connect(retiradas_visibles)
+		rotulo_retiros.mouse_entered.connect(retiradas_visibles)
 	resumen.add_child(rotulo_retiros)
 	if datos.get("en_mano", false):
 		resumen.add_child(_separador())

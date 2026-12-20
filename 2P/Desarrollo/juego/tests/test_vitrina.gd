@@ -41,7 +41,12 @@ func test_cada_ficha_muestra_imagen_nombre_y_precio_sin_abrirla() -> void:
 	for id in ["eliminar", "subir", "bajar"]:
 		var textura: Texture2D = _ficha(juego, id).imagen.texture
 		if textura != null:
-			iconos[textura.resource_path] = true
+			if textura is AtlasTexture:
+				assert_true(textura.region.has_area())
+				assert_true(Rect2(Vector2.ZERO, textura.atlas.get_size()).encloses(textura.region))
+				iconos[[textura.atlas.resource_path, textura.region]] = true
+			else:
+				iconos[textura.resource_path] = true
 	assert_eq(iconos.size(), 3, "Cada servicio tiene un icono distinto")
 	assert_eq(juego.vitrina.saldo.cifra.text, "10")
 	assert_true(juego.visitante.bloqueado)

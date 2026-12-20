@@ -451,7 +451,7 @@ func _actualizar_seleccion() -> void:
 	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(alternativa)
 	alternativa.focus_neighbor_left = alternativa.get_path_to(boton_confirmar if elegida >= 0 else alternativa)
 	alternativa.focus_neighbor_right = alternativa.get_path_to(alternativa)
-	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else _con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR)
+	boton_confirmar.text = _con_atajo("MARCA UNA CARTA", Acciones.ACEPTAR) if elegida < 0 else _con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR)
 	boton_omitir.text = "PASAR SIN CARTA"
 	aviso_volver.text = Acciones.rotulo_previo("cancelar selección" if elegida >= 0 else "conserva el recibo", Acciones.VOLVER)
 	if elegida >= 0:

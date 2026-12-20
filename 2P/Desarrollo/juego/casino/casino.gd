@@ -915,7 +915,7 @@ func _mostrar_recompensa(premio: int, dicho := "", recuperada := false) -> void:
 	# El espacio entre la segunda y la tercera carta deja libres el título y el sello postal.
 	var segunda: Control = recompensa.cartas[1]
 	var borde_derecho := (segunda.position.x + segunda.size.x + ultima.position.x) / 2.0 + 15.0
-	var ancla := Rect2(Vector2(borde_derecho, ultima.position.y), Vector2(1, ultima.size.y))
+	var ancla := Rect2(Vector2(borde_derecho, ultima.position.y - 7), Vector2(1, ultima.size.y))
 	_consejo("recompensa", Rect2(primera.position, ultima.position + ultima.size - primera.position), ancla)
 
 func _resolver_recompensa(indice: int) -> void:
