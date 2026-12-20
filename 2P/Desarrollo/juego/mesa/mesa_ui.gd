@@ -143,12 +143,16 @@ func _ready() -> void:
 		controlador.vista_actualizada.connect(presentar_proyeccion)
 		presentar_proyeccion(controlador.proyectar_vista())
 	boton_iniciar_pedir.grab_focus()
+	_tablero.animar_entrada(movimiento_reducido)
 	if debe_mostrar_reglas():
 		mostrar_reglas_iniciales.call_deferred()
 
 func activar_audio(servicio: AudioCasino) -> void:
 	# El volumen vive en Opciones del menú de pausa (I4-07); V sigue abriendo el panel aquí.
 	audio = servicio
+	if _respuesta != null:
+		_respuesta.audio = servicio
+	_tablero.vincular_audio(servicio)
 
 func _sonido() -> void:
 	if audio == null or revelacion.activa or modal.visible:
@@ -214,7 +218,7 @@ func _iniciar_revelacion() -> void:
 func _mostrar_carta_revelada(indice: int, datos: VistaPublicaMesa.Carta) -> void:
 	var reveladas := mano.revelar(indice, datos.a_diccionario())
 	if audio != null:
-		audio.reproducir(&"naipe")
+		audio.reproducir(&"mascara", 0.88 + minf(indice * 0.04, 0.24))
 	_lectura_titulo.text = "SUMA REVELADA"
 	_lectura.text = str(reveladas.suma) + (" + ?" if reveladas.ocultas > 0 else "")
 	_explicacion.text = "%s por revelar" % reveladas.ocultas if reveladas.ocultas > 0 else ""
@@ -240,7 +244,7 @@ func _reaccionar(previa: Dictionary, nueva: Dictionary) -> void:
 		var usadas := int(nueva.get("presupuesto", 0)) - int(nueva.get("campanadas", 0))
 		bocadillo.mostrar(CampanaCasino.NOMBRES.get(crupier, ""), linea.format({
 			"umbral": nueva.get("umbral_siguiente", nueva.get("umbral", 0)), "usadas": usadas,
-		}))
+		}), ReaccionesCrupier.tono(id))
 		break
 
 func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
@@ -259,6 +263,8 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 		var ultima := nueva_vista.ultima_mano
 		if ultima.quiebra: audio.reproducir(&"quiebra")
 		elif nueva_vista.victoria or "Punto exacto" in ultima.patrones: audio.reproducir(&"sello")
+		elif not ultima.patrones.is_empty(): audio.reproducir(&"patron")
+		if nueva_vista.terminado and not nueva_vista.victoria: audio.reproducir(&"derrota")
 		# I7-11: un objeto que actúa solo suena aparte, para notar que funcionó.
 		if not Lectura.objetos_activados(ultima).is_empty(): audio.reproducir(&"reliquia", 1.35)
 	var puntos_previos := _vista.puntos
@@ -278,6 +284,7 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 	_tablero.presentar_lectura(_vista, cartas, _hay_resultado_revelado())
 	_actualizar_orientacion()
 	franja_patrones.presentar(_vista)
+	_tablero.actualizar_ambiente(_vista, movimiento_reducido)
 	mano.objetivo.text = "Meta %s  ·  umbral %s" % [_vista.meta, _vista.umbral]
 	_sincronizar_consulta()
 	if not modal.visible:
@@ -286,6 +293,7 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 			_enfocar_accion_legal()
 	if recien_resuelta and not movimiento_reducido and not modal.visible:
 		_respuesta.celebrar(_vista, mano.fila.get_children(), puntos_previos)
+		franja_patrones.celebrar_aplicados(movimiento_reducido)
 	_mostrar_consejo(vista_previa, datos_nuevos)
 
 ## Un consejo del tutorial, una sola vez, señalando la parte de la mesa de la que habla.
@@ -352,6 +360,8 @@ func _presentar_regla(umbral_previo: int, mesa_previa: String) -> void:
 	var umbral := int(_vista.umbral)
 	if umbral_previo > 0 and umbral != umbral_previo and mesa_previa == str(_vista.mesa):
 		_respuesta.avisar_cambio_umbral(movimiento_reducido)
+		if audio != null:
+			audio.reproducir(&"umbral", 0.92)
 
 func _hay_resultado_revelado() -> bool:
 	if _vista.fase == "decision" or _vista.ultima_mano == null:
@@ -388,6 +398,7 @@ func _enviar(comando: RefCounted) -> void:
 	elif audio != null:
 		if comando is IniciarMano: audio.reproducir(&"campana")
 		elif comando is PedirCarta or comando is DevolverLlave: audio.reproducir(&"naipe")
+		elif comando is Plantarse: audio.reproducir(&"decision")
 
 func _iniciar_o_pedir() -> void:
 	if boton_iniciar_pedir.disabled:
@@ -485,11 +496,14 @@ func _cambiar_movimiento_reducido(reducido: bool) -> void:
 func establecer_movimiento_reducido(reducido: bool) -> void:
 	movimiento_reducido = reducido
 	bocadillo.movimiento_reducido = reducido
+	modal.movimiento_reducido = reducido
 	if reducido:
 		revelacion.terminar()
 		_respuesta.detener()
 		_respuesta.detener_aviso()
+		franja_patrones.detener_animaciones()
 		dial.detener()
+		_tablero.animar_entrada(true)
 	mano.establecer_movimiento_reducido(reducido)
 	if reducido:
 		_tablero.fijar_progreso(_vista.puntos)
@@ -537,8 +551,20 @@ func _actualizar_orientacion() -> void:
 			# Lo que daría plantarse ahora se lee junto a la suma, no dentro del botón.
 			var margen := _vista.umbral - resultado.total
 			var riesgo := "Margen hasta el umbral: %d" % margen
-			if margen <= 0:
-				riesgo = "Umbral exacto" if margen == 0 else "Superas el umbral por %d" % -margen
+			var color_riesgo := Piezas.MUTED
+			var color_suma := Piezas.MARFIL
+			if margen < 0:
+				riesgo = "Superas el umbral por %d" % -margen
+				color_riesgo = Color("f49c90")
+				color_suma = Color("f49c90")
+			elif margen == 0:
+				riesgo = "Umbral exacto"
+				color_riesgo = Color("f6d680")
+				color_suma = Color("f6d680")
+			elif margen <= 2:
+				color_riesgo = Color("f3bc70")
+			_explicacion.add_theme_color_override("font_color", color_riesgo)
+			_lectura.add_theme_color_override("font_color", color_suma)
 			_explicacion.text = "Plantarse: %s puntos\n%s" % [resultado.puntos, riesgo]
 			_explicacion.show()
 	elif _vista.terminado:

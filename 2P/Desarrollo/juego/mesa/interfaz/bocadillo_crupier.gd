@@ -6,12 +6,20 @@ const Piezas := preload("res://mesa/piezas_mesa.gd")
 const DURACION := 3.0
 const ANCHO := 336.0
 const FUNDIDO := 0.16
+const ESTILOS_TONO := {
+	"neutral": {"fondo": Color(0.95, 0.90, 0.79, 0.97), "borde": Color("d5b578"), "nombre": Color("6b5426")},
+	"triunfo": {"fondo": Color(0.98, 0.94, 0.82, 0.98), "borde": Color("f0c96e"), "nombre": Color("7a5514")},
+	"tension": {"fondo": Color(0.97, 0.89, 0.85, 0.98), "borde": Color("cf7366"), "nombre": Color("7d2e24")},
+	"misterio": {"fondo": Color(0.93, 0.89, 0.95, 0.98), "borde": Color("b98ec4"), "nombre": Color("583666")},
+}
 
 var nombre: Label
 var texto: Label
 var _fondo: Panel
 var _cola: Polygon2D
 var _restante := 0.0
+var _tono_actual := "neutral"
+var _desplazamiento_y := 0.0
 var movimiento_reducido := false
 
 func _ready() -> void:
@@ -35,8 +43,16 @@ func _ready() -> void:
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hide()
 
-## Muestra la línea del crupier; la anterior se sustituye.
-func mostrar(quien: String, linea: String) -> void:
+## Muestra la línea del crupier; la anterior se sustituye. `tono` contextualiza el borde y fondo.
+func mostrar(quien: String, linea: String, tono := "neutral") -> void:
+	_tono_actual = tono if ESTILOS_TONO.has(tono) else "neutral"
+	var paleta: Dictionary = ESTILOS_TONO[_tono_actual]
+	var estilo := _fondo.get_theme_stylebox("panel") as StyleBoxFlat
+	if estilo != null:
+		estilo.bg_color = paleta.fondo
+		estilo.border_color = paleta.borde
+	_cola.color = paleta.fondo
+	nombre.add_theme_color_override("font_color", paleta.nombre)
 	nombre.text = quien.to_upper()
 	texto.size = Vector2(ANCHO - 28, 0)
 	texto.text = linea
@@ -49,20 +65,34 @@ func mostrar(quien: String, linea: String) -> void:
 	# La cola apunta hacia abajo, hacia el rostro del retrato.
 	_cola.polygon = PackedVector2Array([Vector2(ANCHO * 0.38, size.y - 1), Vector2(ANCHO * 0.38 + 22, size.y - 1), Vector2(ANCHO * 0.38 + 6, size.y + 14)])
 	_restante = DURACION
+	_desplazamiento_y = 0.0 if movimiento_reducido else 8.0
+	_aplicar_desplazamiento(_desplazamiento_y)
 	modulate.a = 1.0 if movimiento_reducido else 0.0
 	show()
 
 func ocultar() -> void:
 	_restante = 0.0
+	_desplazamiento_y = 0.0
+	_aplicar_desplazamiento(0.0)
 	hide()
+
+func _aplicar_desplazamiento(dy: float) -> void:
+	_fondo.position.y = dy
+	_cola.position.y = dy
+	nombre.position.y = 8.0 + dy
+	texto.position.y = 26.0 + dy
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	_restante -= delta
 	if _restante <= 0.0:
+		_aplicar_desplazamiento(0.0)
 		hide()
 	elif movimiento_reducido:
 		modulate.a = 1.0
+		_aplicar_desplazamiento(0.0)
 	else:
+		var progreso_entrada := clampf((DURACION - _restante) / FUNDIDO, 0.0, 1.0)
 		modulate.a = clampf(minf(DURACION - _restante, _restante) / FUNDIDO, 0.0, 1.0)
+		_aplicar_desplazamiento(lerpf(8.0, 0.0, progreso_entrada))
