@@ -13,6 +13,9 @@ var ip: LineEdit
 var _cuerpo := Control.new()
 var _confirmando := false
 var _ultimo := -1
+var _practica_completa := false
+var _partida_iniciada := false
+var _partida_finalizada := false
 var _fila := HBoxContainer.new()
 
 const Escenario := preload("res://duelo/escenario.gd")
@@ -34,10 +37,12 @@ func preparar(modo: String, sonidos: AudioCasino) -> void:
 	_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fila.add_theme_constant_override("separation", 14)
 	if modo == "practica":
+		RegistroPiloto.practica("apertura")
 		practica = ControladorMesa.new()
 		add_child(practica)
 		_ensayar(0)
 	else:
+		RegistroPiloto.lan("apertura")
 		_sala()
 
 func _limpiar(nodo: Node) -> void:
@@ -129,6 +134,11 @@ func _mostrar_cartas(cartas: Array) -> void:
 		audio.reproducir(&"naipe")
 
 func _ensayar(destino: int) -> void:
+	if destino == 3 and not _practica_completa:
+		_practica_completa = true
+		RegistroPiloto.practica("finalizacion")
+	elif destino == 1 and paso == 3:
+		RegistroPiloto.practica("repeticion")
 	leccion_avanzada = false
 	paso = destino
 	# Reconstrucción determinista para poder deshacer sin alterar la campaña.
@@ -256,6 +266,8 @@ func _iniciar_leccion_avanzada() -> void:
 	_pintar_leccion_avanzada()
 
 func _actuar_leccion_avanzada(accion: String) -> void:
+	if accion == "repetir":
+		RegistroPiloto.practica("repeticion")
 	if accion == "terminar":
 		volver.emit()
 		return
@@ -308,6 +320,10 @@ func _conectar_dispositivo_duelo() -> void:
 		DispositivoEntrada.cambiado.connect(_actualizar_atajos_duelo)
 
 func _exit_tree() -> void:
+	if practica != null:
+		RegistroPiloto.practica("salida")
+	else:
+		RegistroPiloto.lan("salida")
 	if DispositivoEntrada.cambiado.is_connected(_actualizar_atajos_duelo):
 		DispositivoEntrada.cambiado.disconnect(_actualizar_atajos_duelo)
 
@@ -405,6 +421,8 @@ func _al_salir_rival_en_final() -> void:
 		_refrescar(sesion.datos)
 
 func _sala(aviso := "", foco_modo := "") -> void:
+	_partida_iniciada = false
+	_partida_finalizada = false
 	_conectar_dispositivo_duelo()
 	if is_instance_valid(ip) and not ip.text.strip_edges().is_empty():
 		_ultima_ip = ip.text.strip_edges()
@@ -465,7 +483,9 @@ func _conectar(anfitrion: bool) -> void:
 	sesion = Sesion.new()
 	add_child(sesion)
 	sesion.actualizada.connect(_refrescar)
-	sesion.cerrada.connect(_sala)
+	sesion.cerrada.connect(func(aviso: String) -> void:
+		RegistroPiloto.lan("desconexion")
+		_sala(aviso))
 	sesion.rival_salio_final.connect(_al_salir_rival_en_final)
 	var error := sesion.crear(Sesion.PUERTO, _modo_duelo) if anfitrion else sesion.unirse(destino)
 	if error != OK:
@@ -488,6 +508,13 @@ func _conectar(anfitrion: bool) -> void:
 	_volver("‹  Cancelar", _cancelar_espera).grab_focus()
 
 func _refrescar(v: Dictionary) -> void:
+	if v.fin and not _partida_finalizada:
+		RegistroPiloto.lan("finalizacion")
+		_partida_finalizada = true
+	elif not v.fin and v.turno != -1 and (not _partida_iniciada or _partida_finalizada):
+		RegistroPiloto.lan("revancha" if _partida_finalizada else "inicio")
+		_partida_finalizada = false
+		_partida_iniciada = true
 	if _confirmando and not v.fin:
 		return
 	_confirmando = false

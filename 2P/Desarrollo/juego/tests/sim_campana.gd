@@ -15,6 +15,7 @@ extends SceneTree
 ##   --recompensas        toma la carta de menor valor efectivo; --sin-vela desactiva la Vela de Racha ×2.
 ##   --fichas-custodio    cobra las fichas del Custodio en vez de elegir una carta u omitir.
 ##   --cobro-custodio=4  compara +4 con el cobro vigente, solo con --fichas-custodio.
+##   --cobrar-tres-sellos añade el cobro simulado de +3 en el segundo y tercer sello
 ##   --economia-i14      imprime primera compra, saldo de salida y eliminaciones por mesa.
 ##
 ## Todas las variantes usan las mismas semillas: la semilla n baraja igual cada mesa en cada estrategia.
@@ -108,6 +109,7 @@ func _init() -> void:
 			quit(1)
 			return
 	extras["cobro_custodio"] = cobro_custodio
+	extras["cobrar_tres"] = argumentos.has("--cobrar-tres-sellos")
 	var estrategias: Array = []
 	if grupo == "todas":
 		for nombre: String in ["i702", "i703"]: estrategias.append_array(GRUPOS[nombre])
@@ -258,7 +260,10 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 				+ int(extras.get("exacto", 0)) * m.exactos)
 		if c.hay_recompensa():
 			var eleccion := -1
-			if indice == 0 and cobrar_fichas:
+			if indice in [1, 2] and extras.get("cobrar_tres", false):
+				# Alternativa experimental a tomar carta, fuera de la economía de producción.
+				c.ingresar(CampanaCasino.FICHAS_CUSTODIO)
+			elif indice == 0 and cobrar_fichas:
 				eleccion = CampanaCasino.COBRAR_RECOMPENSA
 			elif tomar_cartas:
 				eleccion = _carta_menor(c.opciones_recompensa())

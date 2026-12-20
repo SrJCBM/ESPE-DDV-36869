@@ -20,6 +20,8 @@ func _foto(id: String) -> void:
 		quit(1)
 
 func _probar() -> void:
+	if OS.get_cmdline_user_args().has("i14"):
+		directorio = "res://exportaciones/qa/i14/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directorio))
 	var args := OS.get_cmdline_user_args()
 	if args.has("exacta"):

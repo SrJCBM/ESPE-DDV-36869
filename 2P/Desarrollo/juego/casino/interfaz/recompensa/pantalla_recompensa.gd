@@ -231,7 +231,7 @@ func _construir_botones() -> void:
 	boton_confirmar.pressed.connect(_confirmar)
 	boton_omitir = _boton(_con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER), Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
 	boton_omitir.pressed.connect(func() -> void: _resolver(CampanaCasino.PASAR_RECOMPENSA))
-	boton_fichas = _boton("COBRAR +%d FICHAS" % CampanaCasino.FICHAS_CUSTODIO, Vector2(CONTENIDO.position.x + 600, 676), Vector2(220, 52), false)
+	boton_fichas = _boton("COBRAR +%d FICHAS" % CampanaCasino.FICHAS_CUSTODIO, Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
 	boton_fichas.pressed.connect(func() -> void:
 		if visible and boton_fichas.visible:
 			_resolver(CampanaCasino.COBRAR_RECOMPENSA)
@@ -307,7 +307,7 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	titulo_detalle.add_theme_font_size_override("font_size", Tipografia.lectura(22))
 	_premio.text = "Premio ya acreditado (+%s fichas)" % premio if premio > 0 else "Premio ya acreditado"
 	if ofrece_fichas:
-		_premio.text += "   ·   Cobro opcional: %d → %d fichas" % [_saldo, _saldo + CampanaCasino.FICHAS_CUSTODIO]
+		boton_fichas.text = "COBRAR +%d FICHAS    ·    %d → %d" % [CampanaCasino.FICHAS_CUSTODIO, _saldo, _saldo + CampanaCasino.FICHAS_CUSTODIO]
 	_baraja.clear()
 	for palo in Palos.TODOS: _baraja[palo] = 0
 	for carta in baraja:

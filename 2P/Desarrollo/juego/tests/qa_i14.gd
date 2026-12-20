@@ -2,6 +2,7 @@ extends Node
 ## La escena sola deja el desenlace D abierto para inspección en MCP.
 ## -- serie recorre los seis cierres a 100 y 140 % y prueba la baraja.
 const DESTINO := "res://exportaciones/qa/i14/"
+@export var portada := false
 var juego
 var fallos := 0
 
@@ -42,6 +43,14 @@ func _probar() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DESTINO))
 	AjustesJuego.ruta = "user://qa_i14.cfg"
 	AjustesJuego.guardar_movimiento_reducido(true)
+	if portada:
+		await _nuevo()
+		juego.abrir_inicio()
+		return
+	if OS.get_cmdline_user_args().has("1080"):
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		get_window().size = Vector2i(1920, 1080)
+		await get_tree().process_frame
 	var serie := OS.get_cmdline_user_args().has("serie")
 	for escala in [100, 140]:
 		AjustesJuego.guardar_lectura("tamano_texto", escala)
@@ -62,6 +71,22 @@ func _probar() -> void:
 			await _foto("balance_%s_%d" % [id, escala])
 			_comprobar(juego.libro.lista.is_visible_in_tree(), "Balance " + id)
 			_comprobar(juego.libro.primero.get_global_rect().end.y <= juego.libro.get_global_rect().end.y, "Botón " + id)
+	await _nuevo()
+	juego.abrir_inicio()
+	juego.menu.abrir("practica")
+	var panel = juego.menu.especial
+	panel._ensayar(3)
+	panel._iniciar_leccion_avanzada()
+	panel._actuar_leccion_avanzada("plantarse")
+	for accion in ["llaves", "conservar", "llaves", "devolver", "oferta", "carta", "oferta", "cobrar", "retirar", "libre", "libre_plantarse"]:
+		panel._actuar_leccion_avanzada(accion)
+		await _foto("tutorial_" + accion)
+		if accion == "devolver":
+			_comprobar(panel.practica.partida.puntos > 0, "Cambio de Llave")
+		if accion == "conservar":
+			_comprobar(panel.practica.partida.quiebras == 1, "Quiebra por conservar")
+	panel._actuar_leccion_avanzada("terminar")
+	_comprobar(not juego.campana.recibida, "Progreso durante ensayo")
 	await _nuevo()
 	juego._entregar()
 	juego._cerrar()
