@@ -181,6 +181,73 @@ func _botones_practica(opciones: Array, centro: int, y: int) -> void:
 		if i == 0:
 			b.grab_focus()
 
+func _ejercicio_llave(accion: String) -> void:
+	if accion == "llaves":
+		practica.reiniciar(14)
+		practica.partida.mazo.clear()
+		for pieza in [[Palos.LLAVES, 10], [Palos.VELAS, 8], [Palos.VELAS, 9]]:
+			practica.partida.mazo.append(FabricaCartas.crear_carta(pieza[0], pieza[1]))
+		practica.procesar_comando(IniciarMano.new())
+	else:
+		if accion == "devolver":
+			LeccionAvanzada.actuar(practica, "llave")
+		LeccionAvanzada.actuar(practica, "plantarse")
+	var mano := Ronda.mano_publica(practica)
+	var inicio := accion == "llaves"
+	var devuelta := accion == "devolver"
+	var frase := "«Has superado 17. Puedes devolver una Llave y tomar su reemplazo sin gastar otra campanada.»"
+	if not inicio:
+		frase = "«La Llave volvió al fondo. La siguiente carta era un nueve. Esta vez salió bien.»" if devuelta else "«Conservaste la Llave y cerraste con 18. Prueba a devolverla antes de plantarte.»"
+	_pintar_ejercicio({"cartas":mano.cartas, "cara":1 if inicio else (3 if devuelta else 2),
+		"dialogo":frase, "cuenta":"10 + 8 = 18" if inicio else "%d  ·  %d puntos" % [mano.minimo, mano.ultimo],
+		"pista":"Un cambio por mano. No eliges la carta que llega.", "quiebra":not devuelta,
+		"botones":[["Devolver Llave","devolver"],["Plantarse","conservar"]] if inicio else [["El recibo","oferta"],["Repetir","llaves"]]}, "La segunda oportunidad")
+
+func _ejercicio_compra(accion: String) -> void:
+	var bonus := CampanaCasino.FICHAS_CUSTODIO
+	var precio: int = CampanaCasino.TIENDA.buscar("eliminar").precio
+	var saldo := precio - 1
+	var oferta := accion == "oferta"
+	var carta := accion == "carta"
+	var retiro := accion == "retirar"
+	var opciones := [["Añadir carta","carta"], ["Cobrar +%d" % bonus,"cobrar"]]
+	var frase := "«Te ofrezco una Vela o %d fichas. Retirar una carta en el Gabinete cuesta %d. ¿Qué te conviene?»" % [bonus, precio]
+	if not oferta:
+		opciones = [["Otra elección","oferta"],["Mano libre","libre"]]
+		if carta:
+			frase = "«Otra Vela favorece las combinaciones de su palo. Todavía te falta una ficha para retirar una carta.»"
+		else:
+			saldo += bonus
+			if retiro:
+				saldo -= precio
+				frase = "«Vera retiró la Vela. Ahora hay una carta menos en el mazo. Es un ensayo, tu partida sigue intacta.»"
+			else:
+				frase = "«Ahora puedes retirar una carta. También puedes guardar las fichas y jugar una mano libre.»"
+				opciones.push_front(["Retirar −%d" % precio,"retirar"])
+	var ejemplo := [{"palo":Palos.VELAS, "valor":4,"valor_efectivo":4,"oculta":false}]
+	_pintar_ejercicio({"cartas":[] if retiro else ejemplo, "cara":3 if not oferta else 1,
+		"dialogo":frase, "cuenta":"Saldo de ensayo   ·   %d fichas" % saldo,
+		"pista":"Baraja de ejemplo   ·   %d cartas" % (25 if carta else (23 if retiro else 24)), "quiebra":false,
+		"botones":opciones}, "La cuenta de Vera")
+
+func _mano_libre(accion: String) -> void:
+	if accion == "libre":
+		practica.reiniciar()
+		practica.procesar_comando(IniciarMano.new())
+	else:
+		LeccionAvanzada.actuar(practica, accion.trim_prefix("libre_"))
+	var mano := Ronda.mano_publica(practica)
+	var vista := practica.obtener_vista()
+	var fin: bool = vista.fase != "decision"
+	var opciones := [["Plantarse","libre_plantarse"]]
+	if mano.pedir: opciones.push_front(["Pedir","libre_pedir"])
+	if not vista.llaves_disponibles.is_empty(): opciones.append(["Devolver","libre_llave"])
+	var suma := str(mano.minimo) if mano.minimo == mano.maximo else "%d a %d" % [mano.minimo, mano.maximo]
+	_pintar_ejercicio({"cartas":mano.cartas, "cara":1 if not fin else (2 if mano.ultimo == 0 else 3),
+		"dialogo":"«Esta vez tú decides.»" if not fin else "«¿Qué harías si te repartiera otra mano?»",
+		"cuenta": suma if not fin else "%s  ·  %d puntos" % [suma, mano.ultimo], "pista":"Ensayo sin coste en tu campaña.",
+		"quiebra":fin and mano.ultimo == 0, "botones":[["Otra mano","libre"],["Terminar","terminar"]] if fin else opciones}, "Una mano a solas")
+
 func _iniciar_leccion_avanzada() -> void:
 	leccion_avanzada = true
 	LeccionAvanzada.preparar(practica)
@@ -192,6 +259,15 @@ func _actuar_leccion_avanzada(accion: String) -> void:
 	if accion == "terminar":
 		volver.emit()
 		return
+	if accion in ["llaves", "devolver", "conservar"]:
+		_ejercicio_llave(accion)
+		return
+	if accion in ["oferta", "cobrar", "carta", "retirar"]:
+		_ejercicio_compra(accion)
+		return
+	if accion.begins_with("libre"):
+		_mano_libre(accion)
+		return
 	var sonido := LeccionAvanzada.actuar(practica, accion)
 	if audio and sonido != &"":
 		audio.reproducir(sonido)
@@ -199,11 +275,16 @@ func _actuar_leccion_avanzada(accion: String) -> void:
 
 func _pintar_leccion_avanzada() -> void:
 	var datos := LeccionAvanzada.presentacion(practica)
+	if datos.resuelta:
+		datos.botones = [["Las Llaves", "llaves"], ["Repetir", "repetir"], ["Terminar", "terminar"]]
+	_pintar_ejercicio(datos, "Relojes y Máscaras")
+
+func _pintar_ejercicio(datos: Dictionary, titulo: String) -> void:
 	_limpiar(_cuerpo)
 	escenario.cambiar("practica", int(datos.cara))
 	_mostrar_cartas(datos.cartas)
 	_letra("M E S A   D E   P R Á C T I C A   ·   O P C I O N A L",Rect2(534,20,705,40),17,Escenario.ORO)
-	_letra("La segunda lección",Rect2(515,51,762,92),62,Libro.PAPEL,true)
+	_letra(titulo,Rect2(515,51,762,92),52,Libro.PAPEL,true)
 	_letra("17",Rect2(1240,52,108,60),52,Libro.PAPEL,true)
 	_letra("UMBRAL",Rect2(1240,106,108,28),16,Escenario.ORO)
 	_letra("EL CUSTODIO",Rect2(80,565,395,37),19,Escenario.VINO,false,true)
