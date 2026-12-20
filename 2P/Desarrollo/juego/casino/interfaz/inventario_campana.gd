@@ -31,7 +31,7 @@ func presentar(campana: CampanaCasino) -> void:
 		palos.append("%s %d" % [Palos.NOMBRES[palo], datos_baraja.por_palo[palo]])
 	_estadistica("PalosBaraja", " · ".join(palos))
 	if campana.activa.is_empty() and datos_baraja.total > 0:
-		_estadistica("ValoresBaraja", "Valor efectivo medio %.2f · Cartas de 8 o más %d/%d (%.0f %%)" % [
+		_estadistica("ValoresBaraja", "Valor efectivo medio %.2f · 8 o más · %d/%d (%.0f%%)" % [
 			datos_baraja.media, datos_baraja.altas, datos_baraja.total, datos_baraja.porcentaje_altas])
 
 	add_child(Libro.rotulo("OBJETOS", 13, Libro.ORO))

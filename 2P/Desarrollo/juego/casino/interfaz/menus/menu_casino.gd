@@ -272,6 +272,8 @@ func abrir(nombre: String) -> void:
 			_separador()
 			_boton("Ver los controles", abrir.bind("controles"))
 			_boton("Glosario", abrir.bind("glosario"))
+			if _raiz == "inicio":
+				_boton("Práctica guiada", abrir.bind("practica"))
 			_boton("Volver", abrir.bind(_raiz))
 			if desde == "controles":
 				botones[0].grab_focus()

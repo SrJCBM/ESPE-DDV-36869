@@ -300,7 +300,13 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 func _mostrar_consejo(previa: Dictionary, nueva: Dictionary) -> void:
 	if not consejos or modal.visible:
 		return
-	var id := Consejos.en_mesa(previa, nueva, AjustesJuego.consejos_vistos())
+	var vistos := AjustesJuego.consejos_vistos()
+	var id := Consejos.en_mesa(previa, nueva, vistos)
+	if id.is_empty() and not nueva.terminado:
+		if boton_lente.visible and not boton_lente.disabled and not vistos.has("lente"):
+			id = "lente"
+		elif boton_desglose.visible and previa.get("fase") == "decision" and not vistos.has("desglose"):
+			id = "desglose"
 	if id.is_empty():
 		return
 	var objetivo: Rect2
@@ -312,6 +318,8 @@ func _mostrar_consejo(previa: Dictionary, nueva: Dictionary) -> void:
 		"mascara": objetivo = C.LECTURA_TITULO.merge(C.EXPLICACION)
 		"quiebra": objetivo = C.RESULTADO
 		"patron": objetivo = _rect_en_lienzo(franja_patrones)
+		"lente": objetivo = _rect_en_lienzo(boton_lente)
+		"desglose": objetivo = _rect_en_lienzo(boton_desglose)
 		"campanadas": objetivo = _rect_en_lienzo(dial)
 		_: return
 	AjustesJuego.marcar_consejo(id)

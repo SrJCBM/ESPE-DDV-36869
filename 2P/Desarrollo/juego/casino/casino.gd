@@ -808,6 +808,8 @@ func _mostrar_recompensa(premio: int, dicho := "") -> void:
 
 func _resolver_recompensa(indice: int) -> void:
 	if campana.resolver_recompensa(indice):
+		var eleccion := "carta" if indice >= 0 else ("fichas" if indice == CampanaCasino.COBRAR_RECOMPENSA else "omitir")
+		piloto.evento("recompensa", eleccion, campana.saldo)
 		audio.reproducir(&"naipe" if indice >= 0 else &"interfaz")
 		recompensa.hide()
 		_cerrar()

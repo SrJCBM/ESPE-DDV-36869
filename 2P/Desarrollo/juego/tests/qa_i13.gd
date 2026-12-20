@@ -25,13 +25,85 @@ func _probar() -> void:
 	rol = args[0] if args.size() else "practica"
 	salida = args.has("salida")
 	AjustesJuego.ruta = "user://qa_i13_" + rol + ".cfg"
-	AjustesJuego.guardar_lectura("tamano_texto", 140)
+	AjustesJuego.guardar_lectura("tamano_texto", 100 if args.has("normal") else 140)
+	for mando in Input.get_connected_joypads():
+		print("Mando detectado por Godot: ", Input.get_joy_name(mando))
 	juego = load("res://casino/casino.tscn").instantiate()
 	juego.guardado_activo = false
 	root.add_child(juego)
 	juego.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	juego.abrir_inicio()
 	await process_frame
+	if rol == "mando":
+		await _boton(JOY_BUTTON_DPAD_DOWN)
+		await _boton(JOY_BUTTON_A)
+		print("Mando simulado: ", juego.menu.pantalla)
+		if juego.menu.pantalla != "practica":
+			_cerrar(1)
+			return
+		await _boton(JOY_BUTTON_A)
+		var avance: int = juego.menu.especial.paso
+		await _boton(JOY_BUTTON_B)
+		print("Paso ", avance, " y regreso a ", juego.menu.pantalla)
+		_cerrar(0 if avance == 1 and juego.menu.pantalla == "inicio" else 1)
+		return
+	if rol == "campana":
+		juego._reanudar()
+		juego._entregar()
+		juego._cerrar()
+		juego.entrar("custodio")
+		juego.campana.historia["decision.m1"] = "rechazar"
+		juego._presentar_jefe()
+		juego._solicitud("tomar_asiento")
+		var mesa = juego.mesa
+		mesa.modal.hide()
+		mesa.controlador.partida.mazo.clear()
+		for valor in [2, 3, 4, 8]:
+			mesa.controlador.partida.mazo.append(FabricaCartas.crear_carta("velas", valor))
+		mesa.boton_iniciar_pedir.pressed.emit()
+		await create_timer(0.5).timeout
+		mesa.boton_iniciar_pedir.pressed.emit()
+		await create_timer(0.5).timeout
+		mesa.boton_iniciar_pedir.pressed.emit()
+		await create_timer(0.5).timeout
+		await _foto("mano")
+		mesa.boton_plantarse.pressed.emit()
+		await create_timer(1.3).timeout
+		await _foto("puntos")
+		mesa.boton_iniciar_pedir.pressed.emit()
+		await create_timer(1.3).timeout
+		for i in 120:
+			if juego.recompensa.visible and not juego.recompensa.cartas[-1]._vista.oculta:
+				break
+			await process_frame
+		await create_timer(0.45).timeout
+		await _foto("premio")
+		if not juego.recompensa.visible or juego.recompensa.cartas[-1]._vista.oculta:
+			printerr("No se revelaron las cartas de recompensa")
+			_cerrar(1)
+			return
+		var saldo: int = juego.campana.saldo
+		juego.recompensa.boton_fichas.pressed.emit()
+		if juego.campana.saldo != saldo + 3:
+			printerr("Saldo incorrecto")
+			_cerrar(1)
+			return
+		juego._cerrar()
+		juego.menu.abrir("pausa")
+		juego.menu.abrir("inventario")
+		await _foto("inventario")
+		juego._reanudar()
+		juego.entrar("tienda")
+		juego.tienda()
+		await process_frame
+		for ficha in juego.vitrina.fichas:
+			if ficha.id == "lente":
+				ficha.pressed.emit()
+		juego.vitrina.detalle.boton_comprar.pressed.emit()
+		await create_timer(0.55).timeout
+		await _foto("compra")
+		_cerrar(0)
+		return
 	if rol == "practica":
 		await _foto("portada")
 		juego.menu.abrir("practica")
@@ -79,3 +151,11 @@ func _cerrar(codigo: int) -> void:
 	juego.queue_free()
 	AjustesJuego.borrar()
 	quit(codigo)
+
+func _boton(indice: JoyButton) -> void:
+	for presionado in [true, false]:
+		var evento := InputEventJoypadButton.new()
+		evento.button_index = indice
+		evento.pressed = presionado
+		Input.parse_input_event(evento)
+		for i in 4: await process_frame

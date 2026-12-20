@@ -300,6 +300,19 @@ func _confirmar() -> void:
 	if not encargo.is_empty():
 		resultado += " · " + encargo
 	confirmacion.text = resultado
+	if not AjustesJuego.movimiento_reducido():
+		for i in mini(3, objeto.precio):
+			var ficha := TextureRect.new()
+			ficha.texture = preload("res://recursos/hud/ficha_casino.png")
+			ficha.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ficha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ficha.size = Vector2(30, 30)
+			ficha.position = saldo.position
+			add_child(ficha)
+			var viaje := ficha.create_tween().set_parallel()
+			viaje.tween_property(ficha, "position", Vector2(1340, 490), 0.36).set_delay(i * 0.06).set_trans(Tween.TRANS_QUAD)
+			viaje.tween_property(ficha, "modulate:a", 0.0, 0.16).set_delay(0.20 + i * 0.06)
+			viaje.chain().tween_callback(ficha.queue_free)
 	compra_realizada.emit(vendido)
 	_actualizar()
 	_volver_al_catalogo()

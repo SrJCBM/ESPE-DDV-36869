@@ -72,11 +72,16 @@ func celebrar(vista: VistaPublicaMesa, cartas: Array, puntos_previos: int) -> vo
 		for i in range(cartas.size()):
 			cartas[i].celebrar(DURACION_CUENTA * 0.45 + minf(i * 0.04, 0.2), 16.0, 1.06)
 	elif not mano.patrones.is_empty():
+		var participantes := {}
+		for patron in mano.patrones:
+			for indice in mano.indices_del_patron(patron):
+				participantes[indice] = true
 		for i in range(cartas.size()):
-			cartas[i].celebrar(DURACION_CUENTA * 0.45 + minf(i * 0.04, 0.2), 10.0, 1.035)
+			if participantes.has(i):
+				cartas[i].celebrar(DURACION_CUENTA * 0.45 + minf(i * 0.04, 0.2), 10.0, 1.035)
 
 func _resumen_patrones(mano: VistaPublicaMesa.Resultado) -> String:
-	var partes := PackedStringArray()
+	var partes := PackedStringArray(["%d × %d" % [mano.total, mano.multiplicador]])
 	for nombre in mano.patrones:
 		var etiqueta := "EXACTO" if nombre == "Punto exacto" else str(nombre).to_upper()
 		partes.append("%s +%s" % [etiqueta, int(mano.bonos.get(nombre, 0))])

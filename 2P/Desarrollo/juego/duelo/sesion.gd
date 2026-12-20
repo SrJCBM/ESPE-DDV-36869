@@ -97,7 +97,10 @@ func _process(delta: float) -> void:
 			if not accion is String or accion not in ["pedir", "plantarse", "listo", "salir"]:
 				_perdida()
 				return
-			if accion == "salir" or mensaje.get("revision") == ronda.revision or accion == "listo":
+			if not mensaje.get("revision") is float:
+				_perdida()
+				return
+			if accion == "salir" or mensaje.revision == ronda.revision or accion == "listo":
 				ronda.actuar(1, accion)
 			_publicar()
 		else:
@@ -119,6 +122,8 @@ func _vista_valida(v: Dictionary) -> bool:
 		return false
 	for c in v.cartas:
 		if not c is Dictionary or not c.get("oculta") is bool or not c.get("palo") is String:
+			return false
+		if not Palos.es_valido(c.palo):
 			return false
 		if not c.oculta:
 			if not c.get("valor") is float or not c.get("valor_efectivo") is float:

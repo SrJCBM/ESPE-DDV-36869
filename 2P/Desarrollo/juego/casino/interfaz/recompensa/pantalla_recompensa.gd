@@ -40,6 +40,8 @@ var _barras: Dictionary = {}
 var _cifras: Dictionary = {}
 var _cifra_total: Label
 var _retrato: TextureRect
+var _sello := TextureRect.new()
+var _estampado: Tween
 var _cabecera: Label
 var _titulo: Label
 var _premio: Label
@@ -123,6 +125,13 @@ func _construir_crupier() -> void:
 	add_child(dicho)
 
 func _construir_cabecera() -> void:
+	_sello.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sello.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_sello.size = Vector2(72, 72)
+	_sello.pivot_offset = _sello.size * 0.5
+	_sello.position = Vector2(1236, 82)
+	_sello.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sello)
 	_cabecera = Libro.rotulo("", 14, Libro.ORO)
 	_cabecera.position = Vector2(CONTENIDO.position.x, 84)
 	add_child(_cabecera)
@@ -260,6 +269,16 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	_retrato.texture = load(RETRATOS.get(jefe, "res://casino/arte/personaje_%s.webp" % jefe))
 	_nombre_jefe.text = str(CampanaCasino.NOMBRES.get(jefe, "")).to_upper()
 	_ajustar_dicho(frase)
+	if _estampado and _estampado.is_valid():
+		_estampado.kill()
+	_sello.visible = jefe in ["custodio", "recaudador", "coleccionista"]
+	if _sello.visible:
+		_sello.texture = load("res://recursos/hud/sello_%s.png" % jefe)
+		_sello.scale = Vector2.ONE
+		if not movimiento_reducido:
+			_sello.scale = Vector2.ONE * 1.55
+			_estampado = create_tween()
+			_estampado.tween_property(_sello, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_cabecera.text = "MESA SUPERADA  ·  SELLO %s DE 4" % ["I", "II", "III", "IV"][clampi(superadas - 1, 0, 3)]
 	var ofrece_fichas := not opciones.is_empty() and CampanaCasino.ofrece_fichas(superadas)
 	_titulo.text = "Una carta o fichas" if ofrece_fichas else "Una carta de la casa"

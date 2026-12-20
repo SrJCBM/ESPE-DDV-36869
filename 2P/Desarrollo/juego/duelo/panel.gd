@@ -84,7 +84,7 @@ func _acciones(opciones: Array) -> void:
 		if audio:
 			audio.vincular_boton(boton)
 		fila.add_child(boton)
-		if fila.get_child_count() == 1:
+		if fila.get_child_count() == 1 and boton.text != "Abandonar":
 			Libro.estilizar_primario(boton)
 			boton.grab_focus()
 
