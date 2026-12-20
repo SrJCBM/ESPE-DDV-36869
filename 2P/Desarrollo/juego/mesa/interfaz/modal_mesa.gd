@@ -9,6 +9,9 @@ signal foco_requerido
 
 var panel := Panel.new()
 var contenido := Control.new()
+var movimiento_reducido := false
+var _sombra: ColorRect
+var _transicion: Tween
 var _foco_anterior: Control
 var _focos_suspendidos: Dictionary = {}
 
@@ -16,10 +19,10 @@ func _ready() -> void:
 	size = get_parent().size
 	hide()
 	DispositivoEntrada.cambiado.connect(_rotular_cierre)
-	var sombra := ColorRect.new()
-	sombra.color = Color(0.008, 0.025, 0.018, 0.93)
-	sombra.size = size
-	add_child(sombra)
+	_sombra = ColorRect.new()
+	_sombra.color = Color(0.008, 0.025, 0.018, 0.93)
+	_sombra.size = size
+	add_child(_sombra)
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color("10291e")
 	estilo.border_color = Piezas.ORO
@@ -45,11 +48,27 @@ func abrir(titulo: String, caja: Rect2 = MARCO_NORMAL) -> void:
 		contenido.remove_child(nodo)
 		nodo.queue_free()
 	Piezas.etiqueta(contenido, titulo, Rect2(32, 22, 660, 54), 32, Piezas.ORO, true)
+	_detener_transicion()
 	show()
+	if not movimiento_reducido and is_inside_tree():
+		panel.pivot_offset = panel.size * 0.5
+		panel.scale = Vector2(0.97, 0.97)
+		modulate.a = 0.0
+		_transicion = create_tween().set_parallel(true)
+		_transicion.tween_property(self, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_transicion.tween_property(panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _detener_transicion() -> void:
+	if _transicion != null and _transicion.is_valid():
+		_transicion.kill()
+	_transicion = null
+	modulate.a = 1.0
+	panel.scale = Vector2.ONE
 
 func cerrar() -> void:
 	if not visible:
 		return
+	_detener_transicion()
 	hide()
 	for control in _focos_suspendidos:
 		if is_instance_valid(control):

@@ -7,6 +7,20 @@ const META_CERCA := 0.85
 const MAXIMO_CARACTERES := 90
 const PATRONES := {"Punto exacto": "punto_exacto", "Al filo": "al_filo",
 	"Racha": "racha", "Ascenso": "ascenso", "Mano larga": "mano_larga"}
+## Clasificación tonal para contextualizar el bocadillo del crupier (I13).
+const TONOS := {
+	"punto_exacto": "triunfo", "al_filo": "triunfo", "racha": "triunfo",
+	"ascenso": "triunfo", "mano_larga": "triunfo", "victoria": "triunfo",
+	"meta_cerca": "triunfo", "moneda": "triunfo", "prudente": "triunfo", "corona": "triunfo",
+	"quiebra": "tension", "derrota": "tension", "pedir_arriesgado": "tension",
+	"ultima_campanada": "tension", "campanadas_bajas": "tension", "sin_saldo": "tension",
+	"estrecha": "tension", "umbral_minimo": "tension", "retencion": "tension", "retencion_diez": "tension",
+	"mascara_revelada": "misterio", "lente": "misterio", "sentarse_ano": "misterio",
+}
+
+## Tono contextual del disparador: "triunfo", "tension", "misterio" o "neutral".
+static func tono(id: String) -> String:
+	return str(TONOS.get(id, "neutral"))
 
 @export var lineas: Dictionary = {}
 

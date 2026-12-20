@@ -29,6 +29,7 @@ var boton_reiniciar: Button
 var boton_ayuda: Button
 var boton_demostracion: Button
 var boton_lente: Button
+var boton_objetos: Button
 ## Si se lleva al menos una Lente; la explicación del total posible la nombra.
 var _con_lente := false
 var hud: HudCampana
@@ -37,6 +38,12 @@ var subtitulo: Label
 var titulo_estado: Label
 var cercano: Label
 var tapete: TextureRect
+var aura_tapete: Panel
+var _estilo_aura: StyleBoxFlat
+var _ambiente_actual := "neutro"
+var _tween_ambiente: Tween
+var _tween_entrada: Tween
+var _estilo_avance: StyleBoxFlat
 var umbral: Label
 var nota_umbral: Label
 var dial: DialCampanadas
@@ -88,8 +95,8 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 		if campana.activa != "custodio": retrato = "res://casino/arte/personaje_%s.webp" % campana.activa
 		boton_demostracion.hide()
 		boton_reiniciar.hide()
-		var bolsa := Piezas.boton_texto(lienzo, "bolsa_campana", "OBJETOS", Rect2(1025, 32, 158, 38), acciones[&"ver_objetos"])
-		_estilo_acceso(bolsa, preload("res://mesa/arte/icono-bolsa.svg"))
+		boton_objetos = Piezas.boton_texto(lienzo, "bolsa_campana", "OBJETOS", Rect2(1025, 32, 158, 38), acciones[&"ver_objetos"])
+		_estilo_acceso(boton_objetos, preload("res://mesa/arte/icono-bolsa.svg"))
 		subtitulo.hide()
 		hud = HudCampana.new()
 		hud.position = Vector2(560, 30)
@@ -108,6 +115,18 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 	var id_tapete := campana.activa if campana != null else "custodio"
 	tapete = Piezas.imagen(lienzo, TAPETES.get(id_tapete, TAPETES.custodio), C.TAPETE)
 	tapete.name = "Tapete"
+	aura_tapete = Panel.new()
+	aura_tapete.name = "AuraTapete"
+	aura_tapete.position = C.TAPETE.position
+	aura_tapete.size = C.TAPETE.size
+	aura_tapete.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_estilo_aura = StyleBoxFlat.new()
+	_estilo_aura.bg_color = Color(0, 0, 0, 0)
+	_estilo_aura.border_color = Color(ORO, 0.0)
+	_estilo_aura.set_border_width_all(3)
+	_estilo_aura.set_corner_radius_all(8)
+	aura_tapete.add_theme_stylebox_override("panel", _estilo_aura)
+	lienzo.add_child(aura_tapete)
 	umbral = Piezas.etiqueta(lienzo, "", Rect2(32, 660, 115, 112), 88, ORO, true)
 	Piezas.etiqueta(lienzo, "UMBRAL", Rect2(155, 671, 215, 28), 18, ORO)
 	nota_umbral = Piezas.etiqueta(lienzo, "", Rect2(155, 703, 215, 29), 20, MUTED)
@@ -138,6 +157,7 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 	avance.border_color = Color("f7cf75")
 	avance.border_width_top = 2
 	avance.set_corner_radius_all(4)
+	_estilo_avance = avance
 	_progreso.add_theme_stylebox_override("fill", avance)
 	lienzo.add_child(_progreso)
 	_progreso.size = C.BOLETO_BARRA.size
@@ -218,6 +238,9 @@ func presentar_marcador(vista: VistaPublicaMesa, reducido: bool) -> void:
 	else:
 		_transicion_progreso = lienzo.create_tween()
 		_transicion_progreso.tween_property(_progreso, "value", destino, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if _estilo_avance != null:
+		var fraccion := destino / maxf(1.0, float(vista.meta))
+		_estilo_avance.bg_color = Color("e0b34c") if fraccion >= 1.0 else (Color("cb9337") if fraccion >= 0.85 else Color("b07929"))
 	var texto_presupuesto := "ÚLTIMA MANO" if fase == "decision" and int(vista.campanadas) == 0 else "DE %s" % vista.presupuesto
 	dial.presentar(int(vista.campanadas), int(vista.presupuesto), int(vista.numero_mano), texto_presupuesto, reducido)
 	_meta.text = str(vista.meta)
@@ -246,6 +269,8 @@ func presentar_acciones(vista: VistaPublicaMesa, campana: CampanaCasino, reducid
 		boton.modulate.a = 0.65 if boton.disabled else 1.0
 	titulo_estado.text = "VICTORIA · EL PRIMER SELLO ES TUYO" if vista.victoria else ("DERROTA · FIN DEL INTENTO" if terminada else ("MANO %s" % vista.numero_mano if fase == "decision" else ""))
 	if campana != null and vista.victoria: titulo_estado.text = "VICTORIA · MESA SUPERADA"
+	var color_estado := Color("f6d680") if vista.victoria else (Color("f29a8e") if terminada else ORO)
+	titulo_estado.add_theme_color_override("font_color", color_estado)
 
 func fijar_progreso(acumulado: int) -> void:
 	if _transicion_progreso != null and _transicion_progreso.is_valid():
@@ -273,11 +298,16 @@ func presentar_lectura(vista: VistaPublicaMesa, cartas: Array, hay_resultado: bo
 		lectura.size = C.RESULTADO.size
 		lectura.text = resultado.formula
 		lectura.add_theme_font_size_override("font_size", 34)
+		var es_quiebra := vista.ultima_mano != null and bool(vista.ultima_mano.quiebra)
+		lectura.add_theme_color_override("font_color", Color("f49c90") if es_quiebra else Color("f6df9d"))
 		explicacion.position = C.RESULTADO_DETALLE.position
 		explicacion.size = C.RESULTADO_DETALLE.size
 		explicacion.text = resultado.detalle
 		explicacion.tooltip_text = resultado.completo
+		explicacion.add_theme_color_override("font_color", Color("e9b9b0") if es_quiebra else MARFIL)
 	else:
+		lectura.add_theme_color_override("font_color", MARFIL)
+		explicacion.add_theme_color_override("font_color", MUTED)
 		lectura_titulo.text = "TOTAL POSIBLE" if intervalo.ocultas > 0 else ("SUMA EFECTIVA" if not cartas.is_empty() else "SIGUIENTE PASO")
 		# Intervalo y umbral juntos: se comparan sin buscar el umbral en otra esquina.
 		if not cartas.is_empty(): lectura_titulo.text += "\nUMBRAL %s" % vista.umbral
@@ -308,6 +338,67 @@ func _construir_regla() -> void:
 	placa_regla = PlacaRegla.new()
 	lienzo.add_child(placa_regla)
 	regla_texto = placa_regla.texto
+
+## Transición de entrada al sentarse a la mesa (I13), respetando movimiento reducido.
+func animar_entrada(reducido: bool) -> void:
+	if _tween_entrada != null and _tween_entrada.is_valid():
+		_tween_entrada.kill()
+	if reducido or not is_instance_valid(lienzo):
+		if is_instance_valid(lienzo):
+			lienzo.modulate.a = 1.0
+		return
+	lienzo.modulate.a = 0.0
+	_tween_entrada = lienzo.create_tween()
+	_tween_entrada.tween_property(lienzo, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+## Ambiente visual reactivo del tapete según tensión o resultado de la mano (I13).
+func actualizar_ambiente(vista: VistaPublicaMesa, reducido: bool) -> void:
+	if _estilo_aura == null or not is_instance_valid(aura_tapete):
+		return
+	var estado := "neutro"
+	if vista.victoria:
+		estado = "victoria"
+	elif vista.terminado:
+		estado = "derrota"
+	elif vista.fase != "decision" and vista.ultima_mano != null and vista.ultima_mano.quiebra:
+		estado = "quiebra"
+	elif vista.fase == "decision":
+		var margen := int(vista.umbral) - int(vista.intervalo.minimo)
+		if margen < 0 or int(vista.campanadas) <= 1:
+			estado = "tension"
+	_ambiente_actual = estado
+	var borde_objetivo := Color(ORO, 0.0)
+	var fondo_objetivo := Color(0, 0, 0, 0.0)
+	match estado:
+		"victoria":
+			borde_objetivo = Color("f6d680", 0.72)
+			fondo_objetivo = Color(0.95, 0.80, 0.35, 0.06)
+		"derrota", "quiebra":
+			borde_objetivo = Color("d96b5e", 0.65)
+			fondo_objetivo = Color(0.75, 0.22, 0.18, 0.07)
+		"tension":
+			borde_objetivo = Color("e39d52", 0.45)
+			fondo_objetivo = Color(0.78, 0.42, 0.14, 0.04)
+	if _tween_ambiente != null and _tween_ambiente.is_valid():
+		_tween_ambiente.kill()
+	if reducido or not aura_tapete.is_inside_tree():
+		_estilo_aura.border_color = borde_objetivo
+		_estilo_aura.bg_color = fondo_objetivo
+		return
+	_tween_ambiente = aura_tapete.create_tween().set_parallel(true)
+	_tween_ambiente.tween_property(_estilo_aura, "border_color", borde_objetivo, 0.28).set_trans(Tween.TRANS_SINE)
+	_tween_ambiente.tween_property(_estilo_aura, "bg_color", fondo_objetivo, 0.28).set_trans(Tween.TRANS_SINE)
+
+## Vincula el audio de foco/confirmación a los botones principales de la mesa (I13).
+func vincular_audio(servicio: AudioCasino) -> void:
+	if servicio == null:
+		return
+	for boton in [boton_ayuda, boton_desglose, boton_reiniciar, boton_demostracion, boton_objetos]:
+		if is_instance_valid(boton):
+			servicio.vincular_boton(boton, true)
+	for boton in [boton_iniciar_pedir, boton_plantarse, boton_lente]:
+		if is_instance_valid(boton):
+			servicio.vincular_boton(boton, false)
 
 static var _glifo_lente: ImageTexture
 

@@ -17,6 +17,7 @@ var _vista := VistaPublicaMesa.new()
 var abierta := false
 var _raton := -1
 var _foco := -1
+var _animaciones: Array[Tween] = []
 
 func configurar(mano: HBoxContainer, puede_resaltar: Callable) -> void:
 	_mano = mano
@@ -52,8 +53,40 @@ func tiene_foco() -> bool:
 func limpiar() -> void:
 	_raton = -1
 	_foco = -1
+	detener_animaciones()
 	for carta in _mano.get_children():
 		carta.resaltar_patron(false)
+
+## Pulsa brevemente los patrones que acaban de puntuar (I13), respetando movimiento reducido.
+func celebrar_aplicados(reducido: bool) -> void:
+	detener_animaciones()
+	if reducido or not is_inside_tree():
+		return
+	var orden := 0
+	for hijo in get_children():
+		if not (hijo is Button) or not hijo.visible or not hijo.get_meta("aplicado", false):
+			continue
+		var boton := hijo as Button
+		boton.pivot_offset = boton.size * 0.5
+		var t := create_tween()
+		if orden > 0:
+			t.tween_interval(orden * 0.06)
+		t.tween_property(boton, "scale", Vector2.ONE * 1.08, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(boton, "modulate", Color(1.18, 1.12, 0.94), 0.11)
+		t.tween_property(boton, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(boton, "modulate", Color.WHITE, 0.18)
+		_animaciones.append(t)
+		orden += 1
+
+func detener_animaciones() -> void:
+	for t in _animaciones:
+		if t != null and t.is_valid():
+			t.kill()
+	_animaciones.clear()
+	for hijo in get_children():
+		if hijo is Control:
+			hijo.scale = Vector2.ONE
+			hijo.modulate = Color.WHITE
 
 func _crear_boton(indice: int) -> Button:
 	var boton := Button.new()

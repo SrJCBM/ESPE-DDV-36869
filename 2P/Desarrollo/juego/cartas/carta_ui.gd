@@ -108,11 +108,13 @@ func presentar(carta: Dictionary) -> void:
 	if is_node_ready():
 		_actualizar()
 		if revelar and not _movimiento_reducido:
-			# Volteo: la carta se cierra de canto y se abre con un leve rebote al mostrar su valor.
+			# Volteo: la carta se cierra de canto y se abre con un leve rebote y pulso de luz al mostrar su valor.
 			_cancelar_animacion()
 			_visual.scale = Vector2(0.08, 1.06)
-			_animacion = create_tween()
+			_visual.modulate = Color(1.24, 1.18, 0.96)
+			_animacion = create_tween().set_parallel(true)
 			_animacion.tween_property(_visual, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_animacion.tween_property(_visual, "modulate", Color.WHITE, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _etiqueta(tamano: int, color: Color) -> Label:
 	var etiqueta := Label.new()
@@ -205,6 +207,12 @@ func _actualizar_insignia() -> void:
 		insignia = "%+d" % delta
 	_insignia.text = insignia
 	_insignia.visible = not insignia.is_empty() and not _devolucion_disponible
+	var placa := _insignia.get_theme_stylebox("normal") as StyleBoxFlat
+	if placa != null:
+		var palo_actual := str(_vista.get("palo", Palos.MASCARAS))
+		placa.border_color = Color("e7c975") if _vista.get("oculta", false) else ACENTOS.get(palo_actual, Color("a98b56"))
+		placa.bg_color = Color("0d1f18")
+	_insignia.add_theme_color_override("font_color", Color("fff4dc"))
 	var margen := 7.0 if size.x < 100 else 11.0
 	_insignia.add_theme_font_size_override("font_size", 12 if size.x < 100 else 16)
 	var ancho := ceilf(_insignia.get_theme_font("font").get_string_size(insignia,
@@ -243,6 +251,8 @@ func _actualizar() -> void:
 		_efecto.text = str(_vista.nota)
 	if _devolucion_disponible:
 		_efecto.text = "LLAVE ELEGIDA" if _seleccionada else Acciones.rotulo("Cambiar", Acciones.DEVOLVER_LLAVE)
+	var color_efecto := Color("f6e8cd") if (_devolucion_disponible or _vista.get("rasgo", "") == CartaEnPartida.RASGO_RACHA_DOBLE) else (Color("e8dfc8") if not _efecto.text.is_empty() else Color("c4d0b6"))
+	_efecto.add_theme_color_override("font_color", color_efecto)
 	_actualizar_insignia()
 	tooltip_text = "%s. %s. %s. Activar para ampliar." % [NOMBRES.get(palo, palo), "Valor oculto" if oculta else "Valor %s" % _valor.text, _efecto.text]
 	if oculta:
@@ -281,9 +291,12 @@ func resaltar_patron(resaltar: bool, atenuar: bool = false) -> void:
 	_actualizar_borde()
 
 func _actualizar_borde() -> void:
+	var activo := has_focus() or is_hovered() or _seleccionada
 	var borde := _fondo.duplicate() as StyleBoxFlat
 	borde.border_color = Color("f1e4c9") if _seleccionada else _fondo.border_color
-	borde.set_border_width_all(3 if _seleccionada else (2 if _patron_resaltado else 1))
+	borde.set_border_width_all(3 if _seleccionada else (2 if (_patron_resaltado or activo) else 1))
+	borde.shadow_size = 9 if activo else 5
+	borde.shadow_offset = Vector2(0, 6) if activo else Vector2(0, 3)
 	_marco.add_theme_stylebox_override("panel", borde)
 
 func establecer_movimiento_reducido(reducido: bool) -> void:
@@ -305,15 +318,21 @@ func animar_entrada(retraso: float = 0.0) -> void:
 	if _movimiento_reducido:
 		return
 	_cancelar_animacion()
-	_visual.position.y = 15
-	_visual.modulate.a = 0.45
+	_visual.position.y = 18.0
+	_visual.scale = Vector2(0.94, 0.94)
+	_visual.rotation = deg_to_rad(-2.0)
+	_visual.modulate.a = 0.4
 	_animacion = create_tween().set_parallel(true)
 	_animacion.tween_property(_visual, "position:y", 0.0, 0.24).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "scale", Vector2.ONE, 0.24).set_delay(retraso).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "rotation", 0.0, 0.22).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_animacion.tween_property(_visual, "modulate:a", 1.0, 0.20).set_delay(retraso)
 
 func _actualizar_enfasis() -> void:
 	var activo := has_focus() or is_hovered() or _seleccionada
 	z_index = 1 if activo else 0
+	if is_instance_valid(_marco):
+		_actualizar_borde()
 	if _animando_jugada:
 		return
 	if _movimiento_reducido or not is_inside_tree():
@@ -357,8 +376,10 @@ func celebrar(retraso: float = 0.0, altura: float = 16.0, factor: float = 1.06) 
 		_animacion.tween_interval(retraso)
 	_animacion.tween_property(_visual, "position:y", -altura, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE * factor, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_animacion.parallel().tween_property(_visual, "modulate", Color(1.16, 1.12, 0.94), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_animacion.tween_property(_visual, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_animacion.parallel().tween_property(_visual, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_animacion.parallel().tween_property(_visual, "modulate", Color.WHITE, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_animacion.tween_callback(_volver_a_reposo)
 
 func terminar_celebracion() -> void:

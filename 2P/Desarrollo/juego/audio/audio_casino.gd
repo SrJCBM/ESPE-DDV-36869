@@ -26,16 +26,24 @@ const SONIDOS := {
 	&"pajaros": preload("res://audio/recursos/pajaros.wav"),
 	## I10-02: las gaviotas del callejón al salir por la puerta de servicio (final D).
 	&"gaviotas": preload("res://audio/recursos/gaviotas.wav"),
+	## I13: acentos de gamefeel en mesa reutilizando recursos existentes.
+	&"patron": preload("res://audio/recursos/porcelana.wav"),
+	&"mascara": preload("res://audio/recursos/naipe.wav"),
+	&"umbral": preload("res://audio/recursos/campana.wav"),
 }
 const SONIDOS_UI := [&"interfaz", &"foco_menu", &"conteo"]
-const GANANCIAS := {&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0, &"compra": -5.0, &"derrota": -5.0, &"reliquia": -6.0}
+const GANANCIAS := {
+	&"decision": -7.0, &"foco_menu": -15.0, &"conteo": -8.0, &"liquidar": -5.0,
+	&"compra": -5.0, &"derrota": -5.0, &"reliquia": -6.0,
+	&"patron": -7.0, &"mascara": -4.0, &"umbral": -10.0,
+}
 const MUSICA := preload("res://audio/recursos/salon_sin_ventanas.wav")
 const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
 const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
 const FUNDIDO := 0.7
 const SILENCIO_DB := -60.0
 const VOCES_TONO := 4
-const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo"]
+const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo", &"patron", &"mascara"]
 
 class Bucle:
 	var vigente: AudioStreamPlayer
@@ -173,7 +181,14 @@ func reproducir(id: StringName, tono := 0.0) -> void:
 		_turno_voz[id] = (turno + 1) % VOCES_TONO
 		if emisor.playing:
 			emisor.stop()
-	emisor.pitch_scale = tono if tono > 0.0 else (_azar.randf_range(0.91, 1.09) if id in [&"paso", &"naipe"] else 1.0)
+	var tono_defecto := 1.0
+	if id in [&"paso", &"naipe"]:
+		tono_defecto = _azar.randf_range(0.91, 1.09)
+	elif id == &"mascara":
+		tono_defecto = _azar.randf_range(0.84, 0.94)
+	elif id == &"patron":
+		tono_defecto = _azar.randf_range(1.06, 1.18)
+	emisor.pitch_scale = tono if tono > 0.0 else tono_defecto
 	emisor.play()
 
 ## El cursor y el foco son fuentes alternativas para el mismo sonido de navegación.
