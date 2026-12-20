@@ -169,138 +169,341 @@ func _ensayar(destino: int) -> void:
 	_pareja(elecciones[paso],936,711)
 	_volver("‹  Salir de la práctica",volver.emit)
 
-func _sala(aviso := "") -> void:
-	_limpiar(_fila)
-	if is_instance_valid(sesion):
-		remove_child(sesion)
-		sesion.queue_free()
+var _modo_duelo := Ronda.MODO_RAPIDA
+var _ultima_ip := ""
+var _aviso_final := ""
+var _boton_pedir: Button
+var _boton_plantarse: Button
+
+func _conectar_dispositivo_duelo() -> void:
+	if not DispositivoEntrada.cambiado.is_connected(_actualizar_atajos_duelo):
+		DispositivoEntrada.cambiado.connect(_actualizar_atajos_duelo)
+
+func _exit_tree() -> void:
+	if DispositivoEntrada.cambiado.is_connected(_actualizar_atajos_duelo):
+		DispositivoEntrada.cambiado.disconnect(_actualizar_atajos_duelo)
+
+func _actualizar_atajos_duelo() -> void:
+	if practica != null or not is_visible_in_tree():
+		return
+	if is_instance_valid(_boton_pedir):
+		_boton_pedir.text = Acciones.rotulo("Pedir", Acciones.PEDIR)
+	if is_instance_valid(_boton_plantarse):
+		_boton_plantarse.text = Acciones.rotulo("Plantarse", Acciones.PLANTARSE)
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if not is_visible_in_tree() or practica != null or _confirmando or not Acciones.es_pulsacion(evento):
+		return
+	if not is_instance_valid(sesion) or not sesion.conectada() or sesion.datos.is_empty():
+		return
+	var d: Dictionary = sesion.datos
+	if d.get("fin", false) or d.get("turno", -1) != sesion.jugador:
+		return
+	if evento.is_action_pressed(Acciones.PEDIR) and d.get("pedir", false):
+		if audio:
+			audio.reproducir(&"interfaz")
+		sesion.actuar("pedir")
+		get_viewport().set_input_as_handled()
+	elif evento.is_action_pressed(Acciones.PLANTARSE):
+		if audio:
+			audio.reproducir(&"interfaz")
+		sesion.actuar("plantarse")
+		get_viewport().set_input_as_handled()
+
+func _descripcion_modo(modo_sel: String) -> String:
+	if modo_sel == Ronda.MODO_TRES_RONDAS:
+		return "Tres rondas (17, 21 y 25) con reinicio de mazos · 1 victoria por ronda · Las Llaves no se devuelven."
+	return "Diez manos por persona a umbral 17. Gana quien más sume. Las Llaves no se devuelven."
+
+func _encabezado_duelo(titulo: String, subtitulo: String) -> void:
+	_limpiar(_cuerpo)
+	_plantilla_sala(titulo)
+	_letra(subtitulo, Rect2(110, 178, 1220, 68), mini(Tipografia.lectura(19), 24))
+
+func _opciones_duelo(opciones: Array, centro: int, y: int, tinta := false) -> Array[Button]:
+	var creados: Array[Button] = []
+	var ancho := 248 if opciones.size() >= 3 else 268
+	var sep := 20 if opciones.size() >= 3 else 24
+	var x := centro - (ancho * opciones.size() + sep * (opciones.size() - 1)) / 2
+	for i in opciones.size():
+		var b := _accion(opciones[i][0], opciones[i][1], Rect2(x + i * (ancho + sep), y, ancho, 60), i == 0, tinta)
+		if i == 0:
+			b.grab_focus()
+		creados.append(b)
+	return creados
+
+func _boton_modo(texto: String, modo_id: String, rect: Rect2, aviso: String) -> Button:
+	var seleccionado := _modo_duelo == modo_id
+	var b := _accion(texto, func() -> void:
+		_modo_duelo = modo_id
+		_sala(aviso, modo_id)
+	, rect, seleccionado, seleccionado)
+	b.add_theme_font_size_override("font_size", 18)
+	return b
+
+func _soltar_sesion(notificar_cierre: bool) -> void:
+	if not is_instance_valid(sesion):
 		sesion = null
+		return
+	var antigua := sesion
+	sesion = null
+	if antigua.actualizada.is_connected(_refrescar):
+		antigua.actualizada.disconnect(_refrescar)
+	if antigua.cerrada.is_connected(_sala):
+		antigua.cerrada.disconnect(_sala)
+	if antigua.rival_salio_final.is_connected(_al_salir_rival_en_final):
+		antigua.rival_salio_final.disconnect(_al_salir_rival_en_final)
+	if antigua.conectada() and is_inside_tree() and get_tree() != null:
+		if antigua.get_parent() == self:
+			remove_child(antigua)
+			get_tree().root.add_child(antigua)
+		antigua.iniciar_drenaje(notificar_cierre)
+	else:
+		antigua._cerrar()
+		if antigua.get_parent() == self:
+			remove_child(antigua)
+		antigua.queue_free()
+
+func _cancelar_espera() -> void:
+	_sala()
+
+func _salir_al_inicio() -> void:
+	_soltar_sesion(true)
+	volver.emit()
+
+func _al_salir_rival_en_final() -> void:
+	if is_instance_valid(sesion) and sesion.datos.get("fin", false):
+		_aviso_final = "Tu rival dejó la mesa."
+		_refrescar(sesion.datos)
+
+func _sala(aviso := "", foco_modo := "") -> void:
+	_conectar_dispositivo_duelo()
+	if is_instance_valid(ip) and not ip.text.strip_edges().is_empty():
+		_ultima_ip = ip.text.strip_edges()
+	_limpiar(_fila)
+	_soltar_sesion(true)
 	_confirmando = false
+	_aviso_final = ""
 	_ultimo = -1
+	_boton_pedir = null
+	_boton_plantarse = null
 	escenario.cambiar("sala")
-	_titulo_sala("Duelo de porcelana")
-	_letra("I     /     ANFITRIÓN",Rect2(153,544,459,36),19,Escenario.VINO,false,true)
-	_letra("Abre la mesa y comparte tu IP.",Rect2(153,580,465,52),Tipografia.lectura(19),Escenario.TINTA,false,true)
-	_letra("II     /     INVITADO",Rect2(710,544,560,36),19,Escenario.VINO,false,true)
-	_letra("Escribe la IP del anfitrión en tu red local.",Rect2(710,580,585,52),Tipografia.lectura(19),Escenario.TINTA,false,true)
+	_encabezado_duelo("Duelo de porcelana", _descripcion_modo(_modo_duelo))
+	_letra("I     /     ANFITRIÓN", Rect2(153, 534, 460, 30), 19, Escenario.VINO, false, true)
+	_letra("Elige modalidad y comparte tu IP.", Rect2(153, 563, 460, 34), mini(Tipografia.lectura(18), 22), Escenario.TINTA, false, true)
+	var b_rapida := _boton_modo("Rápida · 17", Ronda.MODO_RAPIDA, Rect2(153, 602, 222, 40), aviso)
+	var b_tres := _boton_modo("3 rondas · 17/21/25", Ronda.MODO_TRES_RONDAS, Rect2(391, 602, 222, 40), aviso)
+	_letra("II     /     INVITADO", Rect2(710, 534, 560, 30), 19, Escenario.VINO, false, true)
+	_letra("Escribe la IP del anfitrión en tu red local.", Rect2(710, 566, 585, 52), mini(Tipografia.lectura(18), 24), Escenario.TINTA, false, true)
 	ip = LineEdit.new()
-	ip.position = Vector2(708,642)
-	ip.size = Vector2(337,62)
+	ip.position = Vector2(708, 650)
+	ip.size = Vector2(337, 58)
+	ip.text = _ultima_ip
 	ip.placeholder_text = "Dirección IPv4"
 	ip.max_length = 15
 	ip.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ip.add_theme_font_override("font",Libro.SANS)
-	ip.add_theme_font_size_override("font_size",mini(Tipografia.lectura(24),32))
-	ip.add_theme_color_override("font_color",Escenario.TINTA)
-	ip.add_theme_color_override("font_placeholder_color",Color("664632"))
-	ip.add_theme_color_override("caret_color",Escenario.VINO)
+	ip.add_theme_font_override("font", Libro.SANS)
+	ip.add_theme_font_size_override("font_size", mini(Tipografia.lectura(24), 32))
+	ip.add_theme_color_override("font_color", Escenario.TINTA)
+	ip.add_theme_color_override("font_placeholder_color", Color("664632"))
+	ip.add_theme_color_override("caret_color", Escenario.VINO)
 	var raya := StyleBoxFlat.new()
 	raya.bg_color = Color("ead6ac")
 	raya.border_width_bottom = 2
 	raya.border_color = Escenario.VINO
-	ip.add_theme_stylebox_override("normal",raya)
-	var foco := Libro.caja(Color("f4e4c1"),Escenario.VINO)
+	ip.add_theme_stylebox_override("normal", raya)
+	var foco := Libro.caja(Color("f4e4c1"), Escenario.VINO)
 	foco.set_border_width_all(3)
-	ip.add_theme_stylebox_override("focus",foco)
+	ip.add_theme_stylebox_override("focus", foco)
 	ip.text_submitted.connect(func(_valor: String) -> void: _conectar(false))
 	_cuerpo.add_child(ip)
-	_letra(aviso,Rect2(100,747,1240,60),23,Color("ffc4a2"))
-	_accion("Crear mesa",_conectar.bind(true),Rect2(153,644,460,60),true,true).grab_focus()
-	_accion("Unirse",_conectar.bind(false),Rect2(1070,644,212,60),true,true)
-	_volver("‹  Volver al inicio",volver.emit)
+	_letra(aviso, Rect2(100, 747, 1240, 58), 22, Color("ffc4a2"))
+	var b_crear := _accion("Crear mesa", _conectar.bind(true), Rect2(153, 650, 460, 58), true, true)
+	_accion("Unirse", _conectar.bind(false), Rect2(1070, 650, 212, 58), true, true)
+	_volver("‹  Volver al inicio", volver.emit)
+	if foco_modo == Ronda.MODO_RAPIDA:
+		b_rapida.grab_focus()
+	elif foco_modo == Ronda.MODO_TRES_RONDAS:
+		b_tres.grab_focus()
+	else:
+		b_crear.grab_focus()
 
 func _conectar(anfitrion: bool) -> void:
-	var destino := ip.text.strip_edges()
+	var destino := ip.text.strip_edges() if is_instance_valid(ip) else _ultima_ip
+	if not destino.is_empty():
+		_ultima_ip = destino
+	_soltar_sesion(false)
+	_aviso_final = ""
 	sesion = Sesion.new()
 	add_child(sesion)
 	sesion.actualizada.connect(_refrescar)
 	sesion.cerrada.connect(_sala)
-	var error := sesion.crear() if anfitrion else sesion.unirse(destino)
+	sesion.rival_salio_final.connect(_al_salir_rival_en_final)
+	var error := sesion.crear(Sesion.PUERTO, _modo_duelo) if anfitrion else sesion.unirse(destino)
 	if error != OK:
 		_sala("Puerto TCP 37117 ocupado." if anfitrion else "Escribe una dirección IPv4 válida.")
 		return
 	escenario.cambiar("espera")
-	_titulo_sala("Esperando al rival" if anfitrion else "Conectando…")
+	_encabezado_duelo(
+		"Esperando al rival" if anfitrion else "Conectando…",
+		_descripcion_modo(_modo_duelo) if anfitrion else "Puerto TCP 37117 · El anfitrión define la modalidad de la mesa."
+	)
 	if anfitrion:
 		var direcciones := PackedStringArray()
 		for local in IP.get_local_addresses():
 			if not local.contains(":") and not local.begins_with("127.") and not local.begins_with("169.254."):
 				direcciones.append(local)
-		_letra("Comparte con tu rival la IP de la red que ambos usan.",Rect2(160,545,1120,52),Tipografia.lectura(20),Escenario.TINTA)
-		_letra("   /   ".join(direcciones) if not direcciones.is_empty() else "No hay una IPv4 de red disponible",Rect2(162,595,1116,108),26,Escenario.VINO)
+		_letra("Comparte con tu rival la IP de la red que ambos usan.", Rect2(160, 545, 1120, 52), Tipografia.lectura(20), Escenario.TINTA)
+		_letra("   /   ".join(direcciones) if not direcciones.is_empty() else "127.0.0.1 (solo este equipo)", Rect2(162, 595, 1116, 108), 26, Escenario.VINO)
 	else:
-		_letra(destino,Rect2(162,575,1116,100),44,Escenario.TINTA,true)
-	_volver("‹  Cancelar",_sala).grab_focus()
+		_letra(destino, Rect2(162, 575, 1116, 100), 44, Escenario.TINTA, true)
+	_volver("‹  Cancelar", _cancelar_espera).grab_focus()
 
 func _refrescar(v: Dictionary) -> void:
 	if _confirmando and not v.fin:
 		return
 	_confirmando = false
+	_boton_pedir = null
+	_boton_plantarse = null
+	var modo_vista := str(v.get("modo", _modo_duelo))
+	var total_r := int(v.get("total_rondas", 1))
+	var ronda_num := int(v.get("ronda", 1))
+	var umbral_vista := int(v.get("umbral", 17))
+	var en_curso := bool(v.get("en_curso", v.turno != -1))
 	if v.turno == -1 and not v.fin:
+		_limpiar(_fila)
+		_ultimo = -1
 		escenario.cambiar("espera")
-		_titulo_sala("Mesa conectada")
+		if en_curso and ronda_num > 1:
+			var prev_r := ronda_num - 1
+			var g_prev := int(v.get("ronda_previa_ganador", -1))
+			var titulo_corte := "Empate en la ronda %d" % prev_r if g_prev == -1 else ("Ganaste la ronda %d" % prev_r if g_prev == sesion.jugador else "Tu rival ganó la ronda %d" % prev_r)
+			var sub_corte := "Rondas ganadas: %d a %d   ·   Puntos de la ronda %d: %d a %d" % [
+				int(v.get("victorias", 0)), int(v.get("victorias_rival", 0)), prev_r,
+				int(v.get("ronda_previa_puntos", 0)), int(v.get("ronda_previa_rival", 0))
+			]
+			_encabezado_duelo(titulo_corte, sub_corte)
+			_letra("Ronda %d de %d   /   Umbral %d   ·   Mazos reiniciados" % [ronda_num, total_r, umbral_vista], Rect2(140, 542, 1160, 58), 32, Escenario.TINTA, true)
+			var estado_sig := "Tu rival ya está listo." if v.rival_listo else "Esperando confirmación para repartir."
+			_letra(estado_sig, Rect2(140, 596, 1160, 36), mini(Tipografia.lectura(18), 22), Escenario.VINO)
+			var b_ab_corte := _volver("‹  Abandonar", atras)
+			if not v.listo:
+				_pareja([["Siguiente ronda", sesion.actuar.bind("listo")]], 720, 644, true)
+			else:
+				_letra("Listo para la ronda %d. Esperando a tu rival…" % ronda_num, Rect2(140, 646, 1160, 52), 24, Escenario.VINO)
+				b_ab_corte.grab_focus()
+			return
+		_encabezado_duelo("Mesa conectada", _descripcion_modo(modo_vista))
 		var puesto := "Anfitrión" if sesion.jugador == 0 else "Invitado"
 		var estado := "Tu rival está listo." if v.rival_listo else "Falta la confirmación de tu rival."
-		_letra(puesto + "    /    " + estado,Rect2(140,549,1160,69),34,Escenario.TINTA,true)
+		_letra(puesto + "    /    " + estado, Rect2(140, 542, 1160, 58), 33, Escenario.TINTA, true)
+		var etiqueta_mod := "Modalidad: Tres rondas (17, 21 y 25)" if total_r > 1 else "Modalidad: Partida rápida (umbral 17)"
+		_letra(etiqueta_mod, Rect2(140, 596, 1160, 36), mini(Tipografia.lectura(18), 22), Escenario.VINO)
+		var b_vol_espera := _volver("‹  Volver", _cancelar_espera)
 		if not v.listo:
-			_pareja([["Estoy listo",sesion.actuar.bind("listo")]],720,640,true)
+			_pareja([["Estoy listo", sesion.actuar.bind("listo")]], 720, 644, true)
 		else:
-			_letra("Has confirmado tu lugar. El anfitrión juega primero.",Rect2(140,640,1160,60),24,Escenario.VINO)
-		_volver("‹  Volver",_sala)
+			_letra("Has confirmado tu lugar. El anfitrión juega primero.", Rect2(140, 646, 1160, 52), 24, Escenario.VINO)
+			b_vol_espera.grab_focus()
 		return
 	var propio: bool = v.turno == sesion.jugador
 	var titulo := "Tu turno" if propio else "Turno del rival"
 	if v.fin:
 		titulo = "Empate" if v.ganador == -1 else ("Victoria" if v.ganador == sesion.jugador else "Derrota")
 	_limpiar(_cuerpo)
-	escenario.tantos = [int(v.manos),int(v.manos_rival)]
+	escenario.tantos = [int(v.manos), int(v.manos_rival)]
 	escenario.activo = -1 if v.fin else (0 if propio else 1)
 	escenario.cambiar("ronda")
-	_letra("D U E L O   D E   P O R C E L A N A     /     U M B R A L   1 7",Rect2(240,14,960,40),17,Escenario.ORO)
-	_letra(titulo,Rect2(258,44,924,99),72,Libro.PAPEL,true)
+	var cinta := "D U E L O   D E   P O R C E L A N A     /     U M B R A L   %d" % umbral_vista
+	if total_r > 1:
+		cinta = "D U E L O   D E   P O R C E L A N A     /     R O N D A   %d / %d     /     U M B R A L   %d" % [ronda_num, total_r, umbral_vista]
+	_letra(cinta, Rect2(236, 14, 968, 40), 17, Escenario.ORO)
+	_letra(titulo, Rect2(258, 44, 924, 99), 72, Libro.PAPEL, true)
+	_letra(str(umbral_vista), Rect2(1240, 46, 108, 60), 50, Libro.PAPEL, true)
+	_letra("UMBRAL", Rect2(1240, 100, 108, 28), 16, Escenario.ORO)
 	for i in 2:
 		var x := 36 if i == 0 else 1174
-		_letra("TÚ" if i == 0 else "RIVAL",Rect2(x,265,230,36),22,Escenario.VINO)
-		_letra("%d" % (v.puntos if i == 0 else v.rival),Rect2(x,296,230,91),74,Escenario.TINTA,true)
-		_letra("PUNTOS",Rect2(x,376,230,34),17,Escenario.TINTA)
-		_letra("%d / 10 manos" % escenario.tantos[i],Rect2(x,425,230,35),18,Escenario.TINTA)
+		_letra("TÚ" if i == 0 else "RIVAL", Rect2(x, 265, 230, 36), 22, Escenario.VINO)
+		_letra("%d" % (v.puntos if i == 0 else v.rival), Rect2(x, 296, 230, 91), 74, Escenario.TINTA, true)
+		_letra("PUNTOS", Rect2(x, 376, 230, 34), 17, Escenario.TINTA)
+		_letra("%d / 10 manos" % escenario.tantos[i], Rect2(x, 425, 230, 35), 18, Escenario.TINTA)
+		if total_r > 1:
+			var ganadas := int(v.get("victorias", 0)) if i == 0 else int(v.get("victorias_rival", 0))
+			_letra("Rondas: %d / %d" % [ganadas, total_r], Rect2(x, 536, 230, 34), 19, Libro.ORO)
 	_mostrar_cartas(v.cartas)
+	if v.manos == 0:
+		_ultimo = 0
+	elif v.manos > _ultimo and audio:
+		audio.reproducir(&"sello" if v.ultimo > 0 else &"quiebra")
+		_ultimo = int(v.manos)
 	if v.fin:
-		_letra("Tu rival abandonó." if v.abandono else "Resultado final    /    %d a %d" % [v.puntos,v.rival],Rect2(120,620,1200,67),42,Libro.PAPEL,true)
-		_pareja([["Otra mesa",_sala],["Volver",volver.emit]],720,710)
+		var resumen := "Resultado final    /    %d a %d" % [v.puntos, v.rival]
+		if v.abandono:
+			resumen = "Tu rival abandonó."
+		elif total_r > 1:
+			resumen = "Rondas ganadas    /    %d a %d   (Ronda final: %d a %d)" % [
+				int(v.get("victorias", 0)), int(v.get("victorias_rival", 0)), v.puntos, v.rival
+			]
+		_letra(resumen, Rect2(120, 610, 1200, 56), 38, Libro.PAPEL, true)
+		var puede_revancha: bool = not bool(v.abandono) and is_instance_valid(sesion) and sesion.conectada()
+		if puede_revancha:
+			if v.get("revancha", false):
+				_letra("Revancha solicitada · Esperando la confirmación de tu rival…", Rect2(120, 666, 1200, 38), mini(Tipografia.lectura(19), 23), Libro.ORO)
+				_opciones_duelo([["Otra mesa", _cancelar_espera], ["Volver", _salir_al_inicio]], 720, 712)
+			else:
+				if v.get("rival_revancha", false):
+					_letra("Tu rival propone la revancha sin volver a escribir la IP.", Rect2(120, 666, 1200, 38), mini(Tipografia.lectura(19), 23), Libro.ORO)
+				var texto_rev := "Aceptar revancha" if v.get("rival_revancha", false) else "Revancha"
+				_opciones_duelo([[texto_rev, sesion.actuar.bind("revancha")], ["Otra mesa", _cancelar_espera], ["Volver", _salir_al_inicio]], 720, 712)
+		else:
+			if not _aviso_final.is_empty():
+				_letra(_aviso_final, Rect2(120, 666, 1200, 38), mini(Tipografia.lectura(19), 23), Libro.ORO)
+			_opciones_duelo([["Otra mesa", _cancelar_espera], ["Volver", _salir_al_inicio]], 720, 712)
 		return
+	var b_abandonar := _volver("‹  Abandonar", atras)
 	if propio:
 		var suma := str(int(v.minimo)) if v.minimo == v.maximo else "%d a %d" % [v.minimo, v.maximo]
-		_letra("Suma efectiva    /    " + suma,Rect2(170,608,1100,64),40,Libro.PAPEL,true)
-		var opciones := [["Plantarse",sesion.actuar.bind("plantarse")]]
+		_letra("Suma efectiva    /    " + suma, Rect2(170, 608, 1100, 60), 40, Libro.PAPEL, true)
+		var opciones := [[Acciones.rotulo("Plantarse", Acciones.PLANTARSE), sesion.actuar.bind("plantarse")]]
 		if v.pedir:
-			opciones.push_front(["Pedir",sesion.actuar.bind("pedir")])
+			opciones.push_front([Acciones.rotulo("Pedir", Acciones.PEDIR), sesion.actuar.bind("pedir")])
 		else:
-			_letra("No puedes pedir más. Cierra la mano.",Rect2(120,667,1200,38),21,Libro.ORO)
-		_pareja(opciones,720,718)
+			_letra("No puedes pedir más. Cierra la mano.", Rect2(120, 667, 1200, 38), 21, Libro.ORO)
+		var botones_turno := _opciones_duelo(opciones, 720, 718)
+		if v.pedir:
+			_boton_pedir = botones_turno[0]
+			_boton_plantarse = botones_turno[1]
+		else:
+			_boton_plantarse = botones_turno[0]
 	else:
-		_letra("Última mano    /    %d puntos" % v.ultimo if v.manos else "El anfitrión abre la ronda.",Rect2(120,616,1200,70),40,Libro.PAPEL,true)
-		_letra("Recibirás tus cartas cuando termine tu rival.",Rect2(120,693,1200,60),Tipografia.lectura(20),Libro.ORO)
+		var abridor := "El invitado abre esta ronda." if (ronda_num - 1) % 2 == 1 else "El anfitrión abre la ronda."
+		_letra("Última mano    /    %d puntos" % v.ultimo if v.manos else abridor, Rect2(120, 616, 1200, 70), 40, Libro.PAPEL, true)
+		_letra("Recibirás tus cartas cuando termine tu rival.", Rect2(120, 693, 1200, 60), Tipografia.lectura(20), Libro.ORO)
 		if v.manos == 0:
-			_letra("Esperando el primer reparto",Rect2(348,317,744,100),38,Libro.PAPEL,true)
-	if v.manos > _ultimo and v.manos > 0 and audio:
-		audio.reproducir(&"sello" if v.ultimo > 0 else &"quiebra")
-	_ultimo = int(v.manos)
-	_volver("‹  Abandonar",atras)
+			_letra("Esperando el primer reparto", Rect2(348, 317, 744, 100), 38, Libro.PAPEL, true)
+		b_abandonar.grab_focus()
 
 func atras() -> void:
-	if not is_instance_valid(sesion) or sesion.datos.is_empty() or sesion.datos.fin or sesion.datos.turno == -1:
+	if practica != null or not is_instance_valid(sesion):
 		volver.emit()
+		return
+	var d: Dictionary = sesion.datos
+	if d.is_empty() or d.get("fin", false) or not d.get("en_curso", d.get("turno", -1) != -1):
+		_sala()
 	elif _confirmando:
 		_confirmando = false
-		_refrescar(sesion.datos)
+		_refrescar(d)
 	else:
 		_confirmando = true
+		_boton_pedir = null
+		_boton_plantarse = null
 		_limpiar(_cuerpo)
-		_letra("¿Abandonar el duelo?",Rect2(160,32,1120,97),59,Libro.PAPEL,true)
-		_letra("Si sales, tu rival gana la ronda.",Rect2(160,611,1120,70),32)
-		_pareja([["Seguir jugando",atras],["Abandonar",_abandonar]],720,710)
+		_letra("¿Abandonar el duelo?", Rect2(160, 32, 1120, 97), 59, Libro.PAPEL, true)
+		_letra("Si sales ahora, tu rival gana el duelo.", Rect2(160, 611, 1120, 70), 32)
+		_pareja([["Seguir jugando", atras], ["Abandonar", _abandonar]], 720, 710)
 
 func _abandonar() -> void:
-	sesion.actuar("salir")
+	if is_instance_valid(sesion):
+		sesion.actuar("salir")
+		_soltar_sesion(false)
 	volver.emit()

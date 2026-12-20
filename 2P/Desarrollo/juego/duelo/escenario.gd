@@ -95,6 +95,8 @@ func _draw() -> void:
 	else:
 		draw_texture_rect(TAPETE,Rect2(268,165,904,445),false)
 		_regla(491,145,458)
+		draw_circle(Vector2(1294,90),60,Color("0c1a17"))
+		draw_texture_rect(RELOJ,Rect2(1224,20,140,140),false)
 		for i in 2:
 			var x := 36 if i == 0 else 1174
 			_papel(Rect2(x,231,230,298), i != activo)

@@ -1,24 +1,41 @@
 extends Node
-## TCP local, un rival. Solo se aceptan intenciones de la revisión actual.
+## TCP local, un rival. Solo se aceptan intenciones de la revisión actual, con control de ráfagas y latido.
 signal actualizada(datos: Dictionary)
 signal cerrada(motivo: String)
+signal rival_salio_final
+
 const Ronda := preload("res://duelo/ronda.gd")
 const PUERTO := 37117
+const MAX_BUFFER_BYTES := 16384
+const MAX_MENSAJES_TICK := 8
+const ACCIONES_VALIDAS := ["pedir", "plantarse", "listo", "salir", "revancha"]
+
 var servidor := TCPServer.new()
 var par: StreamPeerTCP
 var ronda: Ronda
 var jugador := 0
 var datos := {}
+var publicaciones := 0
+var limite_conexion := 8.0
+var intervalo_latido := 2.5
+var limite_silencio := 9.0
+
 var _bytes := PackedByteArray()
 var _conectado := false
 var _espera := 0.0
+var _silencio := 0.0
+var _ultimo_envio := 0.0
 var _pendiente := false
+var _saliendo := false
+var _drenaje := 0.0
 
-func crear(puerto := PUERTO) -> Error:
+func crear(puerto := PUERTO, modo_inicial := Ronda.MODO_RAPIDA) -> Error:
 	var error := servidor.listen(puerto, "0.0.0.0")
 	if error == OK:
 		ronda = Ronda.new()
 		add_child(ronda)
+		if modo_inicial != Ronda.MODO_RAPIDA:
+			ronda.configurar_modo(modo_inicial)
 	return error
 
 func unirse(ip: String, puerto := PUERTO) -> Error:
@@ -28,119 +45,289 @@ func unirse(ip: String, puerto := PUERTO) -> Error:
 	par = StreamPeerTCP.new()
 	return par.connect_to_host(ip, puerto)
 
+func conectada() -> bool:
+	return _conectado and par != null and not _saliendo
+
+func configurar_modo(nuevo_modo: String) -> bool:
+	if jugador != 0 or ronda == null or _saliendo:
+		return false
+	if not ronda.configurar_modo(nuevo_modo):
+		return false
+	if _conectado:
+		_publicar()
+	return true
+
 func actuar(accion: String) -> void:
-	if not _conectado or datos.is_empty():
+	if not _conectado or datos.is_empty() or _saliendo or accion not in ACCIONES_VALIDAS:
 		return
 	if jugador == 0:
 		if ronda.actuar(0, accion):
 			_publicar()
-	elif not _pendiente or accion == "salir":
+	elif not _pendiente or accion in ["salir", "revancha"]:
 		_pendiente = true
 		_enviar({"accion": accion, "revision": datos.revision})
 
+## Drena brevemente el socket antes de cerrarlo para evitar WSAECONNRESET al abandonar o salir.
+func iniciar_drenaje(notificar_cierre := false, espera := 0.08) -> void:
+	if _saliendo:
+		return
+	if not _conectado or par == null:
+		_cerrar()
+		queue_free()
+		return
+	if notificar_cierre and par.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+		var bloque := (JSON.stringify({"cierre": 1}) + "\n").to_utf8_buffer()
+		par.put_data(bloque)
+	_saliendo = true
+	_drenaje = espera
+
 func _publicar() -> void:
+	publicaciones += 1
 	datos = ronda.vista(0)
 	_enviar(ronda.vista(1))
-	if _conectado:
+	if _conectado and not _saliendo:
 		actualizada.emit(datos)
 
 func _enviar(mensaje: Dictionary) -> void:
+	if par == null:
+		if _conectado and not _saliendo:
+			_perdida()
+		return
+	if par.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		if _conectado and not _saliendo:
+			_perdida()
+		return
 	var bloque := (JSON.stringify(mensaje) + "\n").to_utf8_buffer()
-	if par.put_data(bloque) != OK:
+	_ultimo_envio = 0.0
+	if par.put_data(bloque) != OK and not _saliendo:
 		_perdida()
 
 func _process(delta: float) -> void:
+	if _saliendo:
+		_procesar_drenaje(delta)
+		return
 	if servidor.is_listening() and servidor.is_connection_available():
 		par = servidor.take_connection()
 		servidor.stop()
 	if par == null:
 		return
 	par.poll()
+	if _conectado:
+		if not _leer_bytes_disponibles():
+			return
+		if not _procesar_cola_mensajes():
+			return
+		if par == null:
+			return
 	match par.get_status():
 		StreamPeerTCP.STATUS_CONNECTING:
 			_espera += delta
-			if _espera > 8.0:
+			if _espera > limite_conexion:
 				_perdida()
 			return
 		StreamPeerTCP.STATUS_CONNECTED:
 			if not _conectado:
 				_conectado = true
+				_silencio = 0.0
+				_ultimo_envio = 0.0
 				par.set_no_delay(true)
 				if jugador == 0:
 					_publicar()
+				if par != null and _leer_bytes_disponibles():
+					_procesar_cola_mensajes()
+				return
+			_silencio += delta
+			_ultimo_envio += delta
+			if _silencio > limite_silencio:
+				_perdida()
+				return
+			if _ultimo_envio >= intervalo_latido:
+				_enviar({"latido": 1})
 		_:
 			_perdida()
 			return
-	if par == null:
-		return
+
+func _procesar_drenaje(delta: float) -> void:
+	_drenaje -= delta
+	if par != null:
+		par.poll()
+		if par.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			var disp := par.get_available_bytes()
+			if disp > 0:
+				var lec := par.get_data(disp)
+				if lec[0] == OK and PackedByteArray(lec[1]).get_string_from_utf8().contains("\"fin\":true"):
+					_drenaje = 0.0
+		else:
+			_drenaje = 0.0
+	if _drenaje <= 0.0:
+		_cerrar()
+		queue_free()
+
+func _leer_bytes_disponibles() -> bool:
+	if par == null or par.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		return true
 	var n := par.get_available_bytes()
 	if n <= 0:
-		return
-	if n + _bytes.size() > 16384:
+		return true
+	if n + _bytes.size() > MAX_BUFFER_BYTES:
 		_perdida()
-		return
+		return false
 	var lectura := par.get_data(n)
 	if lectura[0] != OK:
 		_perdida()
-		return
+		return false
+	_silencio = 0.0
 	_bytes.append_array(lectura[1])
-	while _bytes.has(10) and par != null and is_inside_tree():
+	return true
+
+func _procesar_cola_mensajes() -> bool:
+	var procesados := 0
+	var hubo_cambio_host := false
+	var vista_cliente_actualizada := false
+	while procesados < MAX_MENSAJES_TICK and _bytes.has(10) and par != null and is_inside_tree():
 		var corte := _bytes.find(10)
 		var linea := _bytes.slice(0, corte).get_string_from_utf8()
 		_bytes = _bytes.slice(corte + 1)
+		procesados += 1
 		var mensaje: Variant = JSON.parse_string(linea)
 		if not mensaje is Dictionary:
 			_perdida()
-			return
+			return false
+		if mensaje.has("latido") and mensaje.size() == 1:
+			continue
+		if mensaje.has("cierre") and mensaje.size() == 1:
+			_al_recibir_cierre_par()
+			return false
 		if jugador == 0:
 			var accion: Variant = mensaje.get("accion")
-			if not accion is String or accion not in ["pedir", "plantarse", "listo", "salir"]:
+			var rev: Variant = mensaje.get("revision")
+			if not accion is String or accion not in ACCIONES_VALIDAS:
 				_perdida()
-				return
-			if not mensaje.get("revision") is float:
+				return false
+			if not _en_rango(rev, 0, 1000000):
 				_perdida()
-				return
-			if accion == "salir" or mensaje.revision == ronda.revision or accion == "listo":
-				ronda.actuar(1, accion)
-			_publicar()
+				return false
+			var rev_int := int(rev)
+			if accion in ["salir", "listo", "revancha"] or rev_int == ronda.revision:
+				if ronda.actuar(1, accion):
+					hubo_cambio_host = true
 		else:
 			if not _vista_valida(mensaje):
 				_perdida()
-				return
+				return false
 			datos = mensaje
 			_pendiente = false
-			actualizada.emit(datos)
+			vista_cliente_actualizada = true
+	if hubo_cambio_host and par != null and _conectado:
+		_publicar()
+	elif vista_cliente_actualizada and _conectado:
+		publicaciones += 1
+		actualizada.emit(datos)
+	return true
+
+static func _en_rango(valor: Variant, minimo: int, maximo: int) -> bool:
+	if not (valor is float or valor is int):
+		return false
+	var f := float(valor)
+	if not is_finite(f) or floorf(f) != f:
+		return false
+	var n := int(f)
+	return n >= minimo and n <= maximo
 
 func _vista_valida(v: Dictionary) -> bool:
-	for clave in ["revision","turno","puntos","rival","manos","manos_rival","ganador","minimo","maximo","ultimo"]:
-		if not v.get(clave) is float:
+	var rangos := {
+		"revision": [0, 1000000],
+		"turno": [-1, 1],
+		"puntos": [0, 100000],
+		"rival": [0, 100000],
+		"manos": [0, 10],
+		"manos_rival": [0, 10],
+		"ganador": [-1, 1],
+		"minimo": [0, 500],
+		"maximo": [0, 500],
+		"ultimo": [0, 10000],
+	}
+	for clave: String in rangos:
+		var lim: Array = rangos[clave]
+		if not _en_rango(v.get(clave), lim[0], lim[1]):
 			return false
-	for clave in ["fin","listo","rival_listo","pedir","abandono"]:
+		v[clave] = int(v[clave])
+	if int(v.maximo) < int(v.minimo):
+		return false
+	for clave in ["fin", "listo", "rival_listo", "pedir", "abandono"]:
 		if not v.get(clave) is bool:
+			return false
+	if v.has("umbral"):
+		if not _en_rango(v.get("umbral"), 17, 25) or int(v.umbral) not in [17, 21, 25]:
+			return false
+		v.umbral = int(v.umbral)
+	if v.has("modo") and (not v.get("modo") is String or not Ronda.UMBRALES_POR_MODO.has(v.modo)):
+		return false
+	if v.has("total_rondas"):
+		if not _en_rango(v.get("total_rondas"), 1, 3) or int(v.total_rondas) not in [1, 3]:
+			return false
+		v.total_rondas = int(v.total_rondas)
+	if v.has("ronda"):
+		var tope_r := int(v.get("total_rondas", 3))
+		if not _en_rango(v.get("ronda"), 1, tope_r):
+			return false
+		v.ronda = int(v.ronda)
+	for clave_v in ["victorias", "victorias_rival"]:
+		if v.has(clave_v):
+			if not _en_rango(v.get(clave_v), 0, 3):
+				return false
+			v[clave_v] = int(v[clave_v])
+	for clave_p in ["ronda_previa_puntos", "ronda_previa_rival"]:
+		if v.has(clave_p):
+			if not _en_rango(v.get(clave_p), 0, 100000):
+				return false
+			v[clave_p] = int(v[clave_p])
+	if v.has("ronda_previa_ganador"):
+		if not _en_rango(v.get("ronda_previa_ganador"), -1, 1):
+			return false
+		v.ronda_previa_ganador = int(v.ronda_previa_ganador)
+	for clave_b in ["en_curso", "revancha", "rival_revancha"]:
+		if v.has(clave_b) and not v.get(clave_b) is bool:
 			return false
 	if not v.get("cartas") is Array or v.cartas.size() > 40:
 		return false
 	for c in v.cartas:
 		if not c is Dictionary or not c.get("oculta") is bool or not c.get("palo") is String:
 			return false
-		if not Palos.es_valido(c.palo):
+		if c.has("id") or c.has("id_instancia") or not Palos.es_valido(c.palo):
 			return false
-		if not c.oculta:
-			if not c.get("valor") is float or not c.get("valor_efectivo") is float:
+		if c.oculta:
+			if c.get("valor") != null or c.get("valor_efectivo") != null:
+				return false
+		else:
+			if not _en_rango(c.get("valor"), 1, 20) or not _en_rango(c.get("valor_efectivo"), -10, 30):
 				return false
 			c.valor = int(c.valor)
 			c.valor_efectivo = int(c.valor_efectivo)
 	return true
 
+func _al_recibir_cierre_par() -> void:
+	_cerrar()
+	if datos.get("fin", false):
+		rival_salio_final.emit()
+	else:
+		cerrada.emit("Tu rival salió de la sala antes de empezar." if not datos.get("en_curso", false) else "Conexión interrumpida. Ronda sin ganador.")
+
 func _perdida() -> void:
 	_cerrar()
-	if not datos.get("fin", false):
+	if datos.get("fin", false):
+		rival_salio_final.emit()
+	else:
 		cerrada.emit("Conexión interrumpida. Ronda sin ganador." if not datos.is_empty() else "No se pudo conectar. Comprueba la IP y la red local.")
 
 func _cerrar() -> void:
 	_conectado = false
 	servidor.stop()
 	if par != null:
+		if par.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			var resto := par.get_available_bytes()
+			if resto > 0:
+				par.get_data(resto)
 		par.disconnect_from_host()
 		par = null
 
