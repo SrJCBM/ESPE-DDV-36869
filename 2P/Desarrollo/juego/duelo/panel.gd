@@ -273,13 +273,30 @@ func _salir_al_inicio() -> void:
 
 func _al_salir_rival_en_final() -> void:
 	if is_instance_valid(sesion) and sesion.datos.get("fin", false):
-		_aviso_final = "Tu rival dejó la mesa."
+		if not bool(sesion.datos.get("abandono", false)):
+			_aviso_final = "Tu rival dejó la mesa."
 		_refrescar(sesion.datos)
+
+func _dibujar_marcadores_ronda(v: Dictionary) -> void:
+	var total_r := int(v.get("total_rondas", 1))
+	var umbral_vista := int(v.get("umbral", 17))
+	_letra(str(umbral_vista), Rect2(1240, 46, 108, 60), 50, Libro.PAPEL, true)
+	_letra("UMBRAL", Rect2(1240, 100, 108, 28), 16, Escenario.ORO)
+	for i in 2:
+		var x := 36 if i == 0 else 1174
+		_letra("TÚ" if i == 0 else "RIVAL", Rect2(x, 265, 230, 36), 22, Escenario.VINO)
+		_letra("%d" % (v.puntos if i == 0 else v.rival), Rect2(x, 296, 230, 91), 74, Escenario.TINTA, true)
+		_letra("PUNTOS", Rect2(x, 376, 230, 34), 17, Escenario.TINTA)
+		_letra("%d / 10 manos" % escenario.tantos[i], Rect2(x, 425, 230, 35), 18, Escenario.TINTA)
+		if total_r > 1:
+			var ganadas := int(v.get("victorias", 0)) if i == 0 else int(v.get("victorias_rival", 0))
+			_letra("Rondas: %d / %d" % [ganadas, total_r], Rect2(x, 536, 230, 34), 19, Libro.ORO)
 
 func _sala(aviso := "", foco_modo := "") -> void:
 	_conectar_dispositivo_duelo()
 	if is_instance_valid(ip) and not ip.text.strip_edges().is_empty():
 		_ultima_ip = ip.text.strip_edges()
+	_fila.show()
 	_limpiar(_fila)
 	_soltar_sesion(true)
 	_confirmando = false
@@ -363,6 +380,7 @@ func _refrescar(v: Dictionary) -> void:
 	if _confirmando and not v.fin:
 		return
 	_confirmando = false
+	_fila.show()
 	_boton_pedir = null
 	_boton_plantarse = null
 	var modo_vista := str(v.get("modo", _modo_duelo))
@@ -371,6 +389,7 @@ func _refrescar(v: Dictionary) -> void:
 	var umbral_vista := int(v.get("umbral", 17))
 	var en_curso := bool(v.get("en_curso", v.turno != -1))
 	if v.turno == -1 and not v.fin:
+		_fila.show()
 		_limpiar(_fila)
 		_ultimo = -1
 		escenario.cambiar("espera")
@@ -419,17 +438,7 @@ func _refrescar(v: Dictionary) -> void:
 		cinta = "D U E L O   D E   P O R C E L A N A     /     R O N D A   %d / %d     /     U M B R A L   %d" % [ronda_num, total_r, umbral_vista]
 	_letra(cinta, Rect2(236, 14, 968, 40), 17, Escenario.ORO)
 	_letra(titulo, Rect2(258, 44, 924, 99), 72, Libro.PAPEL, true)
-	_letra(str(umbral_vista), Rect2(1240, 46, 108, 60), 50, Libro.PAPEL, true)
-	_letra("UMBRAL", Rect2(1240, 100, 108, 28), 16, Escenario.ORO)
-	for i in 2:
-		var x := 36 if i == 0 else 1174
-		_letra("TÚ" if i == 0 else "RIVAL", Rect2(x, 265, 230, 36), 22, Escenario.VINO)
-		_letra("%d" % (v.puntos if i == 0 else v.rival), Rect2(x, 296, 230, 91), 74, Escenario.TINTA, true)
-		_letra("PUNTOS", Rect2(x, 376, 230, 34), 17, Escenario.TINTA)
-		_letra("%d / 10 manos" % escenario.tantos[i], Rect2(x, 425, 230, 35), 18, Escenario.TINTA)
-		if total_r > 1:
-			var ganadas := int(v.get("victorias", 0)) if i == 0 else int(v.get("victorias_rival", 0))
-			_letra("Rondas: %d / %d" % [ganadas, total_r], Rect2(x, 536, 230, 34), 19, Libro.ORO)
+	_dibujar_marcadores_ronda(v)
 	_mostrar_cartas(v.cartas)
 	if v.manos == 0:
 		_ultimo = 0
@@ -497,9 +506,13 @@ func atras() -> void:
 		_confirmando = true
 		_boton_pedir = null
 		_boton_plantarse = null
+		_fila.hide()
 		_limpiar(_cuerpo)
-		_letra("¿Abandonar el duelo?", Rect2(160, 32, 1120, 97), 59, Libro.PAPEL, true)
-		_letra("Si sales ahora, tu rival gana el duelo.", Rect2(160, 611, 1120, 70), 32)
+		if escenario.escena == "ronda":
+			_dibujar_marcadores_ronda(d)
+			_letra("El duelo sigue en curso", Rect2(348, 330, 744, 100), 38, Libro.PAPEL, true)
+		_letra("¿Abandonar el duelo?", Rect2(258, 44, 924, 97), 59, Libro.PAPEL, true)
+		_letra("Si sales ahora, tu rival gana el duelo.", Rect2(160, 616, 1120, 64), 32)
 		_pareja([["Seguir jugando", atras], ["Abandonar", _abandonar]], 720, 710)
 
 func _abandonar() -> void:
