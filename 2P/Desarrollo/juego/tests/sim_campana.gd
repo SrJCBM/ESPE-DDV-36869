@@ -13,6 +13,7 @@ extends SceneTree
 ##                        mesa.<id>.<meta|campanadas|umbral>=N · objeto.<id>.<precio|usos_por_mesa|fichas_por_uso|maximo_llevado>=N
 ##   --detalle            añade Quiebras, campanadas restantes, fichas y compras por estrategia
 ##   --recompensas        toma la carta de menor valor efectivo; --sin-vela desactiva la Vela de Racha ×2.
+##   --fichas-custodio    cobra las fichas del Custodio en vez de elegir una carta u omitir.
 ##
 ## Todas las variantes usan las mismas semillas: la semilla n baraja igual cada mesa en cada estrategia.
 
@@ -111,7 +112,7 @@ func _init() -> void:
 	var detalle := argumentos.has("--detalle")
 	var lineas := PackedStringArray(["| Estrategia | Margen | Custodio | Recaudador | Coleccionista | Dueño | Campañas ganadas |", "|---|---:|---:|---:|---:|---:|---:|"])
 	var detalles := PackedStringArray(["| Estrategia | Margen | Quiebras por intento (C/R/Co/D) | Campanadas al ganar (C/R/Co/D) | Fichas de la Moneda | Gasto en tienda | Compras (intentos · mesa media) |", "|---|---:|---|---|---:|---:|---|"])
-	var economia := PackedStringArray(["| Estrategia | Margen | Saldo al ganar (C/R/Co/D) | ≥3 transacciones antes del Dueño | Con Corona y Sello al llegar |", "|---|---:|---|---:|---:|"])
+	var economia := PackedStringArray(["| Estrategia | Margen | Saldo al ganar (C/R/Co/D) | ≥3 transacciones antes del Dueño | Con Corona y Sello al llegar | Charla D disponible* | Gana con charla D disponible* |", "|---|---:|---|---:|---:|---:|---:|"])
 	for estrategia: Dictionary in estrategias:
 		for margen: int in margenes:
 			var r := simular(semillas, estrategia, margen, tomar_cartas, extras)
@@ -126,8 +127,8 @@ func _init() -> void:
 				quiebras.append("%.1f" % (float(r.quiebras[mesa]) / maxi(1, r.llegan[mesa])))
 				restantes.append("%.1f" % (float(r.campanadas[mesa]) / maxi(1, r.superan[mesa])))
 				saldos.append("%.1f" % (float(r.saldos[mesa]) / maxi(1, r.superan[mesa])))
-			economia.append("| %s | %d | %s | %d/%d | %d/%d |" % [estrategia.nombre, margen,
-				" / ".join(saldos), r.tres, r.llegan[3], r.combo, r.llegan[3]])
+			economia.append("| %s | %d | %s | %d/%d | %d/%d | %d/%d | %d |" % [estrategia.nombre, margen,
+				" / ".join(saldos), r.tres, r.llegan[3], r.combo, r.llegan[3], r.charla_d, r.llegan[3], r.victoria_con_d])
 			var compras := PackedStringArray()
 			for id: String in r.compras:
 				var dato: Dictionary = r.compras[id]
@@ -135,6 +136,8 @@ func _init() -> void:
 			detalles.append("| %s | %s | %s | %s | %.1f | %.1f | %s |" % [estrategia.nombre, margen, " / ".join(quiebras), " / ".join(restantes),
 				float(r.fichas_moneda) / semillas, float(r.gasto) / semillas, ", ".join(compras) if not compras.is_empty() else "—"])
 	print("Semillas: %d · Recompensas: %s · Cambios: %s" % [semillas, "tomar la de menor valor efectivo" if tomar_cartas else "omitir", ", ".join(cambios) if not cambios.is_empty() else "ninguno"])
+	if argumentos.has("--fichas-custodio"):
+		print("Custodio: cobrar +%d fichas" % CampanaCasino.FICHAS_CUSTODIO)
 	print("\n".join(lineas))
 	if detalle:
 		print("")
@@ -142,6 +145,7 @@ func _init() -> void:
 	if grupo == "i10":
 		print("Bonos de simulación: ", extras)
 		print("\n".join(economia))
+		print("* Supone que el jugador completó las preguntas de la Restauradora. La simulación mide el acceso a la charla.")
 	quit()
 
 ## Cambia un valor de las mesas o de la tienda en memoria. Los recursos están precargados, así que
@@ -160,13 +164,16 @@ static func aplicar_cambio(cambio: String) -> bool:
 
 static func simular(semillas: int, estrategia: Dictionary, margen: int, tomar_cartas := false, extras: Dictionary = {}) -> Dictionary:
 	var r := {"llegan": [0, 0, 0, 0], "superan": [0, 0, 0, 0], "quiebras": [0, 0, 0, 0], "campanadas": [0, 0, 0, 0],
-		"fichas_moneda": 0, "gasto": 0, "compras": {}, "saldos": [0, 0, 0, 0], "tres": 0, "combo": 0}
+		"fichas_moneda": 0, "gasto": 0, "compras": {}, "saldos": [0, 0, 0, 0], "tres": 0, "combo": 0,
+		"charla_d": 0, "victoria_con_d": 0}
 	for semilla in range(semillas):
 		var registro := {}
 		var superadas := campana(semilla, estrategia, margen, tomar_cartas, registro, extras)
 		if superadas >= 3:
 			r.tres += int(registro.compras.size() >= 3)
 			r.combo += int(registro.combo)
+			r.charla_d += int(registro.charla_d)
+			r.victoria_con_d += int(registro.charla_d and superadas == 4)
 		for mesa in range(4):
 			if superadas >= mesa: r.llegan[mesa] += 1
 			if superadas > mesa: r.superan[mesa] += 1
@@ -205,6 +212,7 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 	registro.combo = false
 	var servicios_realizados: Array[String] = []
 	var compras: Array = estrategia.get("compras", estrategia.get("amuletos", []))
+	var cobrar_fichas := OS.get_cmdline_user_args().has("--fichas-custodio")
 	for indice in range(4):
 		if indice > 0:
 			var decision := "m%d" % indice
@@ -214,6 +222,9 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 			registro.combo = c.amuletos.has("corona") and c.amuletos.has("prudente")
 			if estrategia.get("servicios", false) and (compras.is_empty() or registro.combo):
 				usar_servicios(c, servicios_realizados, indice, registro)
+			if indice == 3:
+				c.atender("historia:restauradora_pregunta_3")
+				registro.charla_d = GuionCasino.paso_final_d(c) == "charla" and not c.ruta_sombra()
 		c.iniciar(CampanaCasino.MESAS[indice])
 		var m := ControladorMesa.new()
 		m.configurar_campana(c)
@@ -228,9 +239,14 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 		if victoria:
 			c.ingresar(int(extras.get("sello", 0)) + int(extras.get("campanada", 0)) * m.partida.campanadas
 				+ int(extras.get("exacto", 0)) * m.exactos)
-		registro.mesas[indice].saldo = c.saldo
 		if c.hay_recompensa():
-			c.resolver_recompensa(_carta_menor(c.opciones_recompensa()) if tomar_cartas else -1)
+			var eleccion := -1
+			if indice == 0 and cobrar_fichas:
+				eleccion = CampanaCasino.COBRAR_RECOMPENSA
+			elif tomar_cartas:
+				eleccion = _carta_menor(c.opciones_recompensa())
+			c.resolver_recompensa(eleccion)
+		registro.mesas[indice].saldo = c.saldo
 		m.free()
 		if not victoria: return indice
 	return 4

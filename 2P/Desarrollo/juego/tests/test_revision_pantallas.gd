@@ -76,6 +76,22 @@ func test_la_recompensa_enlaza_solo_acciones_habilitadas() -> void:
 	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_confirmar)
 	assert_eq(pantalla.boton_confirmar.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_omitir)
 	assert_eq(pantalla.boton_omitir.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_confirmar)
+	assert_eq(pantalla.boton_omitir.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_fichas)
+	assert_eq(pantalla.boton_fichas.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_omitir)
+
+func test_inventario_muestra_la_composicion_sin_exponer_los_valores_en_mesa() -> void:
+	var juego = _casino()
+	var inventario := preload("res://casino/interfaz/inventario_campana.gd")
+	var panel := inventario.new()
+	add_child_autofree(panel)
+	panel.presentar(juego.campana)
+	assert_string_contains(panel.get_node("PalosBaraja").text, "Máscaras")
+	assert_string_contains(panel.get_node("ValoresBaraja").text, "Valor efectivo medio")
+	assert_true(juego.campana.iniciar("custodio"))
+	var en_mesa := inventario.new()
+	add_child_autofree(en_mesa)
+	en_mesa.presentar(juego.campana)
+	assert_null(en_mesa.get_node_or_null("ValoresBaraja"))
 
 func test_interactuar_sobre_una_carta_no_cierra_la_baraja() -> void:
 	var juego = _casino()

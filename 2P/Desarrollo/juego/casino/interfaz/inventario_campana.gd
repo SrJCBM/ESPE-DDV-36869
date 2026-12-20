@@ -25,6 +25,15 @@ func presentar(campana: CampanaCasino) -> void:
 	cabecera.add_child(_placa("SELLOS", sellos))
 	add_child(cabecera)
 
+	var datos_baraja := campana.estadisticas_baraja()
+	var palos := PackedStringArray()
+	for palo in Palos.TODOS:
+		palos.append("%s %d" % [Palos.NOMBRES[palo], datos_baraja.por_palo[palo]])
+	_estadistica("PalosBaraja", " · ".join(palos))
+	if campana.activa.is_empty() and datos_baraja.total > 0:
+		_estadistica("ValoresBaraja", "Valor efectivo medio %.2f · Cartas de 8 o más %d/%d (%.0f %%)" % [
+			datos_baraja.media, datos_baraja.altas, datos_baraja.total, datos_baraja.porcentaje_altas])
+
 	add_child(Libro.rotulo("OBJETOS", 13, Libro.ORO))
 	var datos := TarjetaObjeto.inventario(campana)
 	if datos.is_empty():
@@ -43,6 +52,12 @@ func presentar(campana: CampanaCasino) -> void:
 		var tarjeta := TarjetaObjeto.new()
 		tarjeta.configurar(objeto, 416.0)
 		rejilla.add_child(tarjeta)
+
+func _estadistica(id: String, texto: String) -> void:
+	var rotulo := Libro.rotulo(texto, Tipografia.lectura(17), Libro.PAPEL)
+	rotulo.name = id
+	rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(rotulo)
 
 func _placa(titulo: String, valor: Control) -> PanelContainer:
 	var placa := PanelContainer.new()

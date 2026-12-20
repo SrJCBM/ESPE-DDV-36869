@@ -100,7 +100,11 @@ static func _valor(carta: CartaEnPartida) -> String:
 ## Texto del cambio que produciría el servicio en esa carta.
 static func _cambio(servicio: String, carta: CartaEnPartida) -> String:
 	var valor := carta.definicion.valor_impreso
-	match servicio:
-		"subir": return "Pasará a %s." % (valor + 1)
-		"bajar": return "Pasará a %s." % (valor - 1)
-	return "Saldrá de tu baraja."
+	if servicio == "eliminar":
+		return "Saldrá de tu baraja."
+	var nuevo := valor + (1 if servicio == "subir" else -1)
+	var cambio := "Pasará a %s." % nuevo
+	if carta.definicion.palo == Palos.RELOJES:
+		var efectivo := CartaEnPartida.calcular_valor_efectivo(Palos.RELOJES, nuevo)
+		cambio += " Valor efectivo %d → %d." % [carta.valor_efectivo(), efectivo]
+	return cambio
