@@ -20,6 +20,11 @@ const ALTO_CARTA := 278.0
 const SEPARACION := 44.0
 ## Columna de contenido a la derecha del retrato.
 const CONTENIDO := Rect2(500, 92, 820, 640)
+const MARFIL := Color("f6e9cf")
+const TINTA := Color("552736")
+const TINTA_OSCURA := Color("37252a")
+const FILETE := Color("ab816d")
+const BANDEJA := Color("271a21")
 
 signal resuelta(indice: int)
 signal naipe_volteado
@@ -61,28 +66,44 @@ func _init() -> void:
 
 func _ready() -> void:
 	var fondo := ColorRect.new()
-	fondo.color = Color(0.02, 0.05, 0.04, 0.9)
+	fondo.color = Color(0.06, 0.035, 0.045, 0.94)
 	fondo.size = size
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo)
 	var marco := Panel.new()
 	marco.position = Vector2(80, 48)
 	marco.size = Vector2(1280, 714)
-	marco.add_theme_stylebox_override("panel", Libro.panel_casa(Color("0f231d"), Libro.ORO, 2))
+	marco.add_theme_stylebox_override("panel", Libro.panel_casa(MARFIL, FILETE))
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marco)
-	Libro.decorar_marco(marco)
+	marco.draw.connect(_dibujar_recibo.bind(marco))
 	_construir_crupier()
 	_construir_cabecera()
 	_construir_detalle()
 	_construir_botones()
 	DispositivoEntrada.cambiado.connect(_actualizar_seleccion)
 
+func _dibujar_recibo(papel: Control) -> void:
+	papel.draw_rect(Rect2(1, 1, 392, 712), Color("ead8b8"))
+	papel.draw_rect(Rect2(15, 15, 1250, 684), Color(TINTA, 0.38), false, 1)
+	for x in range(12, 1270, 14):
+		papel.draw_circle(Vector2(x, 1), 3, BANDEJA, true, -1, true)
+		papel.draw_circle(Vector2(x, 713), 3, BANDEJA, true, -1, true)
+	for y in range(22, 696, 10):
+		papel.draw_circle(Vector2(393, y), 2.2, Color("a47b67"), true, -1, true)
+	for y in [150, 472, 617]:
+		papel.draw_line(Vector2(420, y), Vector2(1240, y), FILETE, 1.5)
+	papel.draw_line(Vector2(52, 458), Vector2(352, 458), FILETE, 1.5)
+	# Rayado de imprenta en los márgenes de la lámina y el talón.
+	for y in range(32, 676, 7):
+		for x in [21, 1260]:
+			papel.draw_line(Vector2(x - 3, y + 3), Vector2(x + 3, y), Color(TINTA, 0.28), 1.0, true)
+
 func _construir_crupier() -> void:
 	var ventana := Panel.new()
 	ventana.position = Vector2(112, 80)
 	ventana.size = Vector2(340, 372)
-	ventana.add_theme_stylebox_override("panel", Libro.caja(Color("08150f"), Color("645c44")))
+	ventana.add_theme_stylebox_override("panel", Libro.caja(BANDEJA, TINTA))
 	ventana.clip_contents = true
 	ventana.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ventana)
@@ -91,63 +112,56 @@ func _construir_crupier() -> void:
 	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_retrato.size = ventana.size
 	_retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_retrato.modulate = Color("f5d2ad")
 	ventana.add_child(_retrato)
-	# Bocadillo del crupier bajo su retrato, con la cola hacia arriba.
-	var bocadillo := Panel.new()
-	bocadillo.position = Vector2(112, 470)
-	bocadillo.size = Vector2(340, 260)
-	var papel := Libro.caja(Color("efe2c4"), Color("8a6f3e"))
-	papel.set_corner_radius_all(4)
-	bocadillo.add_theme_stylebox_override("panel", papel)
-	bocadillo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bocadillo)
-	var cola := Polygon2D.new()
-	cola.polygon = PackedVector2Array([Vector2(150, 471), Vector2(170, 454), Vector2(190, 471)])
-	cola.color = Color("efe2c4")
-	add_child(cola)
-	# UI-06: la cola lleva el mismo filete que el bocadillo en sus dos lados.
-	var filo := Line2D.new()
-	filo.points = PackedVector2Array([Vector2(150, 470.5), Vector2(170, 454), Vector2(190, 470.5)])
-	filo.width = 1.0
-	filo.default_color = Color("8a6f3e")
-	filo.antialiased = true
-	add_child(filo)
-	_nombre_jefe = Libro.rotulo("", 13, Color("6b4f22"))
-	_nombre_jefe.position = Vector2(132, 482)
-	_nombre_jefe.size = Vector2(300, 18)
+	_nombre_jefe = Libro.rotulo("", 16, TINTA)
+	_nombre_jefe.position = Vector2(132, 475)
+	_nombre_jefe.size = Vector2(300, 24)
 	add_child(_nombre_jefe)
-	dicho = Libro.rotulo("", 21, Color("2a1d10"), true)
+	dicho = Libro.rotulo("", 24, TINTA_OSCURA, true)
 	dicho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dicho.position = Vector2(132, 504)
-	dicho.size = Vector2(300, 216)
-	# UI-06: la cita queda centrada en el bocadillo, sin media caja vacía debajo.
-	dicho.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dicho.position = Vector2(132, 518)
+	dicho.size = Vector2(300, 212)
 	add_child(dicho)
 
 func _construir_cabecera() -> void:
+	var membrete := Libro.rotulo("RECIBO DE LA CASA", 18, TINTA)
+	membrete.position = Vector2(CONTENIDO.position.x, 76)
+	add_child(membrete)
 	_sello.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sello.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_sello.size = Vector2(72, 72)
+	_sello.size = Vector2(104, 104)
 	_sello.pivot_offset = _sello.size * 0.5
-	_sello.position = Vector2(1236, 82)
+	_sello.position = Vector2(1198, 77)
+	_sello.rotation = deg_to_rad(8)
 	_sello.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grabado := Shader.new()
+	grabado.code = """shader_type canvas_item;
+void fragment() {
+	vec4 imagen = texture(TEXTURE, UV);
+	float luz = dot(imagen.rgb, vec3(0.30, 0.59, 0.11));
+	float grano = fract(sin(dot(floor(UV * 256.0), vec2(12.9898, 78.233))) * 43758.5453);
+	COLOR = vec4(vec3(0.37, 0.10, 0.16), imagen.a * smoothstep(0.10, 0.66, luz) * mix(0.64, 1.0, grano));
+}"""
+	var tinta := ShaderMaterial.new()
+	tinta.shader = grabado
+	_sello.material = tinta
 	add_child(_sello)
-	_cabecera = Libro.rotulo("", 14, Libro.ORO)
-	_cabecera.position = Vector2(CONTENIDO.position.x, 84)
+	_cabecera = Libro.rotulo("", 14, TINTA)
+	_cabecera.position = Vector2(936, 80)
 	add_child(_cabecera)
-	_titulo = Libro.rotulo("Una carta de la casa", 46, Libro.PAPEL, true)
-	_titulo.position = Vector2(CONTENIDO.position.x, 104)
+	_titulo = Libro.rotulo("Una carta de la casa", 50, TINTA, true)
+	_titulo.position = Vector2(CONTENIDO.position.x, 100)
 	add_child(_titulo)
-	_premio = Libro.rotulo("", 19, Color("d9cfb4"))
-	_premio.position = Vector2(CONTENIDO.position.x, 164)
+	_premio = Libro.rotulo("", 21, TINTA_OSCURA)
+	_premio.position = Vector2(CONTENIDO.position.x, 161)
 	_premio.size = Vector2(CONTENIDO.size.x, 26)
 	add_child(_premio)
-	_marca_elegida = Libro.rotulo("ELEGIDA", 12, Color("1a120b"))
+	_marca_elegida = Libro.rotulo("ELEGIDA", 12, MARFIL)
 	_marca_elegida.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_marca_elegida.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var placa := StyleBoxFlat.new()
-	placa.bg_color = Libro.ORO
-	placa.set_corner_radius_all(3)
+	placa.bg_color = TINTA
 	_marca_elegida.add_theme_stylebox_override("normal", placa)
 	_marca_elegida.size = Vector2(84, 22)
 	_marca_elegida.hide()
@@ -157,52 +171,50 @@ func _construir_detalle() -> void:
 	var panel := Panel.new()
 	panel.position = Vector2(CONTENIDO.position.x, 524)
 	panel.size = Vector2(CONTENIDO.size.x, 132)
-	panel.add_theme_stylebox_override("panel", Libro.caja(Color("0a1813"), Color("3d4a3c")))
+	panel.add_theme_stylebox_override("panel", Libro.caja(Color("eee0c5"), Color("c1a48b")))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
-	titulo_detalle = Libro.rotulo("", 24, Libro.PAPEL, true)
+	titulo_detalle = Libro.rotulo("", 27, TINTA, true)
 	titulo_detalle.position = Vector2(CONTENIDO.position.x + 22, 534)
 	titulo_detalle.size = Vector2(420, 30)
 	add_child(titulo_detalle)
 	texto_detalle = RotuloGlosario.new()
 	texto_detalle.name = "TextoDetalle"
-	texto_detalle.position = Vector2(CONTENIDO.position.x + 22, 568)
-	texto_detalle.size.x = 410
+	texto_detalle.position = Vector2(CONTENIDO.position.x + 22, 566)
+	texto_detalle.size.x = 416
 	add_child(texto_detalle)
-	# Reparto de la baraja: una barra por palo; la del palo ofrecido crece en dorado.
+	# El reparto de la baraja se imprime como un asiento en el recibo.
 	var x := CONTENIDO.position.x + 462
-	var rotulo := Libro.rotulo("TU BARAJA", 12, Libro.ORO)
+	var rotulo := Libro.rotulo("TU BARAJA", 12, TINTA)
 	rotulo.position = Vector2(x, 536)
 	add_child(rotulo)
-	_cifra_total = Libro.rotulo("", 14, Libro.PAPEL)
+	_cifra_total = Libro.rotulo("", 14, TINTA_OSCURA)
 	_cifra_total.position = Vector2(x + 150, 534)
 	_cifra_total.size = Vector2(186, 20)
 	_cifra_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_cifra_total)
 	var y := 562.0
 	for palo in Palos.TODOS:
-		var nombre := Libro.rotulo(Palos.NOMBRES[palo], 13, Color("b9c4a8"))
+		var nombre := Libro.rotulo(Palos.NOMBRES[palo], 13, TINTA_OSCURA)
 		nombre.position = Vector2(x, y - 2)
 		nombre.size = Vector2(76, 18)
 		add_child(nombre)
 		var barra := ProgressBar.new()
 		barra.show_percentage = false
-		barra.position = Vector2(x + 80, y + 3)
-		barra.size = Vector2(200, 9)
+		barra.position = Vector2(x + 84, y + 7)
+		barra.size = Vector2(196, 4)
 		barra.max_value = 1.0
 		barra.step = 0.0
 		var pista := StyleBoxFlat.new()
-		pista.bg_color = Color("1d2e26")
-		pista.set_corner_radius_all(4)
+		pista.bg_color = Color("d3bca3")
 		var relleno := StyleBoxFlat.new()
-		relleno.bg_color = Color("8b8a72")
-		relleno.set_corner_radius_all(4)
+		relleno.bg_color = FILETE
 		barra.add_theme_stylebox_override("background", pista)
 		barra.add_theme_stylebox_override("fill", relleno)
 		barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(barra)
 		_barras[palo] = barra
-		var cifra := Libro.rotulo("", 13, Libro.PAPEL)
+		var cifra := Libro.rotulo("", 13, TINTA_OSCURA)
 		cifra.position = Vector2(x + 288, y - 2)
 		cifra.size = Vector2(48, 18)
 		cifra.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -241,24 +253,21 @@ func _boton(texto: String, posicion: Vector2, medida: Vector2, primario: bool) -
 	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	boton.add_theme_font_override("font", Libro.SANS)
 	boton.add_theme_font_size_override("font_size", Tipografia.MINIMA)
-	var color := Color("ebcc8a") if primario else Color("123026")
-	var texto_color := Color("1a120b") if primario else Libro.PAPEL
-	var normal := Libro.caja(color, Color("8a6f3e") if primario else Color("645c44"))
-	var foco := Libro.caja(color.lightened(0.08), Libro.PAPEL if not primario else Color("1a120b"))
-	foco.set_border_width_all(2)
-	normal.set_corner_radius_all(7)
-	normal.border_width_bottom = 3 if primario else 1
-	foco.set_corner_radius_all(7)
-	var apagado := Libro.caja(Color("28362e"), Color("566253"))
-	apagado.set_corner_radius_all(7)
+	var color := TINTA if primario else MARFIL
+	var texto_color := MARFIL if primario else TINTA
+	var normal := Libro.caja(color, TINTA)
+	var realce := Libro.caja(TINTA.lightened(0.08) if primario else Color("e8d4b2"), TINTA)
+	var foco := Libro.foco_redondeado(0, 2)
+	foco.border_color = TINTA
+	var apagado := Libro.caja(Color("e3d1b4"), FILETE)
 	boton.add_theme_stylebox_override("normal", normal)
-	boton.add_theme_stylebox_override("hover", foco)
+	boton.add_theme_stylebox_override("hover", realce)
 	boton.add_theme_stylebox_override("focus", foco)
-	boton.add_theme_stylebox_override("pressed", foco)
+	boton.add_theme_stylebox_override("pressed", realce)
 	boton.add_theme_stylebox_override("disabled", apagado)
 	for estado in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		boton.add_theme_color_override(estado, texto_color)
-	boton.add_theme_color_override("font_disabled_color", Color("a8a28c")) # I9-05: 6:1 sobre el fondo apagado
+	boton.add_theme_color_override("font_disabled_color", Color("654d48"))
 	add_child(boton)
 	return boton
 
@@ -331,10 +340,10 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	else:
 		boton_omitir.grab_focus()
 
-## La frase entera cabe en el bocadillo: la letra baja de 21 a 15 puntos si hace falta.
+## La frase entera cabe en el talón: la letra baja de 24 a 15 puntos si hace falta.
 func _ajustar_dicho(frase: String) -> void:
 	dicho.text = frase
-	for puntos in range(21, 14, -1):
+	for puntos in range(24, 14, -1):
 		dicho.add_theme_font_size_override("font_size", puntos)
 		if dicho.get_line_count() * dicho.get_line_height() <= dicho.size.y:
 			break
@@ -450,13 +459,17 @@ func _mostrar(indice: int, animar := true) -> void:
 			texto += " Este suma %s." % maxi(1, int(opcion.valor) - 1)
 		if opcion.get("rasgo", "") == CartaEnPartida.RASGO_RACHA_DOBLE:
 			texto = "Cuenta como dos cartas para Racha. " + texto
-		texto_detalle.presentar(texto, 16, Color("cfc6ad"))
+		texto_detalle.presentar(texto, 16, TINTA_OSCURA)
 	elif indice == CampanaCasino.COBRAR_RECOMPENSA and boton_fichas.visible:
 		titulo_detalle.text = "+%d fichas para el Gabinete" % CampanaCasino.FICHAS_CUSTODIO
-		texto_detalle.presentar("Cobras estas fichas y renuncias a las tres cartas ofrecidas.", 16, Color("cfc6ad"))
+		texto_detalle.presentar("Cobras estas fichas y renuncias a las tres cartas ofrecidas.", 16, TINTA_OSCURA)
 	else:
 		titulo_detalle.text = "Elige una carta"
-		texto_detalle.presentar("Señala una carta para ver su efecto y cómo cambia tu baraja.", 16, Color("cfc6ad"))
+		texto_detalle.presentar("Señala una carta para ver su efecto y cómo cambia tu baraja.", 16, TINTA_OSCURA)
+	# Sobre papel, el resaltado del glosario se imprime en granate.
+	var dorado := "[color=#%s]" % Libro.ORO.to_html(false)
+	if texto_detalle.text.contains(dorado):
+		texto_detalle.text = texto_detalle.text.replace(dorado, "[color=#8b3145]")
 	var total := _total + (1 if not palo.is_empty() else 0)
 	_cifra_total.text = "%s cartas" % _total if palo.is_empty() else "%s → %s cartas" % [_total, total]
 	var mayor := 1
@@ -472,11 +485,10 @@ func _mostrar(indice: int, animar := true) -> void:
 		else:
 			_tween_barras.tween_property(barra, "value", avance, 0.22)
 		var relleno: StyleBoxFlat = barra.get_theme_stylebox("fill")
-		var acento: Color = preload("res://cartas/carta_ui.gd").ACENTOS[p]
-		relleno.bg_color = acento.lightened(0.2) if p == palo else acento.darkened(0.19)
+		relleno.bg_color = TINTA if p == palo else FILETE
 		var cifra: Label = _cifras[p]
 		cifra.text = str(actual) if p != palo else "%s→%s" % [actual, nuevo]
-		cifra.add_theme_color_override("font_color", Libro.ORO if p == palo else Libro.PAPEL)
+		cifra.add_theme_color_override("font_color", TINTA if p == palo else TINTA_OSCURA)
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible or not Acciones.es_pulsacion(evento):
