@@ -174,15 +174,15 @@ func test_elegir_la_carta_la_suma_y_sale_en_la_siguiente_mesa() -> void:
 	assert_true(m.partida.mazo.has(ganada), "La carta ganada entra en el mazo de la siguiente mesa")
 	assert_eq(m.partida.mazo.size(), 25)
 
-func test_omitir_conserva_la_baraja() -> void:
+func test_cobrar_conserva_la_baraja() -> void:
 	var juego = _casino()
 	juego._entregar()
 	juego._cerrar()
 	var antes: Array = juego.campana.baraja.map(func(c: CartaEnPartida) -> String: return c.id_instancia)
 	_vencer_al_custodio(juego)
-	var omitir: Button = juego.recompensa.boton_omitir
-	assert_string_contains(omitir.text, "SEGUIR SIN CARTA")
-	omitir.pressed.emit()
+	var cobrar: Button = juego.recompensa.boton_fichas
+	assert_string_contains(cobrar.text, "COBRAR")
+	cobrar.pressed.emit()
 	assert_false(juego.campana.hay_recompensa())
 	assert_eq(juego.campana.baraja.map(func(c: CartaEnPartida) -> String: return c.id_instancia), antes)
 	assert_true(juego.campana.ganadas.is_empty())

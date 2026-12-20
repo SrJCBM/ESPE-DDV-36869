@@ -16,6 +16,7 @@ signal cerrada
 signal compra_realizada(id: String)
 ## UI-01: la persona abrió una pieza; el consejo del tutorial ya no hace falta.
 signal pieza_consultada
+signal producto_consultado(id: String)
 
 var campana: CampanaCasino
 var audio: AudioCasino
@@ -26,6 +27,7 @@ var saldo := SaldoFichas.new(32, 24)
 var confirmacion: Label
 var comparacion: Label
 var _producto := ""
+var _previa := ""
 var _carta: CartaEnPartida
 ## Última línea dicha por momento del taller, para no repetirla.
 var _ultimas_lineas := {}
@@ -77,6 +79,9 @@ func _ready() -> void:
 		var plantilla := "res://casino/arte/servicio_%s.png" if servicio else "res://casino/arte/objeto_%s.webp"
 		ficha.configurar(objeto, load(plantilla % objeto.id))
 		ficha.pressed.connect(_elegir.bind(objeto.id))
+		ficha.focus_entered.connect(_previsualizar.bind(objeto.id))
+		ficha.mouse_entered.connect(_previsualizar.bind(objeto.id))
+		ficha.mouse_exited.connect(_restaurar_previa)
 		if audio != null:
 			audio.vincular_boton(ficha)
 		(baraja if servicio else objetos).add_child(ficha)
@@ -139,6 +144,7 @@ func _seccion(texto: String, posicion: Vector2) -> void:
 func abrir(sesion: CampanaCasino) -> void:
 	campana = sesion
 	_producto = ""
+	_previa = ""
 	_carta = null
 	_rotular_salir()
 	confirmacion.add_theme_font_size_override("font_size", Tipografia.lectura(18))
@@ -227,8 +233,25 @@ func _presentar_detalle(objeto: ObjetoTienda, texto: String, motivo: String, con
 func hay_seleccion() -> bool:
 	return not _producto.is_empty()
 
+func _previsualizar(id: String) -> void:
+	if not visible or not _producto.is_empty():
+		return
+	var objeto := CampanaCasino.TIENDA.buscar(id)
+	detalle.presentar(objeto, objeto.efecto(), _motivo_general(id), campana.saldo, false)
+	if id != _previa:
+		_previa = id
+		producto_consultado.emit(id)
+
+func _restaurar_previa() -> void:
+	if not visible or not _producto.is_empty():
+		return
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is FichaProducto and foco in fichas:
+		_previsualizar(foco.id)
+
 func _elegir(id: String) -> void:
 	pieza_consultada.emit()
+	_previsualizar(id)
 	_producto = id
 	_carta = null
 	_rotular_salir()
@@ -330,8 +353,8 @@ func _volver_al_catalogo() -> void:
 	_rotular_salir()
 	selector.hide()
 	comparacion.hide()
-	detalle.vaciar()
 	_enfocar_producto(anterior)
+	_previsualizar(anterior)
 
 func _enfocar_producto(id: String) -> void:
 	for ficha in fichas:

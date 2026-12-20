@@ -384,9 +384,10 @@ func test_los_avisos_de_cierre_y_recompensa_siguen_al_dispositivo() -> void:
 	var recompensa = load("res://casino/interfaz/recompensa/pantalla_recompensa.gd").new()
 	recompensa.size = Vector2(1440, 810)
 	add_child_autofree(recompensa)
-	assert_string_contains(recompensa.boton_omitir.text, "○")
+	recompensa._actualizar_seleccion()
+	assert_string_contains(recompensa.aviso_volver.text, "○")
 	_usar(DispositivoEntrada.Tipo.TECLADO)
-	assert_string_contains(recompensa.boton_omitir.text, "Esc")
+	assert_string_contains(recompensa.aviso_volver.text, "Esc")
 
 # --- I9-06a: vibración ---
 

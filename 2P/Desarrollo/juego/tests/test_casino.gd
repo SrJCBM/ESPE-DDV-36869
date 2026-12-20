@@ -320,7 +320,7 @@ func test_campana_completa_con_baraja_normal_y_recompensas_unicas() -> void:
 		assert_true(m.obtener_vista().victoria)
 		juego.mesa.boton_iniciar_pedir.pressed.emit()
 		assert_eq(c.superadas,nivel+1)
-		if juego.recompensa.visible: juego.recompensa.boton_omitir.pressed.emit()
+		if juego.recompensa.visible: juego.recompensa._resolver(CampanaCasino.COBRAR_RECOMPENSA if juego.recompensa.boton_fichas.visible else CampanaCasino.PASAR_RECOMPENSA)
 		else: juego.libro.lista.get_child(-1).pressed.emit()
 	# H-01: la victoria del Dueño abrió M4 («Escuchar al Dueño»); al terminar vuelve el control
 	# en su sala y el portón lleva al final A.

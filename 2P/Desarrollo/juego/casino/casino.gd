@@ -64,7 +64,13 @@ var historia: Control:
 ## Lo que sigue al terminar la cinemática en curso.
 var _flujo_cinematica := FlujoCinematica.new()
 var _presentacion_exploracion := PresentacionExploracion.new()
-var piloto := preload("res://casino/registro_piloto.gd").new()
+var piloto := RegistroPiloto.actual
+var _aviso_guardado := Libro.new()
+var _velo_guardado := ColorRect.new()
+var _foco_previo_guardado: Control
+var _cargando := false
+var _guardado_fallido := false
+var _confirmar_salida := false
 var menu := MenuCasino.new()
 var vista_baraja := VistaBaraja.new()
 ## Qué pantalla está encima; la única que recibe la entrada.
@@ -146,10 +152,13 @@ func _ready() -> void:
 	pagina.add_child(libro)
 	pagina.add_child(vitrina)
 	vitrina.cerrada.connect(_cerrar)
+	vitrina.producto_consultado.connect(func(id: String) -> void: piloto.evento("consulta", id, campana.saldo))
 	vitrina.pieza_consultada.connect(func() -> void:
 		if globo.id == "tienda": globo.ocultar())
 	pagina.add_child(recompensa)
 	recompensa.resuelta.connect(_resolver_recompensa)
+	recompensa.cancelada.connect(func(contexto: String) -> void:
+		piloto.evento("cancelacion", contexto, campana.saldo))
 	recompensa.naipe_volteado.connect(func() -> void: audio.reproducir(&"naipe"))
 	pagina.add_child(globo)
 	pagina.add_child(cinematica)
@@ -168,7 +177,7 @@ func _ready() -> void:
 	cinematica.sonido.connect(_sonar)
 	cinematica.terminada.connect(_fin_cinematica)
 	vitrina.compra_realizada.connect(func(_id: String) -> void:
-		piloto.evento("compra", _id, campana.saldo)
+		piloto.compra(_id, campana.saldo, campana.saldo + CampanaCasino.TIENDA.buscar(_id).precio)
 		audio.reproducir(&"compra", 1.25)
 		_refrescar())
 	velo.hide()
@@ -183,9 +192,7 @@ func _ready() -> void:
 	menu.continuar.connect(_continuar_desde_menu)
 	menu.reanudar.connect(_reanudar)
 	menu.volver_al_inicio.connect(volver_al_inicio)
-	menu.salir.connect(func() -> void:
-		piloto.evento("salida", sala, campana.saldo)
-		get_tree().quit())
+	menu.salir.connect(_solicitar_salida)
 	menu.movimiento_cambiado.connect(_cambiar_movimiento)
 	menu.lectura_cambiada.connect(_configurar_lectura)
 	menu.ver_baraja.connect(ver_baraja)
@@ -201,13 +208,25 @@ func _ready() -> void:
 	_presentacion_exploracion.mundo = mundo
 	_presentacion_exploracion.transiciones = _transiciones
 	DispositivoEntrada.cambiado.connect(actualizar_exploracion, CONNECT_DEFERRED)
+	_velo_guardado.size = BASE
+	_velo_guardado.color = VELO_NORMAL
+	_velo_guardado.hide()
+	add_child(_velo_guardado)
+	_aviso_guardado.hide()
+	add_child(_aviso_guardado)
+	DispositivoEntrada.cambiado.connect(_registrar_dispositivo)
+	piloto.dispositivo()
 	_registrar_pantallas()
 	_configurar_lectura()
 	entrar("entrada")
 	_inicio_si_principal.call_deferred()
 
+func _registrar_dispositivo() -> void:
+	piloto.dispositivo()
+
 ## De la más alta a la más baja. El velo acompaña al libro, la vitrina y la recompensa.
 func _registrar_pantallas() -> void:
+	pantallas.registrar(&"guardado", func() -> bool: return _aviso_guardado.visible, _aviso_guardado)
 	pantallas.registrar(&"menu", func() -> bool: return menu.visible, menu)
 	pantallas.registrar(&"firma", func() -> bool: return firma.visible, firma)
 	pantallas.registrar(&"baraja", func() -> bool: return vista_baraja.visible, vista_baraja)
@@ -222,7 +241,7 @@ func _registrar_pantallas() -> void:
 	pantallas.cambiada.connect(actualizar_exploracion)
 	pantallas.cambiada.connect(_limitar_foco)
 	# H-05: una capa que se abre recalcula el foco antes de pedirlo, no al cambiar de pantalla.
-	for capa in [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]:
+	for capa in [_aviso_guardado, menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]:
 		capa.visibility_changed.connect(_limitar_foco)
 	cinematica.terminada.connect(func(_completa: bool) -> void: pantallas.avisar())
 
@@ -232,7 +251,7 @@ func _limitar_foco() -> void:
 	# La capa abierta que se dibuja más arriba: «Ver baraja» desde la pausa queda sobre el menú.
 	# H-05: el libro, el diálogo, la firma y las demás viven en `pagina`; se recorren los dos
 	# niveles en orden de dibujo, de arriba abajo.
-	var capas: Array = [menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]
+	var capas: Array = [_aviso_guardado, menu, vista_baraja, recompensa, vitrina, libro, dialogo, firma, cinematica]
 	var orden: Array[Node] = []
 	for hijo in get_children():
 		if hijo == pagina:
@@ -255,6 +274,7 @@ func _limitar_foco() -> void:
 func _inicio_si_principal() -> void:
 	if is_inside_tree() and get_tree().current_scene == self:
 		guardado_activo = true
+		get_tree().auto_accept_quit = false
 		abrir_inicio()
 
 func abrir_inicio() -> void:
@@ -290,7 +310,11 @@ func _congelar(congelado: bool) -> void:
 ## Vuelve a la pantalla de inicio. Con guardado, la partida queda guardada (una mesa en
 ## curso vuelve a como estaba al sentarse); sin él, se abandona el intento.
 func volver_al_inicio() -> void:
-	guardar()
+	if guardar() == SesionGuardada.Guardado.FALLO:
+		return
+	if campana.recibida or is_instance_valid(mesa):
+		var vista := mesa.controlador.proyectar_vista() if is_instance_valid(mesa) else VistaPublicaMesa.new()
+		piloto.evento("abandono", sala, campana.saldo, vista.puntos, vista.campanadas)
 	_interrumpir_cinematica()
 	_quitar_mesa()
 	_intento_en_blanco()
@@ -312,6 +336,8 @@ func _entrar_desde_menu() -> void:
 		PartidaGuardada.borrar()
 		_intento_en_blanco()
 	campana.experiencia_casual = menu.experiencia_casual
+	piloto.establecer_modo(campana.experiencia_casual)
+	piloto.evento("sala", sala, campana.saldo)
 	_reanudar()
 	if guardado_activo:
 		abrir_firma()
@@ -336,24 +362,83 @@ func _al_firmar(nombre: String, apellido: String) -> void:
 	iniciar_prologo()
 
 func _continuar_desde_menu() -> void:
-	continuar()
+	if not continuar():
+		return
 	_reanudar()
+	if recompensa.visible:
+		recompensa.cartas[0].grab_focus()
 
 ## Guarda el intento si se puede: con invitación, sin derrota y fuera de una mesa.
-func guardar() -> void:
-	# N-5: un viaje que ya llegó a su final no se vuelve a escribir (por ejemplo, al cerrar la
-	# ventana durante los créditos); «Continuar» no debe reabrir la sala del Dueño.
-	if campana.historia.has("viaje.contado"):
+func guardar() -> SesionGuardada.Guardado:
+	# Un viaje terminado y una carga en curso no escriben una nueva partida.
+	if not guardado_activo or _cargando or campana.historia.has("viaje.contado"):
+		return SesionGuardada.Guardado.NO_APLICA
+	if is_instance_valid(mesa):
+		return SesionGuardada.Guardado.APLAZADO
+	var resultado := SesionGuardada.guardar(campana, sala, visitante.position)
+	_guardado_fallido = resultado == SesionGuardada.Guardado.FALLO
+	if _guardado_fallido:
+		_mostrar_fallo_guardado.call_deferred()
+	return resultado
+
+func _mostrar_fallo_guardado() -> void:
+	if not _guardado_fallido or _aviso_guardado.visible:
 		return
-	if guardado_activo and not is_instance_valid(mesa):
-		SesionGuardada.guardar(campana, sala, visitante.position)
+	_abrir_aviso_guardado("Partida sin guardar",
+		"Los cambios siguen en esta sesión. Puedes reintentar el guardado sin repetir ninguna decisión.")
+	var boton := _aviso_guardado.opcion("Reintentar guardado", _reintentar_guardado)
+	Libro.estilizar_primario(boton)
+	_aviso_guardado.opcion("Volver al juego", _cerrar_aviso_guardado)
+
+func _abrir_aviso_guardado(titular: String, mensaje: String) -> void:
+	_foco_previo_guardado = get_viewport().gui_get_focus_owner()
+	move_child(_velo_guardado, -1)
+	move_child(_aviso_guardado, -1)
+	_velo_guardado.show()
+	_aviso_guardado.escala_texto = Tipografia.lectura(100) / 100.0
+	_aviso_guardado.presentar(titular, mensaje, "", _cerrar_aviso_guardado, 318.0)
+	pantallas.avisar()
+
+func _cerrar_aviso_guardado() -> void:
+	_confirmar_salida = false
+	_aviso_guardado.hide()
+	_velo_guardado.hide()
+	pantallas.avisar()
+	if is_instance_valid(_foco_previo_guardado) and _foco_previo_guardado.is_visible_in_tree():
+		_foco_previo_guardado.grab_focus()
+
+func _reintentar_guardado() -> void:
+	if guardar() != SesionGuardada.Guardado.GUARDADO:
+		return
+	var salir := _confirmar_salida
+	_cerrar_aviso_guardado()
+	if salir:
+		_salir()
+
+func _avisar_recuperacion() -> void:
+	_abrir_aviso_guardado("Partida recuperada",
+		"Se cargó la copia anterior. Las decisiones posteriores a esa copia pueden requerir repetirse.")
+	_aviso_guardado.opcion("Continuar", _cerrar_aviso_guardado)
+
+func _solicitar_salida() -> void:
+	if guardar() == SesionGuardada.Guardado.FALLO:
+		_confirmar_salida = true
+		return
+	_salir()
+
+func _salir() -> void:
+	piloto.evento("salida", sala, campana.saldo)
+	piloto.cerrar()
+	get_tree().quit()
 
 ## Carga la partida guardada. false si no hay ninguna válida.
 func continuar() -> bool:
 	var sesion := SesionGuardada.cargar()
 	if sesion == null:
 		return false
+	_cargando = true
 	campana = sesion.campana
+	piloto.establecer_modo(campana.experiencia_casual)
 	_cerrar()
 	entrar(sesion.sala)
 	if sesion.posicion is Vector2:
@@ -361,13 +446,18 @@ func continuar() -> bool:
 	if GuionCasino.paso_final_d(campana) == "cierre":
 		_reproducir_final()
 	elif campana.hay_recompensa():
-		_mostrar_recompensa(0, _linea_crupier("victoria"))
+		_mostrar_recompensa(campana.premio_pendiente, _linea_crupier("victoria") if sala in CampanaCasino.MESAS else "", true)
+	_cargando = false
+	if sesion.recuperada:
+		_avisar_recuperacion.call_deferred()
 	return true
 
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_WM_CLOSE_REQUEST:
-		piloto.evento("salida", sala, campana.saldo)
-		guardar()
+		if get_tree().current_scene == self and not get_tree().auto_accept_quit:
+			_solicitar_salida()
+		else:
+			guardar()
 
 func _cambiar_movimiento(reducido: bool) -> void:
 	if is_instance_valid(mesa):
@@ -385,7 +475,8 @@ func entrar(destino: String, origen := "") -> void:
 	if not CampanaCasino.NOMBRES.has(destino) or not campana.puerta_abierta(destino):
 		return
 	sala = destino
-	piloto.evento("sala", sala, campana.saldo)
+	if not menu.visible or campana.recibida:
+		piloto.evento("sala", sala, campana.saldo)
 	audio.seleccionar_espacio(sala)
 	visitante.position = exploracion.montar(sala, origen, campana, NotasCasino.titulo(sala))
 	if sala == "vestibulo" and not campana.recibida:
@@ -423,6 +514,11 @@ func _pulsar_plano() -> void:
 ## Solo actúa la pantalla de arriba. Las que tienen su propia entrada (menú, mesa, vitrina,
 ## diálogo…) la resuelven antes, porque son hijas de este nodo; si la pausa llega aquí, pausa.
 func _unhandled_input(evento: InputEvent) -> void:
+	if _aviso_guardado.visible:
+		if evento.is_action_pressed(Acciones.VOLVER):
+			_cerrar_aviso_guardado()
+		get_viewport().set_input_as_handled()
+		return
 	var intencion := EnrutadorEntrada.resolver(evento, pantallas.superior(), libro, _cerrar)
 	if intencion == &"":
 		return
@@ -753,14 +849,16 @@ func _presentar_jefe() -> void:
 		dialogo.poner_anexo(CifrasMesa.new(regla, campana.campanadas_de_regla(sala)))
 
 func _jugar() -> void:
-	guardar() # Si el juego se cierra en la mesa, se continúa frente al crupier.
+	if guardar() == SesionGuardada.Guardado.FALLO:
+		return # No iniciar una mesa sin poder conservar el estado anterior.
 	if not campana.iniciar(sala): return
 	_cerrar()
 	visitante.bloqueado = true
 	mesa = EncuentroCasino.crear(campana, _levantarse)
 	EncuentroCasino.montar(mesa, self, pagina, audio, sala)
-	piloto.cantidad = 0
-	mesa.controlador.vista_actualizada.connect(piloto.cambio.bind(sala))
+	piloto.iniciar_mesa(campana.lentes)
+	mesa.controlador.vista_actualizada.connect(func(vista: VistaPublicaMesa) -> void:
+		piloto.cambio(vista, sala, campana.lentes))
 	pantallas.avisar()
 
 func _quitar_mesa() -> void:
@@ -771,8 +869,11 @@ func _quitar_mesa() -> void:
 	pantallas.avisar()
 
 func _levantarse(victoria: bool, exactos: int) -> void:
-	piloto.evento("victoria" if victoria else "derrota", sala, campana.saldo)
+	var previo := campana.saldo
+	var vista := mesa.controlador.proyectar_vista() if is_instance_valid(mesa) else VistaPublicaMesa.new()
 	var premio := campana.cerrar(victoria, exactos)
+	piloto.evento("victoria" if victoria else "derrota", sala, campana.saldo,
+		vista.puntos, vista.campanadas, previo, premio)
 	var ultima_mesa := EncuentroCasino.captura_derrota(victoria, get_viewport())
 	_quitar_mesa()
 	visitante.bloqueado = false
@@ -797,10 +898,12 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _tras_derrota)
 
 ## La frase de victoria del crupier acompaña la elección; sus preguntas quedan para la revisita.
-func _mostrar_recompensa(premio: int, dicho := "") -> void:
+func _mostrar_recompensa(premio: int, dicho := "", recuperada := false) -> void:
 	_preparar_libro()
 	recompensa.movimiento_reducido = AjustesJuego.movimiento_reducido()
-	recompensa.presentar(sala, dicho, premio, campana.superadas, campana.opciones_recompensa(), campana.baraja)
+	var jefe: String = CampanaCasino.MESAS[clampi(campana.superadas - 1, 0, 2)]
+	piloto.evento("oferta_recuperada" if recuperada else "oferta", jefe, campana.saldo, 0, 0, -1, premio)
+	recompensa.presentar(jefe, dicho, premio, campana.superadas, campana.opciones_recompensa(), campana.baraja, campana.saldo)
 	if recompensa.cartas.size() < 3: return
 	var primera: Control = recompensa.cartas[0]
 	var ultima: Control = recompensa.cartas[-1]
@@ -811,9 +914,10 @@ func _mostrar_recompensa(premio: int, dicho := "") -> void:
 	_consejo("recompensa", Rect2(primera.position, ultima.position + ultima.size - primera.position), ancla)
 
 func _resolver_recompensa(indice: int) -> void:
+	var previo := campana.saldo
 	if campana.resolver_recompensa(indice):
 		var eleccion := "carta" if indice >= 0 else ("fichas" if indice == CampanaCasino.COBRAR_RECOMPENSA else "omitir")
-		piloto.evento("recompensa", eleccion, campana.saldo)
+		piloto.evento("recompensa", eleccion, campana.saldo, 0, 0, previo, campana.saldo - previo)
 		audio.reproducir(&"naipe" if indice >= 0 else &"interfaz")
 		recompensa.hide()
 		_cerrar()
@@ -943,6 +1047,7 @@ func tienda() -> void:
 		_aviso("Mostrador cerrado", "Presenta primero tu invitación en el vestíbulo.")
 		return
 	_preparar_libro()
+	piloto.evento("gabinete", "tienda", campana.saldo)
 	vitrina.abrir(campana)
 	_consejo_tienda.call_deferred() # Tras colocar las fichas de la vitrina.
 

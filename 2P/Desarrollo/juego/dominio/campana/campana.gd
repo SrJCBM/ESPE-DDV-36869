@@ -226,8 +226,11 @@ static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	c.lentes = clampi(_entero(datos.get("lentes", 0)), 0, maximo_llevado("lente"))
 	c.variante_vela = datos.get("variante_vela", true) == true
 	for id in _lista(datos.get("amuletos")):
-		if id is String and id != "lente" and maximo_llevado(id) > 0 and not c.amuletos.has(id):
-			c.amuletos.append(str(id))
+		if not id is String:
+			continue
+		var objeto := TIENDA.buscar(id)
+		if objeto != null and objeto.activacion == "automatico" and not c.amuletos.has(id):
+			c.amuletos.append(id)
 	for d in _lista(datos.get("baraja")):
 		if not d is Dictionary or not _carta_valida(d): continue
 		c.baraja.append(FabricaCartas.crear_carta(str(d.palo), int(d.valor), str(d.get("id", "")), str(d.get("rasgo", ""))))
