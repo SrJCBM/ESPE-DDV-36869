@@ -3,6 +3,7 @@ extends GutTest
 ## nunca a mitad de una mesa y borrado al perder. Las pruebas usan su propio archivo.
 
 const RUTA_PRUEBA := "user://partida_prueba.json"
+const SesionGuardada := preload("res://casino/sesion_guardada_casino.gd")
 var _ruta_original := ""
 var _ruta_ajustes := ""
 
@@ -74,6 +75,34 @@ func test_la_campana_se_reconstruye_igual_tras_pasar_por_json() -> void:
 	assert_eq(_ids(copia), _ids(c), "Las cartas conservan su identidad: ajustes y ganadas siguen ligados a ellas")
 	assert_eq(copia.opciones_recompensa(), c.opciones_recompensa(), "La recompensa pendiente se conserva")
 	assert_eq([copia.saldo, copia.superadas, copia.lentes], [c.saldo, c.superadas, c.lentes])
+
+func test_continuar_restaura_la_eleccion_del_custodio_y_persiste_el_cobro() -> void:
+	var juego = _casino()
+	juego.campana.recibir_invitacion()
+	juego.entrar("custodio")
+	assert_true(juego.campana.iniciar("custodio"))
+	assert_eq(juego.campana.cerrar(true, 1), 15)
+	juego.guardar()
+	var oferta: Array[Dictionary] = juego.campana.opciones_recompensa()
+	var reanudado = _casino()
+	assert_true(reanudado.continuar())
+	assert_eq(reanudado.campana.opciones_recompensa(), oferta)
+	assert_true(reanudado.recompensa.boton_fichas.is_visible_in_tree())
+	reanudado.recompensa.boton_fichas.grab_focus()
+	assert_string_contains(reanudado.recompensa.texto_detalle.text, "renuncias")
+	reanudado.recompensa.boton_fichas.pressed.emit()
+	assert_false(reanudado.recompensa.visible)
+	var sesion := SesionGuardada.cargar()
+	assert_eq(sesion.campana.saldo, 25 + CampanaCasino.FICHAS_CUSTODIO)
+	assert_eq(sesion.campana.baraja.size(), 24)
+	assert_eq(sesion.campana.transacciones_gabinete, 0)
+	assert_eq(sesion.campana.historia, {})
+	assert_false(sesion.campana.hay_recompensa())
+	assert_false(sesion.campana.resolver_recompensa(CampanaCasino.COBRAR_RECOMPENSA))
+	assert_true(sesion.campana.iniciar("recaudador"))
+	sesion.campana.cerrar(true, 0)
+	assert_false(sesion.campana.resolver_recompensa(CampanaCasino.COBRAR_RECOMPENSA))
+	assert_true(sesion.campana.hay_recompensa())
 
 func test_los_datos_invalidos_se_descartan_sin_fallar() -> void:
 	var copia := CampanaCasino.desde_datos({

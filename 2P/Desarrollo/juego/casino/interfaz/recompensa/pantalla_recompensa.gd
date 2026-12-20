@@ -27,6 +27,7 @@ signal naipe_volteado
 var cartas: Array[Button] = []
 var boton_confirmar: Button
 var boton_omitir: Button
+var boton_fichas: Button
 var dicho: Label
 var titulo_detalle: Label
 var texto_detalle: RotuloGlosario
@@ -40,6 +41,7 @@ var _cifras: Dictionary = {}
 var _cifra_total: Label
 var _retrato: TextureRect
 var _cabecera: Label
+var _titulo: Label
 var _premio: Label
 var _nombre_jefe: Label
 var _marca_elegida: Label
@@ -124,9 +126,9 @@ func _construir_cabecera() -> void:
 	_cabecera = Libro.rotulo("", 14, Libro.ORO)
 	_cabecera.position = Vector2(CONTENIDO.position.x, 84)
 	add_child(_cabecera)
-	var titulo := Libro.rotulo("Una carta de la casa", 46, Libro.PAPEL, true)
-	titulo.position = Vector2(CONTENIDO.position.x, 104)
-	add_child(titulo)
+	_titulo = Libro.rotulo("Una carta de la casa", 46, Libro.PAPEL, true)
+	_titulo.position = Vector2(CONTENIDO.position.x, 104)
+	add_child(_titulo)
 	_premio = Libro.rotulo("", 19, Color("d9cfb4"))
 	_premio.position = Vector2(CONTENIDO.position.x, 164)
 	_premio.size = Vector2(CONTENIDO.size.x, 26)
@@ -204,6 +206,18 @@ func _construir_botones() -> void:
 	boton_confirmar.pressed.connect(_confirmar)
 	boton_omitir = _boton(_con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER), Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
 	boton_omitir.pressed.connect(func() -> void: resuelta.emit(-1))
+	boton_fichas = _boton("COBRAR +%d FICHAS" % CampanaCasino.FICHAS_CUSTODIO, Vector2(CONTENIDO.position.x + 600, 676), Vector2(220, 52), false)
+	boton_fichas.pressed.connect(func() -> void:
+		if visible and boton_fichas.visible:
+			resuelta.emit(CampanaCasino.COBRAR_RECOMPENSA)
+	)
+	boton_fichas.focus_entered.connect(_mostrar.bind(CampanaCasino.COBRAR_RECOMPENSA))
+	boton_fichas.mouse_entered.connect(_mostrar.bind(CampanaCasino.COBRAR_RECOMPENSA))
+	boton_fichas.mouse_exited.connect(func() -> void:
+		if not boton_fichas.has_focus():
+			_mostrar(elegida)
+	)
+	boton_omitir.focus_entered.connect(_mostrar.bind(-1))
 
 ## I9-05e: «TEXTO · atajo» con la tecla o el glifo del mando en uso.
 static func _con_atajo(texto: String, accion: StringName) -> String:
@@ -247,6 +261,12 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	_nombre_jefe.text = str(CampanaCasino.NOMBRES.get(jefe, "")).to_upper()
 	_ajustar_dicho(frase)
 	_cabecera.text = "MESA SUPERADA  ·  SELLO %s DE 4" % ["I", "II", "III", "IV"][clampi(superadas - 1, 0, 3)]
+	var ofrece_fichas := not opciones.is_empty() and CampanaCasino.ofrece_fichas(superadas)
+	_titulo.text = "Una carta o fichas" if ofrece_fichas else "Una carta de la casa"
+	boton_fichas.visible = ofrece_fichas
+	boton_confirmar.size.x = 318 if ofrece_fichas else 400
+	boton_omitir.position.x = CONTENIDO.position.x + (332 if ofrece_fichas else 420)
+	boton_omitir.size.x = 254 if ofrece_fichas else 400
 	# Los botones ya dicen qué hacer: arriba solo queda lo que se ha ganado.
 	_premio.text = "+%s fichas" % premio if premio > 0 else ""
 	_baraja.clear()
@@ -282,6 +302,7 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 		cartas[i].focus_neighbor_right = vecino_der.get_path()
 	boton_confirmar.focus_neighbor_top = cartas[0].get_path() if not cartas.is_empty() else NodePath()
 	boton_omitir.focus_neighbor_top = cartas[-1].get_path() if not cartas.is_empty() else NodePath()
+	boton_fichas.focus_neighbor_top = boton_omitir.focus_neighbor_top
 	_actualizar_seleccion()
 	_mostrar(-1, false)
 	show()
@@ -377,7 +398,9 @@ func _actualizar_seleccion() -> void:
 	boton_confirmar.focus_neighbor_left = boton_confirmar.get_path_to(boton_confirmar)
 	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(boton_omitir)
 	boton_omitir.focus_neighbor_left = boton_omitir.get_path_to(debajo)
-	boton_omitir.focus_neighbor_right = boton_omitir.get_path_to(boton_omitir)
+	boton_omitir.focus_neighbor_right = boton_omitir.get_path_to(boton_fichas if boton_fichas.visible else boton_omitir)
+	boton_fichas.focus_neighbor_left = boton_fichas.get_path_to(boton_omitir)
+	boton_fichas.focus_neighbor_right = boton_fichas.get_path_to(boton_fichas)
 	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else _con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR)
 	boton_omitir.text = _con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER)
 	if elegida >= 0:
@@ -409,6 +432,9 @@ func _mostrar(indice: int, animar := true) -> void:
 		if opcion.get("rasgo", "") == CartaEnPartida.RASGO_RACHA_DOBLE:
 			texto = "Cuenta como dos cartas para Racha. " + texto
 		texto_detalle.presentar(texto, 16, Color("cfc6ad"))
+	elif indice == CampanaCasino.COBRAR_RECOMPENSA and boton_fichas.visible:
+		titulo_detalle.text = "+%d fichas para el Gabinete" % CampanaCasino.FICHAS_CUSTODIO
+		texto_detalle.presentar("Cobras estas fichas y renuncias a las tres cartas ofrecidas.", 16, Color("cfc6ad"))
 	else:
 		titulo_detalle.text = "Elige una carta"
 		texto_detalle.presentar("Señala una carta para ver su efecto y cómo cambia tu baraja.", 16, Color("cfc6ad"))

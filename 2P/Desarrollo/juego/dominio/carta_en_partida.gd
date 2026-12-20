@@ -15,9 +15,11 @@ func _init(datos: CartaDef = null, identidad: String = "") -> void:
 
 
 func valor_efectivo() -> int:
-	if definicion.palo == Palos.RELOJES:
-		return maxi(1, definicion.valor_impreso - 1)
-	return definicion.valor_impreso
+	return calcular_valor_efectivo(definicion.palo, definicion.valor_impreso)
+
+
+static func calcular_valor_efectivo(palo: String, impreso: int) -> int:
+	return maxi(1, impreso - 1) if palo == Palos.RELOJES else impreso
 
 
 ## Peso para Racha: la Vela de la variante de I5 cuenta como dos cartas del palo.

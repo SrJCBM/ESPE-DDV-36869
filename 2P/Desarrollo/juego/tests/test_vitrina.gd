@@ -129,6 +129,31 @@ func test_esc_vuelve_del_detalle_al_catalogo_y_despues_al_mostrador() -> void:
 	assert_false(juego.velo.visible)
 	assert_false(juego.visitante.bloqueado)
 
+func test_comparacion_del_servicio_usa_el_valor_efectivo_y_se_limpia_al_cancelar() -> void:
+	var juego = _casino_en_tienda(30)
+	var vitrina = juego.vitrina
+	var reloj := FabricaCartas.crear_carta(Palos.RELOJES, 2)
+	juego.campana.baraja.append(reloj)
+	var inicial: Dictionary = juego.campana.estadisticas_baraja()
+	var prevista: Dictionary = juego.campana.estadisticas_baraja("bajar", reloj)
+	assert_eq(prevista, inicial, "Reloj de 2 → 1 conserva su valor efectivo")
+	_ficha(juego, "bajar").pressed.emit()
+	vitrina._elegir_carta(reloj)
+	assert_true(vitrina.comparacion.visible)
+	assert_string_contains(vitrina.comparacion.text, "Cartas\n25 → 25")
+	assert_string_contains(vitrina.detalle.efecto.text, "Valor efectivo 1 → 1")
+	assert_eq(reloj.definicion.valor_impreso, 2)
+	_esc(juego)
+	assert_false(vitrina.comparacion.visible)
+	_ficha(juego, "eliminar").pressed.emit()
+	vitrina._elegir_carta(reloj)
+	var retirada: Dictionary = juego.campana.estadisticas_baraja("eliminar", reloj)
+	assert_eq(retirada.por_palo[Palos.RELOJES], inicial.por_palo[Palos.RELOJES] - 1)
+	assert_string_contains(vitrina.comparacion.text, "Cartas\n25 → 24")
+	vitrina.detalle.boton_comprar.pressed.emit()
+	assert_eq(juego.campana.estadisticas_baraja(), retirada)
+	assert_false(vitrina.comparacion.visible)
+
 func test_servicio_de_baraja_elige_carta_con_cambio_previsto_y_motivos() -> void:
 	var juego = _casino_en_tienda(30)
 	var diez: CartaEnPartida
@@ -166,6 +191,10 @@ func test_prevision_visible_al_140_por_ciento_con_selector() -> void:
 	await get_tree().process_frame
 	var resto: Label = vitrina.detalle.resto
 	var oportunidad: Label = vitrina.confirmacion
+	var comparacion: Label = vitrina.comparacion
+	assert_eq(comparacion.get_theme_font_size("font_size"), 24)
+	assert_eq(comparacion.get_visible_line_count(), comparacion.get_line_count())
+	assert_lte(comparacion.get_rect().end.x, vitrina.selector.position.x)
 	assert_eq(resto.get_theme_font_size("font_size"), 24)
 	assert_eq(oportunidad.get_theme_font_size("font_size"), 25)
 	assert_eq(resto.get_visible_line_count(), resto.get_line_count())

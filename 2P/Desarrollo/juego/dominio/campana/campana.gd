@@ -6,6 +6,8 @@ const MESAS := ["custodio", "recaudador", "coleccionista", "dueno"]
 const NOMBRES := {"entrada":"Entrada al casino", "vestibulo":"Vestíbulo", "pasillo_custodio":"Pasillo del Custodio", "pasillo_recaudador":"Pasillo del Recaudador", "pasillo_coleccionista":"Pasillo de la Coleccionista","pasillo_dueno":"Pasillo del Dueño", "tienda":"Gabinete", "custodio":"El Custodio", "recaudador":"El Recaudador", "coleccionista":"La Coleccionista", "dueno":"El Dueño de la Casa"}
 ## Objetos que la anfitriona ofrece gratis al aceptar la invitación (I5). Uno por intento.
 const OBJETOS_INICIALES := ["lente", "prudente", "moneda"]
+const COBRAR_RECOMPENSA := -2
+const FICHAS_CUSTODIO := 3
 ## Sellos que exige cada espacio que no es una mesa (I5). Todos piden además la invitación;
 ## un espacio que no figura aquí está siempre abierto.
 const ACCESO := {"pasillo_custodio": 0, "pasillo_recaudador": 1, "tienda": 1, "pasillo_coleccionista": 2, "pasillo_dueno": 3}
@@ -268,6 +270,32 @@ func proyeccion_baraja(en_mano: bool) -> Dictionary:
 		})
 	return {"cartas": cartas, "retiradas": retiradas.duplicate(true), "en_mano": en_mano}
 
+## Composición de la baraja completa, independiente del orden de robo.
+## La proyección de un servicio se calcula sin modificar las cartas del intento.
+func estadisticas_baraja(servicio := "", objetivo_servicio: CartaEnPartida = null) -> Dictionary:
+	var por_palo := {}
+	for palo in Palos.TODOS:
+		por_palo[palo] = 0
+	var total := 0
+	var suma := 0
+	var altas := 0
+	for carta in baraja:
+		if carta == objetivo_servicio and servicio == "eliminar":
+			continue
+		var impreso := carta.definicion.valor_impreso
+		if carta == objetivo_servicio:
+			match servicio:
+				"subir": impreso += 1
+				"bajar": impreso -= 1
+		var palo := carta.definicion.palo
+		var valor := CartaEnPartida.calcular_valor_efectivo(palo, impreso)
+		por_palo[palo] += 1
+		total += 1
+		suma += valor
+		altas += int(valor >= 8)
+	return {"total": total, "por_palo": por_palo, "media": float(suma) / maxi(1, total),
+		"altas": altas, "porcentaje_altas": 100.0 * altas / maxi(1, total)}
+
 static func _carta_valida(d: Dictionary) -> bool:
 	return Palos.es_valido(str(d.get("palo", ""))) and int(d.get("valor", 0)) >= 1 and int(d.get("valor", 0)) <= 10
 
@@ -314,11 +342,19 @@ func opciones_recompensa() -> Array[Dictionary]:
 		opciones.append({"palo": carta.palo, "valor": carta.valor_impreso, "rasgo": carta.rasgo})
 	return opciones
 
-## -1 omite la oferta. Un índice inválido conserva la decisión pendiente.
+## Se deriva de la oferta pendiente y del sello, ya presentes en partidas guardadas.
+static func ofrece_fichas(sellos: int) -> bool:
+	return sellos == 1
+
+## -1 omite la oferta. Cobrar sustituye la carta y consume la misma oferta pendiente.
 func resolver_recompensa(indice: int = -1) -> bool:
-	if not hay_recompensa() or indice < -1 or indice >= _recompensas.size():
+	if not hay_recompensa() or indice < COBRAR_RECOMPENSA or indice >= _recompensas.size():
 		return false
-	if indice >= 0:
+	if indice == COBRAR_RECOMPENSA:
+		if not ofrece_fichas(superadas):
+			return false
+		ingresar(FICHAS_CUSTODIO)
+	elif indice >= 0:
 		var carta := _recompensas[indice]
 		var nueva := FabricaCartas.crear_carta(carta.palo, carta.valor_impreso, "", carta.rasgo)
 		baraja.append(nueva)

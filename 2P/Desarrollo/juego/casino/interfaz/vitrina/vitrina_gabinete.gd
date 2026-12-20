@@ -24,6 +24,7 @@ var detalle := DetalleProducto.new()
 var selector := SelectorCartas.new()
 var saldo := SaldoFichas.new(32, 24)
 var confirmacion: Label
+var comparacion: Label
 var _producto := ""
 var _carta: CartaEnPartida
 ## Última línea dicha por momento del taller, para no repetirla.
@@ -80,6 +81,15 @@ func _ready() -> void:
 			audio.vincular_boton(ficha)
 		(baraja if servicio else objetos).add_child(ficha)
 		fichas.append(ficha)
+	comparacion = Libro.rotulo("", 17, Libro.PAPEL)
+	comparacion.name = "ComparacionBaraja"
+	comparacion.position = Vector2(696, 458)
+	comparacion.size = Vector2(180, 206)
+	comparacion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	comparacion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	comparacion.add_theme_stylebox_override("normal", Libro.caja(Color("281b12"), Color("645c44")))
+	comparacion.hide()
+	add_child(comparacion)
 	detalle.position = Vector2(892, 146)
 	detalle.size = Vector2(392, 300)
 	detalle.custom_minimum_size = Vector2(392, 0)
@@ -138,6 +148,7 @@ func abrir(sesion: CampanaCasino) -> void:
 	_actualizar()
 	detalle.vaciar()
 	selector.hide()
+	comparacion.hide()
 	fichas[0].grab_focus()
 
 ## Una línea de la Restauradora al abrir, distinta de la de la última vez (guion §7.5).
@@ -204,6 +215,7 @@ func _coste_oportunidad(objeto: ObjetoTienda) -> String:
 	return "Si compras, %s para %s." % [faltante, alternativa.nombre]
 
 func _presentar_detalle(objeto: ObjetoTienda, texto: String, motivo: String, confirmable: bool) -> void:
+	comparacion.hide()
 	detalle.presentar(objeto, texto, motivo, campana.saldo, confirmable)
 	if campana.impedimento(objeto.id, _carta) == "Fichas insuficientes.":
 		confirmacion.text = linea_taller("sin_fichas")
@@ -244,10 +256,21 @@ func _elegir_carta(carta: CartaEnPartida) -> void:
 	if motivo.is_empty():
 		texto += " " + SelectorCartas._cambio(_producto, carta)
 	_presentar_detalle(objeto, texto, motivo, true)
+	if motivo.is_empty():
+		_comparar_baraja(carta)
 	if campana.es_ignacio(carta):
 		confirmacion.text = linea_taller("ignacio")
 	if detalle.boton_comprar.visible:
 		detalle.boton_comprar.grab_focus()
+
+func _comparar_baraja(carta: CartaEnPartida) -> void:
+	var antes := campana.estadisticas_baraja()
+	var despues := campana.estadisticas_baraja(_producto, carta)
+	comparacion.add_theme_font_size_override("font_size", Tipografia.lectura(17))
+	comparacion.text = "Cartas\n%d → %d\nMedia efectiva\n%.2f → %.2f\nValor 8 o más\n%.1f → %.1f %%" % [
+		antes.total, despues.total, antes.media, despues.media,
+		antes.porcentaje_altas, despues.porcentaje_altas]
+	comparacion.show()
 
 ## Cobra y aplica una sola vez: la campaña rechaza la compra si algo cambió.
 func _confirmar() -> void:
@@ -293,6 +316,7 @@ func _volver_al_catalogo() -> void:
 	_carta = null
 	_rotular_salir()
 	selector.hide()
+	comparacion.hide()
 	detalle.vaciar()
 	_enfocar_producto(anterior)
 
