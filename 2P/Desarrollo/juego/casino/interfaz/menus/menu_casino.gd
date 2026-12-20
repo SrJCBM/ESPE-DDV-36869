@@ -266,7 +266,7 @@ func abrir(nombre: String) -> void:
 			# I9-05: los atajos se dibujan como teclas (o glifos del mando) y siguen al dispositivo.
 			var atajos := FilaAtajos.new()
 			atajos.name = "Atajos"
-			atajos.atajos = [[Acciones.INVENTARIO, "Pertenencias"], [Acciones.AYUDA, "Reglas de la mesa"], [Acciones.SONIDO, "Sonido"], [Acciones.PAUSA, "Pausa"]]
+			atajos.atajos = [[Acciones.BARAJA, "Baraja"], [Acciones.INVENTARIO, "Objetos"], [Acciones.AYUDA, "Reglas"], [Acciones.SONIDO, "Sonido"], [Acciones.PAUSA, "Pausa"]]
 			_contenido.add_child(atajos)
 			_separador()
 			_boton("Ver los controles", abrir.bind("controles"))

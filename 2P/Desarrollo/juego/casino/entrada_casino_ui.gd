@@ -16,6 +16,8 @@ static func resolver(evento: InputEvent, pantalla: StringName, libro: Libro, cer
 		if evento.is_action_pressed(Acciones.INTERACTUAR) and libro.lista.get_child_count() == 1:
 			return &"aceptar_libro"
 		return &""
+	if pantalla in [&"", &"mesa"] and evento.is_action_pressed(Acciones.BARAJA):
+		return Acciones.BARAJA
 	if pantalla not in [&"", &"velo"]:
 		return &""
 	for accion in [Acciones.MAPA, Acciones.INTERACTUAR, Acciones.INVENTARIO, Acciones.SONIDO]:

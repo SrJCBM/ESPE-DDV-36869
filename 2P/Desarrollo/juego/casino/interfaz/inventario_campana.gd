@@ -67,7 +67,7 @@ func presentar(campana: CampanaCasino) -> void:
 	objetos.add_child(Libro.rotulo("OBJETOS", 16, TINTA))
 	var datos := TarjetaObjeto.inventario(campana)
 	if datos.is_empty():
-		var vacio := Libro.rotulo("Todavía no tienes objetos. La anfitriona los vende en su gabinete.", Tipografia.lectura(17), TEXTO)
+		var vacio := Libro.rotulo("Todavía no tienes objetos. Vera los vende en el Gabinete.", Tipografia.lectura(17), TEXTO)
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vacio.custom_minimum_size = Vector2(320, 0)
 		objetos.add_child(vacio)
@@ -176,6 +176,7 @@ func _estilizar_objeto(tarjeta: TarjetaObjeto) -> void:
 	foco.border_color = TINTA
 	foco.set_border_width_all(2)
 	tarjeta.focus_entered.connect(func() -> void: tarjeta.add_theme_stylebox_override("panel", foco))
+	tarjeta.focus_exited.connect(func() -> void: tarjeta.add_theme_stylebox_override("panel", hoja))
 	tarjeta.nombre.add_theme_color_override("font_color", TINTA)
 	tarjeta.efecto.add_theme_color_override("font_color", TEXTO)
 	if tarjeta.cifra_usos != null:

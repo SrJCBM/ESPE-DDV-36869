@@ -327,7 +327,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	# I9-A4: Opciones del mando (PAUSA) también cierra la baraja; antes llegaba al menú y lo
 	# cambiaba a la pausa detrás de ella.
-	if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.PAUSA) or (evento is InputEventKey and evento.keycode == KEY_B):
+	if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.PAUSA) or evento.is_action_pressed(Acciones.BARAJA):
 		cerrar()
 	elif boton_volver.has_focus() and (evento.is_action_pressed(Acciones.ACEPTAR) or evento.is_action_pressed(Acciones.INTERACTUAR)):
 		boton_volver.pressed.emit()

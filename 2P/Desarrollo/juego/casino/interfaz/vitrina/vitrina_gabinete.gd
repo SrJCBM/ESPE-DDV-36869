@@ -74,8 +74,15 @@ func _ready() -> void:
 	for objeto: ObjetoTienda in CampanaCasino.TIENDA.objetos:
 		var ficha := FichaProducto.new()
 		var servicio := SERVICIOS.has(objeto.id)
-		var plantilla := "res://casino/arte/servicio_%s.png" if servicio else "res://casino/arte/objeto_%s.webp"
-		ficha.configurar(objeto, load(plantilla % objeto.id))
+		if servicio:
+			var pieza := AtlasTexture.new()
+			pieza.atlas = preload("res://casino/arte/herramientas.png")
+			var lado := pieza.atlas.get_height()
+			var columna := ["eliminar", "subir", "bajar"].find(objeto.id)
+			pieza.region = Rect2(columna * lado, 0, lado, lado)
+			ficha.configurar(objeto, pieza)
+		else:
+			ficha.configurar(objeto, load("res://casino/arte/objeto_%s.webp" % objeto.id))
 		ficha.pressed.connect(_elegir.bind(objeto.id))
 		if audio != null:
 			audio.vincular_boton(ficha)

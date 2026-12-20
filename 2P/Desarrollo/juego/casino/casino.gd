@@ -430,6 +430,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	match intencion:
 		&"pausa": pausar()
 		Acciones.MAPA: _alternar_mapa()
+		Acciones.BARAJA:
+			if not is_instance_valid(mesa) or not mesa.modal.visible:
+				ver_baraja()
 		Acciones.INVENTARIO: inventario()
 		Acciones.SONIDO: _sonido()
 		Acciones.INTERACTUAR:
@@ -545,6 +548,8 @@ func _mostrar_cierre(final_id: String) -> void:
 	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	volver.custom_minimum_size = Vector2(320, 46) * libro.escala_texto
 	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var estampa := preload("res://casino/interfaz/estampa_final.gd").new()
+	estampa.presentar(libro, final_id, str(campana.historia.get("decision.m4", "ninguna")))
 
 func _volver_al_menu_tras_creditos() -> void:
 	_nuevo_intento()
@@ -922,11 +927,15 @@ func ver_baraja() -> void:
 	if not campana.recibida or vista_baraja.visible:
 		return
 	pantallas.recordar_foco(&"baraja", get_viewport().gui_get_focus_owner())
+	if not menu.visible:
+		_congelar(true)
 	move_child(vista_baraja, -1)
 	vista_baraja.abrir(datos_baraja())
 	audio.reproducir(&"naipe")
 
 func _baraja_cerrada() -> void:
+	if not menu.visible:
+		_congelar(false)
 	pantallas.restaurar_foco(&"baraja")
 
 ## Proyección pública de la baraja; durante una mano, sin delatar las Máscaras.

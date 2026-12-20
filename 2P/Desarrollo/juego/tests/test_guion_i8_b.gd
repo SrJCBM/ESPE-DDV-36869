@@ -295,7 +295,13 @@ func test_cierre_con_resumen_del_viaje() -> void:
 	assert_string_contains(texto, "Ignacio Ferrer descansa")
 	assert_string_contains(texto, "Ruta del alba.")
 	assert_eq(juego.libro.lista.get_node("CreditosViaje").get_child(0).text, "La Última Mesa · Kenned, Julio y Ariel")
-	assert_lt(juego.libro.size.y, 526.0, "Más bajo que un aviso: ya no queda vacío")
+	var estampa := juego.libro.get_node("Estampa") as Control
+	assert_eq(estampa.get_node("Veredicto").text, "BUEN FINAL")
+	assert_eq(estampa.get_node("Titulo").text, "El amanecer devuelto")
+	assert_false(juego.libro.lista.is_visible_in_tree())
+	estampa.get_node("Balance").pressed.emit()
+	assert_true(juego.libro.lista.is_visible_in_tree())
+	assert_lte(juego.libro.size.y, 770.0)
 	assert_true(GuionCasino.resumen_final(juego.campana, "c").contains("no presentó la invitación"))
 
 func test_sonidos_nuevos_del_guion() -> void:

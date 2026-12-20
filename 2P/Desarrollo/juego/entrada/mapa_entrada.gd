@@ -14,6 +14,7 @@ const CONTEXTOS := ["Exploración", "Diálogo", "Mesa", "Menús"]
 ## El orden es el de la lista de «Configurar mando».
 const ACCIONES := {
 	&"mapa": {"nombre": "Abrir el plano", "contextos": ["Exploración"], "fabrica": JOY_BUTTON_LEFT_STICK},
+	&"baraja": {"nombre": "Ver baraja", "contextos": ["Exploración", "Mesa"], "fabrica": JOY_BUTTON_TOUCHPAD},
 	&"inventario": {"nombre": "Pertenencias", "contextos": ["Exploración"], "fabrica": JOY_BUTTON_BACK},
 	&"lectura_historial": {"nombre": "Historial", "contextos": ["Diálogo"], "fabrica": JOY_BUTTON_Y},
 	&"lectura_auto": {"nombre": "Lectura automática", "contextos": ["Diálogo"], "fabrica": JOY_BUTTON_RIGHT_SHOULDER},
