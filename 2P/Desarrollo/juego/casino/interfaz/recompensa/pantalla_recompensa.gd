@@ -3,7 +3,7 @@ extends Control
 ## El crupier despide la mesa con su frase junto a su retrato; las tres cartas llegan boca abajo y
 ## se voltean una tras otra. Al enfocar o señalar una carta, el panel inferior dice qué cambia en
 ## la baraja (cantidad total y reparto por palos) antes de decidir. La primera pulsación elige la
-## carta; la segunda, o «Añadir a la baraja», la confirma. Esc equivale a seguir sin carta.
+## carta; «Añadir a la baraja» la confirma. Volver desmarca y conserva la oferta.
 
 const Carta := preload("res://cartas/carta.tscn")
 const Libro := preload("res://casino/interfaz/libro.gd")
@@ -28,6 +28,7 @@ const BANDEJA := Color("271a21")
 
 signal resuelta(indice: int)
 signal naipe_volteado
+signal cancelada(contexto: String)
 
 var cartas: Array[Button] = []
 var boton_confirmar: Button
@@ -41,6 +42,8 @@ var elegida := -1
 var _opciones: Array[Dictionary] = []
 var _baraja: Dictionary = {}
 var _total := 0
+var _saldo := 0
+var _respondida := false
 var _barras: Dictionary = {}
 var _cifras: Dictionary = {}
 var _cifra_total: Label
@@ -52,6 +55,7 @@ var _titulo: Label
 var _premio: Label
 var _nombre_jefe: Label
 var _marca_elegida: Label
+var aviso_volver: Label
 var _tween: Tween
 var _tween_barras: Tween
 var _carta_en_vista := -1
@@ -226,19 +230,23 @@ func _construir_botones() -> void:
 	boton_confirmar = _boton(_con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR), Vector2(CONTENIDO.position.x, 676), Vector2(400, 52), true)
 	boton_confirmar.pressed.connect(_confirmar)
 	boton_omitir = _boton(_con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER), Vector2(CONTENIDO.position.x + 420, 676), Vector2(400, 52), false)
-	boton_omitir.pressed.connect(func() -> void: resuelta.emit(-1))
+	boton_omitir.pressed.connect(func() -> void: _resolver(CampanaCasino.PASAR_RECOMPENSA))
 	boton_fichas = _boton("COBRAR +%d FICHAS" % CampanaCasino.FICHAS_CUSTODIO, Vector2(CONTENIDO.position.x + 600, 676), Vector2(220, 52), false)
 	boton_fichas.pressed.connect(func() -> void:
 		if visible and boton_fichas.visible:
-			resuelta.emit(CampanaCasino.COBRAR_RECOMPENSA)
+			_resolver(CampanaCasino.COBRAR_RECOMPENSA)
 	)
 	boton_fichas.focus_entered.connect(_mostrar.bind(CampanaCasino.COBRAR_RECOMPENSA))
 	boton_fichas.mouse_entered.connect(_mostrar.bind(CampanaCasino.COBRAR_RECOMPENSA))
 	boton_fichas.mouse_exited.connect(func() -> void:
 		if not boton_fichas.has_focus():
-			_mostrar(elegida)
+			_restaurar_vista()
 	)
 	boton_omitir.focus_entered.connect(_mostrar.bind(-1))
+	boton_confirmar.focus_entered.connect(func() -> void: _mostrar(elegida))
+	aviso_volver = Libro.rotulo("", 15, TINTA)
+	aviso_volver.position = Vector2(132, 720)
+	add_child(aviso_volver)
 
 ## I9-05e: «TEXTO · atajo» con la tecla o el glifo del mando en uso.
 static func _con_atajo(texto: String, accion: StringName) -> String:
@@ -272,8 +280,10 @@ func _boton(texto: String, posicion: Vector2, medida: Vector2, primario: bool) -
 	return boton
 
 ## jefe: id de la mesa ("custodio"…); premio: fichas ganadas; baraja: la baraja actual del intento.
-func presentar(jefe: String, frase: String, premio: int, superadas: int, opciones: Array[Dictionary], baraja: Array[CartaEnPartida]) -> void:
+func presentar(jefe: String, frase: String, premio: int, superadas: int, opciones: Array[Dictionary], baraja: Array[CartaEnPartida], saldo := 0) -> void:
 	_opciones = opciones
+	_saldo = saldo
+	_respondida = false
 	elegida = -1
 	_retrato.texture = load(RETRATOS.get(jefe, "res://casino/arte/personaje_%s.webp" % jefe))
 	_nombre_jefe.text = str(CampanaCasino.NOMBRES.get(jefe, "")).to_upper()
@@ -292,11 +302,12 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 	var ofrece_fichas := not opciones.is_empty() and CampanaCasino.ofrece_fichas(superadas)
 	_titulo.text = "Una carta o fichas" if ofrece_fichas else "Una carta de la casa"
 	boton_fichas.visible = ofrece_fichas
-	boton_confirmar.size.x = 318 if ofrece_fichas else 400
-	boton_omitir.position.x = CONTENIDO.position.x + (332 if ofrece_fichas else 420)
-	boton_omitir.size.x = 254 if ofrece_fichas else 400
-	# Los botones ya dicen qué hacer: arriba solo queda lo que se ha ganado.
-	_premio.text = "+%s fichas" % premio if premio > 0 else ""
+	boton_omitir.visible = not ofrece_fichas
+	_premio.add_theme_font_size_override("font_size", Tipografia.lectura(18))
+	titulo_detalle.add_theme_font_size_override("font_size", Tipografia.lectura(22))
+	_premio.text = "Premio ya acreditado (+%s fichas)" % premio if premio > 0 else "Premio ya acreditado"
+	if ofrece_fichas:
+		_premio.text += "   ·   Cobro opcional: %d → %d fichas" % [_saldo, _saldo + CampanaCasino.FICHAS_CUSTODIO]
 	_baraja.clear()
 	for palo in Palos.TODOS: _baraja[palo] = 0
 	for carta in baraja:
@@ -321,7 +332,7 @@ func presentar(jefe: String, frase: String, premio: int, superadas: int, opcione
 		carta.pressed.connect(_pulsar.bind(i))
 		carta.focus_entered.connect(_mostrar.bind(i))
 		carta.mouse_entered.connect(_mostrar.bind(i))
-		carta.mouse_exited.connect(func() -> void: _mostrar(elegida))
+		carta.mouse_exited.connect(_restaurar_vista)
 		cartas.append(carta)
 	for i in range(cartas.size()):
 		var vecino_izq := cartas[i - 1] if i > 0 else cartas[i]
@@ -403,8 +414,7 @@ func _resumen(opcion: Dictionary) -> String:
 	return texto
 
 func _pulsar(indice: int) -> void:
-	if indice == elegida:
-		_confirmar()
+	if _respondida or indice < 0 or indice >= cartas.size():
 		return
 	elegida = indice
 	_actualizar_seleccion()
@@ -412,25 +422,38 @@ func _pulsar(indice: int) -> void:
 
 func _confirmar() -> void:
 	if elegida >= 0:
-		resuelta.emit(elegida)
+		_resolver(elegida)
+
+func _resolver(indice: int) -> void:
+	if _respondida or not visible:
+		return
+	if indice == CampanaCasino.PASAR_RECOMPENSA and not boton_omitir.visible:
+		return
+	_respondida = true
+	resuelta.emit(indice)
+
+func _restaurar_vista() -> void:
+	var foco := get_viewport().gui_get_focus_owner()
+	var indice := cartas.find(foco as Button)
+	if foco == boton_fichas:
+		indice = CampanaCasino.COBRAR_RECOMPENSA
+	elif indice < 0:
+		indice = elegida
+	_mostrar(indice)
 
 func _actualizar_seleccion() -> void:
-	for i in range(cartas.size()):
-		cartas[i].establecer_seleccionada(i == elegida)
-		cartas[i].modulate = Color.WHITE if elegida < 0 or i == elegida else Color(0.72, 0.72, 0.72)
+	# El sello es la selección; el borde de la carta se reserva al foco y al puntero.
 	boton_confirmar.disabled = elegida < 0
-	var puede_confirmar := not boton_confirmar.disabled
-	var debajo := boton_confirmar if puede_confirmar else boton_omitir
+	var alternativa := boton_fichas if boton_fichas.visible else boton_omitir
 	for carta in cartas:
-		carta.focus_neighbor_bottom = carta.get_path_to(debajo)
+		carta.focus_neighbor_bottom = carta.get_path_to(boton_confirmar if elegida >= 0 else alternativa)
 	boton_confirmar.focus_neighbor_left = boton_confirmar.get_path_to(boton_confirmar)
-	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(boton_omitir)
-	boton_omitir.focus_neighbor_left = boton_omitir.get_path_to(debajo)
-	boton_omitir.focus_neighbor_right = boton_omitir.get_path_to(boton_fichas if boton_fichas.visible else boton_omitir)
-	boton_fichas.focus_neighbor_left = boton_fichas.get_path_to(boton_omitir)
-	boton_fichas.focus_neighbor_right = boton_fichas.get_path_to(boton_fichas)
+	boton_confirmar.focus_neighbor_right = boton_confirmar.get_path_to(alternativa)
+	alternativa.focus_neighbor_left = alternativa.get_path_to(boton_confirmar if elegida >= 0 else alternativa)
+	alternativa.focus_neighbor_right = alternativa.get_path_to(alternativa)
 	boton_confirmar.text = "ELIGE UNA CARTA PARA AÑADIRLA" if elegida < 0 else _con_atajo("AÑADIR A LA BARAJA", Acciones.ACEPTAR)
-	boton_omitir.text = _con_atajo("SEGUIR SIN CARTA", Acciones.VOLVER)
+	boton_omitir.text = "PASAR SIN CARTA"
+	aviso_volver.text = Acciones.rotulo_previo("cancelar selección" if elegida >= 0 else "conserva el recibo", Acciones.VOLVER)
 	if elegida >= 0:
 		boton_confirmar.focus_neighbor_top = cartas[elegida].get_path()
 	_marca_elegida.visible = elegida >= 0
@@ -461,8 +484,10 @@ func _mostrar(indice: int, animar := true) -> void:
 			texto = "Cuenta como dos cartas para Racha. " + texto
 		texto_detalle.presentar(texto, 16, TINTA_OSCURA)
 	elif indice == CampanaCasino.COBRAR_RECOMPENSA and boton_fichas.visible:
-		titulo_detalle.text = "+%d fichas para el Gabinete" % CampanaCasino.FICHAS_CUSTODIO
-		texto_detalle.presentar("Cobras estas fichas y renuncias a las tres cartas ofrecidas.", 16, TINTA_OSCURA)
+		titulo_detalle.text = "Saldo del Gabinete: %d → %d" % [_saldo, _saldo + CampanaCasino.FICHAS_CUSTODIO]
+		var tienda := CampanaCasino.TIENDA
+		texto_detalle.presentar("Retirar cuesta %d, subir %d y bajar %d. El cobro sustituye la carta." % [
+			tienda.buscar("eliminar").precio, tienda.buscar("subir").precio, tienda.buscar("bajar").precio], 16, TINTA_OSCURA)
 	else:
 		titulo_detalle.text = "Elige una carta"
 		texto_detalle.presentar("Señala una carta para ver su efecto y cómo cambia tu baraja.", 16, TINTA_OSCURA)
@@ -495,7 +520,14 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	var puerto := get_viewport()
 	if evento.is_action_pressed(Acciones.VOLVER):
-		resuelta.emit(-1)
+		var tenia_seleccion := elegida >= 0
+		var anterior := elegida
+		elegida = -1
+		_actualizar_seleccion()
+		if tenia_seleccion:
+			cartas[anterior].grab_focus()
+			_mostrar(anterior)
+		cancelada.emit("seleccion" if tenia_seleccion else "pendiente")
 	elif evento is InputEventKey and evento.keycode in [KEY_1, KEY_2, KEY_3] and evento.keycode - KEY_1 < cartas.size():
 		cartas[evento.keycode - KEY_1].grab_focus()
 		_pulsar(evento.keycode - KEY_1)

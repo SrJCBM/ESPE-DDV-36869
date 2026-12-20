@@ -88,7 +88,7 @@ func _recorrer(juego: Control) -> void:
 	juego.mesa.cerrar_modal()
 	juego.mesa.boton_iniciar_pedir.pressed.emit()
 	_comprobar(juego.recompensa.visible, "Custodio entrega recompensa")
-	juego.recompensa.boton_omitir.pressed.emit()
+	juego.recompensa.boton_fichas.pressed.emit()
 
 	juego.entrar("pasillo_recaudador", "pasillo_custodio")
 	juego.entrar("tienda", "pasillo_recaudador")

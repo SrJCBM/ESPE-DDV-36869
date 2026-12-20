@@ -7,6 +7,7 @@ const NOMBRES := {"entrada":"Entrada al casino", "vestibulo":"Vestíbulo", "pasi
 ## Objetos que la anfitriona ofrece gratis al aceptar la invitación (I5). Uno por intento.
 const OBJETOS_INICIALES := ["lente", "prudente", "moneda"]
 const COBRAR_RECOMPENSA := -2
+const PASAR_RECOMPENSA := -1
 const FICHAS_CUSTODIO := 3
 ## Sellos que exige cada espacio que no es una mesa (I5). Todos piden además la invitación;
 ## un espacio que no figura aquí está siempre abierto.
@@ -43,6 +44,8 @@ var gastadas := 0
 ## Nombre firmado en la invitación (I8-08). Vacío: el nombre por defecto del guion.
 var nombre := ""
 var apellido := ""
+## -1 identifica un recibo anterior que no guardaba el importe.
+var premio_pendiente := -1
 var _recompensas: Array[CartaDef] = []
 var azar_recompensas := RandomNumberGenerator.new()
 
@@ -202,7 +205,7 @@ func a_datos() -> Dictionary:
 		"recibida": recibida, "saldo": saldo, "superadas": superadas, "lentes": lentes,
 		"amuletos": Array(amuletos), "baraja": cartas, "ajustadas": ajustadas.duplicate(),
 		"ganadas": ganadas.keys(), "retiradas": retiradas.duplicate(true),
-		"recompensas": oferta, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
+		"recompensas": oferta, "premio_pendiente": premio_pendiente, "variante_vela": variante_vela, "historia": historia.duplicate(), "gastadas": gastadas,
 		"nombre": nombre, "apellido": apellido,
 		"transacciones_gabinete": transacciones_gabinete,
 		"experiencia_casual": experiencia_casual,
@@ -212,33 +215,39 @@ func a_datos() -> Dictionary:
 ## valores, objetos desconocidos) en lugar de fallar: un archivo editado no rompe el juego.
 static func desde_datos(datos: Dictionary) -> CampanaCasino:
 	var c := CampanaCasino.new()
-	c.recibida = bool(datos.get("recibida", false))
-	c.saldo = maxi(0, int(datos.get("saldo", 0)))
-	c.transacciones_gabinete = maxi(0, int(datos.get("transacciones_gabinete", 0)))
-	c.experiencia_casual = bool(datos.get("experiencia_casual", false))
-	c.gastadas = maxi(0, int(datos.get("gastadas", 0)))
+	c.recibida = datos.get("recibida") == true
+	c.saldo = maxi(0, _entero(datos.get("saldo", 0)))
+	c.transacciones_gabinete = maxi(0, _entero(datos.get("transacciones_gabinete", 0)))
+	c.experiencia_casual = datos.get("experiencia_casual") == true
+	c.gastadas = maxi(0, _entero(datos.get("gastadas", 0)))
 	c.nombre = str(datos.get("nombre", "")).left(24)
 	c.apellido = str(datos.get("apellido", "")).left(24)
-	c.superadas = clampi(int(datos.get("superadas", 0)), 0, MESAS.size())
-	c.lentes = clampi(int(datos.get("lentes", 0)), 0, maximo_llevado("lente"))
-	c.variante_vela = bool(datos.get("variante_vela", true))
-	for id in datos.get("amuletos", []):
-		if TIENDA.buscar(str(id)) != null and str(id) != "lente" and not c.amuletos.has(str(id)):
-			c.amuletos.append(str(id))
-	for d in datos.get("baraja", []):
+	c.superadas = clampi(_entero(datos.get("superadas", 0)), 0, MESAS.size())
+	c.lentes = clampi(_entero(datos.get("lentes", 0)), 0, maximo_llevado("lente"))
+	c.variante_vela = datos.get("variante_vela", true) == true
+	for id in _lista(datos.get("amuletos")):
+		if not id is String:
+			continue
+		var objeto := TIENDA.buscar(id)
+		if objeto != null and objeto.activacion == "automatico" and not c.amuletos.has(id):
+			c.amuletos.append(id)
+	for d in _lista(datos.get("baraja")):
 		if not d is Dictionary or not _carta_valida(d): continue
 		c.baraja.append(FabricaCartas.crear_carta(str(d.palo), int(d.valor), str(d.get("id", "")), str(d.get("rasgo", ""))))
 	var ajustes: Dictionary = datos.get("ajustadas", {}) if datos.get("ajustadas") is Dictionary else {}
 	for id in ajustes:
-		c.ajustadas[str(id)] = clampi(int(ajustes[id]), -1, 1)
-	for id in datos.get("ganadas", []):
-		c.ganadas[str(id)] = true
-	for d in datos.get("retiradas", []):
+		c.ajustadas[str(id)] = clampi(_entero(ajustes[id]), -1, 1)
+	for id in _lista(datos.get("ganadas")):
+		if id is String:
+			c.ganadas[id] = true
+	for d in _lista(datos.get("retiradas")):
 		if d is Dictionary and _carta_valida(d):
 			c.retiradas.append({"palo": str(d.palo), "valor": int(d.valor)})
-	for d in datos.get("recompensas", []):
+	for d in _lista(datos.get("recompensas")):
 		if d is Dictionary and _carta_valida(d):
 			c._recompensas.append(CartaDef.new("%s_%02d" % [d.palo, int(d.valor)], str(d.palo), int(d.valor), str(d.get("rasgo", ""))))
+	if c.hay_recompensa():
+		c.premio_pendiente = maxi(-1, _entero(datos.get("premio_pendiente"), -1))
 	var relato = datos.get("historia", {})
 	if relato is Dictionary:
 		for clave in relato:
@@ -297,7 +306,36 @@ func estadisticas_baraja(servicio := "", objetivo_servicio: CartaEnPartida = nul
 		"altas": altas, "porcentaje_altas": 100.0 * altas / maxi(1, total)}
 
 static func _carta_valida(d: Dictionary) -> bool:
-	return Palos.es_valido(str(d.get("palo", ""))) and int(d.get("valor", 0)) >= 1 and int(d.get("valor", 0)) <= 10
+	var valor := _entero(d.get("valor"))
+	var palo: Variant = d.get("palo")
+	return palo is String and Palos.es_valido(palo) and valor >= 1 and valor <= 10
+
+static func _lista(valor: Variant) -> Array:
+	return valor if valor is Array else []
+
+static func _entero(valor: Variant, defecto := 0) -> int:
+	if valor is int:
+		return valor
+	if valor is float and is_finite(valor) and absf(valor) < 1.0e15 and valor == floorf(valor):
+		return int(valor)
+	return defecto
+
+## Un archivo incompleto puede omitir campos de una versión anterior, pero una colección
+## presente con tipo incorrecto o cartas inválidas requiere recuperar la copia anterior.
+static func datos_validos(datos: Dictionary) -> bool:
+	for clave in ["amuletos", "baraja", "ganadas", "retiradas", "recompensas"]:
+		if datos.has(clave) and not datos[clave] is Array:
+			return false
+	for clave in ["baraja", "retiradas", "recompensas"]:
+		for carta in _lista(datos.get(clave)):
+			if not carta is Dictionary or not _carta_valida(carta):
+				return false
+	if datos.has("recompensas") and datos.recompensas.size() > 3:
+		return false
+	for id in _lista(datos.get("amuletos")):
+		if not id is String:
+			return false
+	return true
 
 ## Objetivo de exploración derivado solo del progreso; tienda y paseos no lo cambian.
 func objetivo() -> String:
@@ -331,6 +369,7 @@ func cerrar(victoria: bool, exactos: int) -> int:
 	ingresar(premio)
 	if superadas < MESAS.size():
 		_recompensas = OfertaCartas.generar(azar_recompensas, variante_vela)
+		premio_pendiente = premio
 	return premio
 
 func hay_recompensa() -> bool:
@@ -347,7 +386,7 @@ static func ofrece_fichas(sellos: int) -> bool:
 	return sellos == 1
 
 ## -1 omite la oferta. Cobrar sustituye la carta y consume la misma oferta pendiente.
-func resolver_recompensa(indice: int = -1) -> bool:
+func resolver_recompensa(indice: int = PASAR_RECOMPENSA) -> bool:
 	if not hay_recompensa() or indice < COBRAR_RECOMPENSA or indice >= _recompensas.size():
 		return false
 	if indice == COBRAR_RECOMPENSA:
@@ -360,6 +399,7 @@ func resolver_recompensa(indice: int = -1) -> bool:
 		baraja.append(nueva)
 		ganadas[nueva.id_instancia] = true
 	_recompensas.clear()
+	premio_pendiente = -1
 	return true
 
 func impedimento(id: String, carta: CartaEnPartida = null) -> String:

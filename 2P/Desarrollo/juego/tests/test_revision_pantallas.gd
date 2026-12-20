@@ -53,7 +53,7 @@ func test_la_recompensa_dice_como_cambia_la_baraja() -> void:
 	assert_string_contains(pantalla.titulo_detalle.text, Palos.NOMBRES[opcion.palo])
 	assert_false(pantalla.texto_detalle.text.is_empty(), "y se explica su efecto")
 
-func test_esc_sigue_sin_carta_y_no_hay_leer_al_crupier() -> void:
+func test_esc_conserva_el_recibo_y_no_hay_leer_al_crupier() -> void:
 	var juego = _casino()
 	_vencer(juego)
 	var antes: int = juego.campana.baraja.size()
@@ -62,22 +62,21 @@ func test_esc_sigue_sin_carta_y_no_hay_leer_al_crupier() -> void:
 	evento.keycode = KEY_ESCAPE
 	evento.pressed = true
 	juego.recompensa._unhandled_input(evento)
-	assert_false(juego.campana.hay_recompensa())
+	assert_true(juego.campana.hay_recompensa())
 	assert_eq(juego.campana.baraja.size(), antes)
-	assert_false(juego.recompensa.visible)
+	assert_true(juego.recompensa.visible)
 
 func test_la_recompensa_enlaza_solo_acciones_habilitadas() -> void:
 	var juego = _casino()
 	_vencer(juego)
 	var pantalla = juego.recompensa
 	var carta: Button = pantalla.cartas[0]
-	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_omitir)
+	assert_false(pantalla.boton_omitir.visible)
+	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_fichas)
 	pantalla._pulsar(0)
 	assert_eq(carta.find_valid_focus_neighbor(SIDE_BOTTOM), pantalla.boton_confirmar)
-	assert_eq(pantalla.boton_confirmar.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_omitir)
-	assert_eq(pantalla.boton_omitir.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_confirmar)
-	assert_eq(pantalla.boton_omitir.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_fichas)
-	assert_eq(pantalla.boton_fichas.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_omitir)
+	assert_eq(pantalla.boton_confirmar.find_valid_focus_neighbor(SIDE_RIGHT), pantalla.boton_fichas)
+	assert_eq(pantalla.boton_fichas.find_valid_focus_neighbor(SIDE_LEFT), pantalla.boton_confirmar)
 
 func test_inventario_muestra_la_composicion_sin_exponer_los_valores_en_mesa() -> void:
 	var juego = _casino()
@@ -112,7 +111,7 @@ func test_interactuar_sobre_una_carta_no_cierra_la_baraja() -> void:
 func test_las_preguntas_al_crupier_quedan_para_la_revisita() -> void:
 	var juego = _casino()
 	_vencer(juego)
-	juego.recompensa.boton_omitir.pressed.emit()
+	juego.recompensa.boton_fichas.pressed.emit()
 	juego.entrar("custodio")
 	juego._presentar_jefe()
 	assert_true(juego.dialogo.visible)

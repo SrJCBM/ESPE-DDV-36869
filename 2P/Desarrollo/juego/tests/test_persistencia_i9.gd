@@ -173,3 +173,30 @@ func test_borrar_quita_tambien_la_copia() -> void:
 	PartidaGuardada.borrar()
 	assert_false(PartidaGuardada.existe(), "N-5: tras el final no queda nada que continuar")
 	assert_false(FileAccess.file_exists(PartidaGuardada.ruta + ".bak"))
+
+
+func test_i14_recupera_copia_si_el_principal_tiene_tipos_invalidos() -> void:
+	assert_true(PartidaGuardada.guardar(_datos(10)))
+	assert_true(PartidaGuardada.guardar(_datos(25)))
+	_escribir(PartidaGuardada.ruta, '{"version":[],"campana":{"baraja":null}}')
+	assert_eq(int(PartidaGuardada.cargar().campana.saldo), 10)
+	assert_true(PartidaGuardada.recuperada_desde_respaldo)
+	_escribir(PartidaGuardada.ruta, '{"version":1,"campana":{"baraja":null}}')
+	assert_eq(int(PartidaGuardada.cargar().campana.saldo), 10)
+
+func test_i14_recibo_recupera_importe_sin_pagar_otra_vez() -> void:
+	var campana := CampanaCasino.new()
+	campana.recibir_invitacion()
+	assert_true(campana.iniciar("custodio"))
+	assert_eq(campana.cerrar(true, 2), 20)
+	assert_true(PartidaGuardada.guardar({"campana": campana.a_datos()}))
+	var datos: Dictionary = PartidaGuardada.cargar().campana
+	var copia := CampanaCasino.desde_datos(datos)
+	assert_eq(copia.premio_pendiente, 20)
+	assert_eq(copia.saldo, 30)
+	assert_eq(copia.opciones_recompensa(), campana.opciones_recompensa())
+	datos.erase("premio_pendiente")
+	assert_eq(CampanaCasino.desde_datos(datos).premio_pendiente, -1)
+	assert_true(copia.resolver_recompensa(CampanaCasino.COBRAR_RECOMPENSA))
+	assert_false(copia.resolver_recompensa(CampanaCasino.COBRAR_RECOMPENSA))
+	assert_eq(copia.saldo, 33)

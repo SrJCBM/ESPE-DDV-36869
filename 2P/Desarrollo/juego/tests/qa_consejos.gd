@@ -57,7 +57,7 @@ func _r() -> void:
 	await _foto("6_patron")
 	j.mesa.boton_iniciar_pedir.pressed.emit()
 	await _foto("7_recompensa")
-	j.recompensa.boton_omitir.pressed.emit()
+	j.recompensa.boton_fichas.pressed.emit()
 	j.entrar("tienda")
 	j.tienda()
 	await _foto("8_tienda")

@@ -62,16 +62,18 @@ func test_la_recompensa_se_elige_u_omite_una_sola_vez() -> void:
 	var antes: int = juego.campana.baraja.size()
 	juego.recompensa.cartas[0].pressed.emit()
 	juego.recompensa.cartas[0].pressed.emit()
+	assert_true(juego.campana.hay_recompensa(), "El doble toque no confirma la carta")
+	juego.recompensa.boton_confirmar.pressed.emit()
 	assert_eq(juego.campana.baraja.size(), antes + 1, "La carta elegida entra en la baraja")
 	assert_false(juego.campana.hay_recompensa())
 	assert_false(juego.campana.resolver_recompensa(1), "Una segunda elección no se aplica")
 	assert_eq(juego.campana.baraja.size(), antes + 1)
 
-func test_omitir_la_recompensa_no_agrega_cartas() -> void:
+func test_cobrar_la_recompensa_no_agrega_cartas() -> void:
 	var juego = _casino()
 	_vencer_al_custodio(juego)
 	var antes: int = juego.campana.baraja.size()
-	juego.recompensa.boton_omitir.pressed.emit()
+	juego.recompensa.boton_fichas.pressed.emit()
 	assert_eq(juego.campana.baraja.size(), antes)
 	assert_false(juego.campana.hay_recompensa())
 
@@ -187,8 +189,11 @@ func test_la_recompensa_se_elige_con_el_teclado() -> void:
 	await get_tree().process_frame
 	assert_eq(pantalla.elegida, 1, "Enter sobre la carta enfocada la elige")
 	assert_true(juego.campana.hay_recompensa(), "pero todavía no la añade")
+	_tecla(juego, KEY_DOWN)
+	await get_tree().process_frame
+	assert_eq(get_viewport().gui_get_focus_owner(), pantalla.boton_confirmar)
 	_tecla(juego, KEY_ENTER)
 	await get_tree().process_frame
-	assert_eq(juego.campana.baraja.size(), antes + 1, "Un segundo Enter la confirma")
+	assert_eq(juego.campana.baraja.size(), antes + 1, "Enter sobre Añadir confirma la carta")
 	assert_false(juego.campana.hay_recompensa())
 	assert_false(pantalla.visible, "La pantalla se cierra tras elegir")

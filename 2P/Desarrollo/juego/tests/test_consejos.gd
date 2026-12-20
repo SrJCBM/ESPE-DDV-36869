@@ -128,7 +128,7 @@ func test_la_recompensa_y_la_tienda_tienen_su_consejo() -> void:
 	assert_true(juego.recompensa.visible)
 	assert_eq(juego.globo.id, "recompensa")
 	assert_true(_dentro(juego.globo))
-	juego.recompensa.boton_omitir.pressed.emit()
+	juego.recompensa.boton_fichas.pressed.emit()
 	assert_false(juego.globo.visible, "Se retira al decidir")
 	juego.entrar("tienda")
 	juego.tienda()
