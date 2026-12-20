@@ -43,7 +43,8 @@ const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
 const FUNDIDO := 0.7
 const SILENCIO_DB := -60.0
 const VOCES_TONO := 4
-const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo", &"patron", &"mascara"]
+const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo", &"patron", &"mascara", &"campana", &"compra", &"interfaz", &"sello"]
+const DEBOUNCE_SLIDER_MS := 120
 
 class Bucle:
 	var vigente: AudioStreamPlayer
@@ -61,10 +62,15 @@ var _atenuacion := 0.0
 var _dialogo_activo := false
 var _musica_guion := "normal"
 var _fundido_dialogo: Tween
+var _ultimo_feedback_slider_ms := -1000
+var _reproducciones_slider := 0
+var _tension_ultima := false
+var _tension_riesgo := false
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_aplicar_master(master(), silencio_total())
 	for canal: StringName in CANALES:
 		_aplicar(canal, volumen(canal))
 	for id: StringName in SONIDOS:
@@ -184,6 +190,8 @@ func reproducir(id: StringName, tono := 0.0) -> void:
 	var tono_defecto := 1.0
 	if id in [&"paso", &"naipe"]:
 		tono_defecto = _azar.randf_range(0.91, 1.09)
+	elif id in [&"campana", &"compra", &"interfaz", &"sello"]:
+		tono_defecto = _azar.randf_range(0.96, 1.04)
 	elif id == &"mascara":
 		tono_defecto = _azar.randf_range(0.84, 0.94)
 	elif id == &"patron":
@@ -219,6 +227,17 @@ func marcar_musica_guion(marca: String) -> void:
 	_musica_guion = marca
 	_mezcla_dialogo(_atenuacion)
 
+## Responde a la tensión de la última campanada o riesgo alto con un matiz sutil en el bucle.
+func ajustar_tension(ultima_campanada: bool, riesgo_alto := false) -> void:
+	if _tension_ultima == ultima_campanada and _tension_riesgo == riesgo_alto:
+		return
+	_tension_ultima = ultima_campanada
+	_tension_riesgo = riesgo_alto
+	if _musica != null and is_instance_valid(_musica.vigente):
+		_musica.vigente.pitch_scale = 1.03 if ultima_campanada else (1.015 if riesgo_alto else 1.0)
+	if _ambiente != null and is_instance_valid(_ambiente.vigente):
+		_ambiente.vigente.pitch_scale = 0.96 if ultima_campanada else 1.0
+
 func _mezcla_dialogo(atenuacion: float) -> void:
 	_atenuacion = atenuacion
 	for canal: StringName in [&"Musica", &"Ambiente"]:
@@ -227,12 +246,39 @@ func _mezcla_dialogo(atenuacion: float) -> void:
 static func volumen(canal: StringName) -> int:
 	return AjustesJuego.volumen(canal, NIVELES[canal])
 
+static func master() -> int:
+	return AjustesJuego.volumen(&"Master", 100)
+
+static func silencio_total() -> bool:
+	return AjustesJuego.volumen(&"SilencioTotal", 0) != 0
+
+func cambiar_master(nivel: float) -> void:
+	var entero := clampi(roundi(nivel), 0, 100)
+	AjustesJuego.guardar_volumen(&"Master", entero)
+	_aplicar_master(entero, silencio_total())
+
+func establecer_silencio_total(mudo: bool) -> void:
+	AjustesJuego.guardar_volumen(&"SilencioTotal", 1 if mudo else 0)
+	_aplicar_master(master(), mudo)
+
+func _aplicar_master(nivel: int, mudo: bool) -> void:
+	var indice := AudioServer.get_bus_index(&"Master")
+	if indice < 0:
+		return
+	AudioServer.set_bus_mute(indice, mudo or nivel == 0)
+	var ganancia := nivel / 100.0
+	AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(0.0001, ganancia * ganancia)))
+
 func cambiar_volumen(canal: StringName, nivel: float) -> void:
 	var entero := clampi(roundi(nivel), 0, 100)
 	_aplicar(canal, entero)
 	AjustesJuego.guardar_volumen(canal, entero)
 	if canal == &"Interfaz":
-		reproducir(&"interfaz")
+		var ahora := Time.get_ticks_msec()
+		if ahora - _ultimo_feedback_slider_ms >= DEBOUNCE_SLIDER_MS:
+			_ultimo_feedback_slider_ms = ahora
+			_reproducciones_slider += 1
+			reproducir(&"interfaz")
 
 func _aplicar(canal: StringName, nivel: int) -> void:
 	var indice := AudioServer.get_bus_index(canal)

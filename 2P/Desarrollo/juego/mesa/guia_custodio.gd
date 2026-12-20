@@ -16,6 +16,7 @@ var movimiento: CheckButton
 var _pagina: Control
 var _folio: Label
 var _patron_ejemplo := "Punto exacto"
+var _contenedor_ejemplo: Control
 ## I9-05: los patrones son opciones visibles; cada una muestra su ejemplo.
 var botones_patron := {}
 ## I9-05c: controles de la mesa (mapa del mando o teclas) en «A tu ritmo».
@@ -48,8 +49,13 @@ func nota_mesa() -> String:
 	return "Con cero campanadas puedes seguir pidiendo en la última mano. Solo plantarte revela y resuelve: primero se comprueba si llegaste a %s, después si quedan manos." % meta
 
 func mostrar_patron(nombre: String) -> void:
-	var tenia_foco := get_viewport() != null and get_viewport().gui_get_focus_owner() in botones_patron.values()
 	_patron_ejemplo = nombre
+	if pagina_actual == 2 and is_instance_valid(_contenedor_ejemplo):
+		for clave in botones_patron:
+			botones_patron[clave].set_pressed_no_signal(clave == nombre)
+		_poblar_ejemplo_patron()
+		return
+	var tenia_foco := get_viewport() != null and get_viewport().gui_get_focus_owner() in botones_patron.values()
 	ir_a_pagina(2)
 	if tenia_foco and botones_patron.has(nombre):
 		botones_patron[nombre].grab_focus()
@@ -131,6 +137,7 @@ func ir_a_pagina(indice: int) -> void:
 		_pagina.remove_child(nodo)
 		nodo.queue_free()
 	botones_patron.clear()
+	_contenedor_ejemplo = null
 	guia_controles = null
 	for boton in navegacion:
 		boton.set_pressed_no_signal(false)
@@ -241,6 +248,20 @@ func _puntos() -> void:
 		_texto(_pagina, patrones[indice][2], Rect2(712, y, 46, 29), 20)
 	_linea(265)
 	_texto(_pagina, "Cada patrón cuenta una vez. Exacto y Al filo se excluyen.\nAscenso sigue el orden de robo; no requiere números consecutivos.", Rect2(0, 274, 758, 54), 17, SECUNDARIO)
+	_contenedor_ejemplo = Control.new()
+	_contenedor_ejemplo.name = "ContenedorEjemploPatron"
+	_contenedor_ejemplo.position = Vector2(0, 330)
+	_contenedor_ejemplo.size = Vector2(758, 145)
+	_contenedor_ejemplo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pagina.add_child(_contenedor_ejemplo)
+	_poblar_ejemplo_patron()
+
+func _poblar_ejemplo_patron() -> void:
+	if not is_instance_valid(_contenedor_ejemplo):
+		return
+	for hijo in _contenedor_ejemplo.get_children():
+		_contenedor_ejemplo.remove_child(hijo)
+		hijo.queue_free()
 	var ejemplos := {
 		"Punto exacto": {"palos": [Palos.LLAVES, Palos.RELOJES, Palos.MASCARAS], "valores": [4,6,8], "efectivos": [4,5,8], "suma": "4 + 5 + 8 = 17", "cuenta": "Exacto +3 · Ascenso +2\n17 × (1 + 3 + 2) = 102 puntos"},
 		"Al filo": {"palos": [Palos.LLAVES, Palos.RELOJES, Palos.MASCARAS], "valores": [4,6,7], "efectivos": [4,5,7], "suma": "4 + 5 + 7 = 16", "cuenta": "Al filo +2 · Ascenso +2\n16 × (1 + 2 + 2) = 80 puntos"},
@@ -250,21 +271,22 @@ func _puntos() -> void:
 	}
 	var ejemplo: Dictionary = ejemplos.get(_patron_ejemplo, ejemplos["Punto exacto"])
 	var cantidad: int = ejemplo.palos.size()
-	var paso := 54 if cantidad > 3 else 91
+	var ancho_carta := 76.0 if cantidad > 3 else 80.0
+	var paso := 52.0 if cantidad > 3 else 91.0
 	for indice in range(cantidad):
 		var carta = Carta.instantiate()
-		carta.custom_minimum_size = Vector2(paso - 11, 130)
-		carta.position = Vector2(indice * paso, 332)
+		carta.custom_minimum_size = Vector2(ancho_carta, 130)
+		carta.position = Vector2(indice * paso, 2)
 		carta.size = carta.custom_minimum_size
 		carta.focus_mode = Control.FOCUS_NONE
 		carta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_pagina.add_child(carta)
+		_contenedor_ejemplo.add_child(carta)
 		carta.establecer_movimiento_reducido(true)
 		carta.presentar({"palo": ejemplo.palos[indice], "valor": ejemplo.valores[indice], "valor_efectivo": ejemplo.efectivos[indice], "oculta": false})
 	var etiqueta := "EJEMPLO · " if int(regla("umbral")) == 17 else "EJEMPLO CON UMBRAL 17 · "
-	_texto(_pagina, etiqueta + _patron_ejemplo.to_upper(), Rect2(294, 330, 460, 25), 14, SECUNDARIO)
-	_texto(_pagina, ejemplo.suma, Rect2(294, 356, 460, 39), 31, TINTA, true)
-	var cuenta := _texto(_pagina, ejemplo.cuenta, Rect2(294, 401, 460, 63), 19)
+	_texto(_contenedor_ejemplo, etiqueta + _patron_ejemplo.to_upper(), Rect2(294, 0, 460, 25), 14, SECUNDARIO)
+	_texto(_contenedor_ejemplo, ejemplo.suma, Rect2(294, 26, 460, 39), 31, TINTA, true)
+	var cuenta := _texto(_contenedor_ejemplo, ejemplo.cuenta, Rect2(294, 71, 460, 63), 19)
 	cuenta.name = "EjemploPuntos"
 
 func _controles() -> void:

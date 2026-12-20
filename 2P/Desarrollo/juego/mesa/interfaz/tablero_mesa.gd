@@ -16,7 +16,13 @@ const MARFIL := Piezas.MARFIL
 const MUTED := Piezas.MUTED
 const TINTA := Piezas.TINTA
 const BASE := Vector2(1440, 810)
-const LUGAR_BOCADILLO := Vector2(34, 132)
+const LUGAR_BOCADILLO := Vector2(34, 48)
+const FONDOS_SALA := {
+	"custodio": "res://casino/arte/custodio.webp",
+	"recaudador": "res://casino/arte/recaudador.webp",
+	"coleccionista": "res://casino/arte/coleccionista.webp",
+	"dueno": "res://casino/arte/dueno.webp",
+}
 const TAPETES := {
 	"custodio": "res://mesa/arte/tapete_custodio_i6.webp",
 	"recaudador": "res://mesa/arte/tapete_recaudador.webp",
@@ -76,6 +82,18 @@ func construir(raiz: Control, campana: CampanaCasino, acciones: Dictionary[Strin
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(fondo)
+	if campana != null and FONDOS_SALA.has(campana.activa):
+		var textura_sala := load(FONDOS_SALA[campana.activa]) as Texture2D
+		if textura_sala != null:
+			var fondo_sala := TextureRect.new()
+			fondo_sala.name = "FondoSala"
+			fondo_sala.texture = textura_sala
+			fondo_sala.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			fondo_sala.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			fondo_sala.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			fondo_sala.modulate = Color(0.42, 0.50, 0.45, 0.22)
+			fondo_sala.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			raiz.add_child(fondo_sala)
 	lienzo = Control.new()
 	lienzo.name = "LienzoMesa"
 	lienzo.size = BASE
@@ -266,7 +284,7 @@ func presentar_acciones(vista: VistaPublicaMesa, campana: CampanaCasino, reducid
 	Piezas.texto_accion(boton_iniciar_pedir, "PEDIR" if fase == "decision" else "INICIAR MANO", ("−1 ficha" if vista.comision else "") if fase == "decision" else "−1 campanada")
 	boton_plantarse.visible = fase == "decision"
 	for boton in [boton_iniciar_pedir, boton_plantarse]:
-		boton.modulate.a = 0.65 if boton.disabled else 1.0
+		boton.modulate.a = 0.78 if boton.disabled else 1.0
 	titulo_estado.text = "VICTORIA · EL PRIMER SELLO ES TUYO" if vista.victoria else ("DERROTA · FIN DEL INTENTO" if terminada else ("MANO %s" % vista.numero_mano if fase == "decision" else ""))
 	if campana != null and vista.victoria: titulo_estado.text = "VICTORIA · MESA SUPERADA"
 	var color_estado := Color("f6d680") if vista.victoria else (Color("f29a8e") if terminada else ORO)

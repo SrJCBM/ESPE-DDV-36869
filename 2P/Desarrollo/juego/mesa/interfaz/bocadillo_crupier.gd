@@ -18,6 +18,7 @@ var texto: Label
 var _fondo: Panel
 var _cola: Polygon2D
 var _restante := 0.0
+var _duracion := DURACION
 var _tono_actual := "neutral"
 var _desplazamiento_y := 0.0
 var movimiento_reducido := false
@@ -64,7 +65,8 @@ func mostrar(quien: String, linea: String, tono := "neutral") -> void:
 	_fondo.size = size
 	# La cola apunta hacia abajo, hacia el rostro del retrato.
 	_cola.polygon = PackedVector2Array([Vector2(ANCHO * 0.38, size.y - 1), Vector2(ANCHO * 0.38 + 22, size.y - 1), Vector2(ANCHO * 0.38 + 6, size.y + 14)])
-	_restante = DURACION
+	_duracion = clampf(2.4 + linea.length() * 0.035, DURACION, 5.5)
+	_restante = _duracion
 	_desplazamiento_y = 0.0 if movimiento_reducido else 8.0
 	_aplicar_desplazamiento(_desplazamiento_y)
 	modulate.a = 1.0 if movimiento_reducido else 0.0
@@ -93,6 +95,6 @@ func _process(delta: float) -> void:
 		modulate.a = 1.0
 		_aplicar_desplazamiento(0.0)
 	else:
-		var progreso_entrada := clampf((DURACION - _restante) / FUNDIDO, 0.0, 1.0)
-		modulate.a = clampf(minf(DURACION - _restante, _restante) / FUNDIDO, 0.0, 1.0)
+		var progreso_entrada := clampf((_duracion - _restante) / FUNDIDO, 0.0, 1.0)
+		modulate.a = clampf(minf(_duracion - _restante, _restante) / FUNDIDO, 0.0, 1.0)
 		_aplicar_desplazamiento(lerpf(8.0, 0.0, progreso_entrada))

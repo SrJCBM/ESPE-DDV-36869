@@ -16,7 +16,9 @@ var _ultimo := -1
 var _fila := HBoxContainer.new()
 
 const Escenario := preload("res://duelo/escenario.gd")
+const LeccionAvanzada := preload("res://duelo/leccion_avanzada.gd")
 var escenario := Escenario.new()
+var leccion_avanzada := false
 
 func preparar(modo: String, sonidos: AudioCasino) -> void:
 	audio = sonidos
@@ -127,6 +129,7 @@ func _mostrar_cartas(cartas: Array) -> void:
 		audio.reproducir(&"naipe")
 
 func _ensayar(destino: int) -> void:
+	leccion_avanzada = false
 	paso = destino
 	# Reconstrucción determinista para poder deshacer sin alterar la campaña.
 	practica.reiniciar(13)
@@ -165,8 +168,52 @@ func _ensayar(destino: int) -> void:
 		[["Pedir carta",_ensayar.bind(1)]],
 		[["Plantarse",_ensayar.bind(3)],["Pedir otra",_ensayar.bind(2)]],
 		[["Deshacer",_ensayar.bind(1)]],
-		[["Terminar",volver.emit],["Probar otra decisión",_ensayar.bind(1)]]]
-	_pareja(elecciones[paso],936,711)
+		[["Terminar",volver.emit],["Segunda lección",_iniciar_leccion_avanzada],["Probar otra",_ensayar.bind(1)]]]
+	_botones_practica(elecciones[paso],936,711)
+	_volver("‹  Salir de la práctica",volver.emit)
+
+func _botones_practica(opciones: Array, centro: int, y: int) -> void:
+	var ancho := 248 if opciones.size() >= 3 else 268
+	var separacion := 16 if opciones.size() >= 3 else 24
+	var x := centro - (ancho * opciones.size() + separacion * (opciones.size() - 1)) / 2
+	for i in opciones.size():
+		var b := _accion(opciones[i][0], opciones[i][1], Rect2(x + i * (ancho + separacion), y, ancho, 60), i == 0, false)
+		if i == 0:
+			b.grab_focus()
+
+func _iniciar_leccion_avanzada() -> void:
+	leccion_avanzada = true
+	LeccionAvanzada.preparar(practica)
+	if audio:
+		audio.reproducir(&"campana")
+	_pintar_leccion_avanzada()
+
+func _actuar_leccion_avanzada(accion: String) -> void:
+	if accion == "terminar":
+		volver.emit()
+		return
+	var sonido := LeccionAvanzada.actuar(practica, accion)
+	if audio and sonido != &"":
+		audio.reproducir(sonido)
+	_pintar_leccion_avanzada()
+
+func _pintar_leccion_avanzada() -> void:
+	var datos := LeccionAvanzada.presentacion(practica)
+	_limpiar(_cuerpo)
+	escenario.cambiar("practica", int(datos.cara))
+	_mostrar_cartas(datos.cartas)
+	_letra("M E S A   D E   P R Á C T I C A   ·   O P C I O N A L",Rect2(534,20,705,40),17,Escenario.ORO)
+	_letra("La segunda lección",Rect2(515,51,762,92),62,Libro.PAPEL,true)
+	_letra("17",Rect2(1240,52,108,60),52,Libro.PAPEL,true)
+	_letra("UMBRAL",Rect2(1240,106,108,28),16,Escenario.ORO)
+	_letra("EL CUSTODIO",Rect2(80,565,395,37),19,Escenario.VINO,false,true)
+	_letra(str(datos.dialogo),Rect2(80,600,401,137),Tipografia.lectura(18),Escenario.TINTA,false,true)
+	_letra(str(datos.cuenta),Rect2(542,590,788,66),42 if bool(datos.quiebra) else 46,Color("ffa781") if bool(datos.quiebra) else Libro.PAPEL,true)
+	_letra(str(datos.pista),Rect2(535,655,800,41),Tipografia.lectura(17),Libro.ORO)
+	var botones: Array = []
+	for par: Array in datos.botones:
+		botones.append([str(par[0]), _actuar_leccion_avanzada.bind(str(par[1]))])
+	_botones_practica(botones, 936, 711)
 	_volver("‹  Salir de la práctica",volver.emit)
 
 var _modo_duelo := Ronda.MODO_RAPIDA

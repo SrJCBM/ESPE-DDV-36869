@@ -163,7 +163,7 @@ func _sonido() -> void:
 	controles.position = Vector2(36, 110)
 	controles.size.x = 680
 	modal.contenido.add_child(controles)
-	controles.construir(audio)
+	controles.construir(audio, true)
 	modal.boton_cerrar()
 
 func _construir() -> void:
@@ -270,6 +270,11 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 	var puntos_previos := _vista.puntos
 	var vista_previa := _vista.a_diccionario()
 	var datos_nuevos := nueva_vista.a_diccionario()
+	if recien_resuelta and audio != null and movimiento_reducido:
+		if _tenia_ocultas(vista_previa):
+			audio.reproducir(&"mascara")
+		if not nueva_vista.ultima_mano.quiebra and int(nueva_vista.ultima_mano.puntos) > 0:
+			audio.reproducir(&"liquidar")
 	globo.ocultar()
 	_reaccionar(vista_previa, datos_nuevos)
 	_vista = nueva_vista
@@ -285,6 +290,10 @@ func _pintar_vista(nueva_vista: VistaPublicaMesa) -> void:
 	_actualizar_orientacion()
 	franja_patrones.presentar(_vista)
 	_tablero.actualizar_ambiente(_vista, movimiento_reducido)
+	if audio != null:
+		var ultima_campanada := _vista.fase == "decision" and int(_vista.campanadas) == 0
+		var riesgo_alto := _vista.fase == "decision" and int(_vista.umbral) - int(_vista.intervalo.minimo) <= 1
+		audio.ajustar_tension(ultima_campanada, riesgo_alto)
 	mano.objetivo.text = "Meta %s  ·  umbral %s" % [_vista.meta, _vista.umbral]
 	_sincronizar_consulta()
 	if not modal.visible:
@@ -323,9 +332,16 @@ func _mostrar_consejo(previa: Dictionary, nueva: Dictionary) -> void:
 		"campanadas": objetivo = _rect_en_lienzo(dial)
 		_: return
 	AjustesJuego.marcar_consejo(id)
-	globo.senalar(id, Consejos.texto(id), objetivo, movimiento_reducido)
+	var lado_preferido := "abajo" if id == "patron" else ""
+	globo.senalar(id, Consejos.texto(id), objetivo, movimiento_reducido, Rect2(), false, lado_preferido)
 	# El globo ya lo dice: la pista de abajo no lo repite mientras se ve.
 	_mensaje.hide()
+
+func _tenia_ocultas(vista_previa: Dictionary) -> bool:
+	for carta in vista_previa.get("cartas", []):
+		if carta is Dictionary and bool(carta.get("oculta", false)):
+			return true
+	return false
 
 func _rect_en_lienzo(control: Control) -> Rect2:
 	return lienzo.get_global_transform().affine_inverse() * control.get_global_rect()

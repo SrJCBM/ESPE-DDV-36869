@@ -23,6 +23,7 @@ var _latido: Tween
 var _objetivo := Rect2()
 var _ancla := Rect2()
 var _a_la_derecha := false
+var _lado_preferido := ""
 
 func _init() -> void:
 	name = "GloboConsejo"
@@ -52,12 +53,14 @@ func _init() -> void:
 
 ## Muestra `frase` señalando `objetivo`, un rectángulo en las coordenadas de este globo, que
 ## queda enmarcado. `ancla` (si no está vacía) es la parte a la que apunta la flecha, para no
-## tapar un título; con `a_la_derecha`, el globo se pone a su derecha.
-func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false, ancla := Rect2(), a_la_derecha := false) -> void:
+## tapar un título; con `a_la_derecha`, el globo se pone a su derecha; con `lado_preferido`
+## ("abajo" o "arriba") intenta colocarse en ese lado cuando cabe en el lienzo.
+func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false, ancla := Rect2(), a_la_derecha := false, lado_preferido := "") -> void:
 	id = nuevo_id
 	_objetivo = objetivo
 	_ancla = ancla
 	_a_la_derecha = a_la_derecha
+	_lado_preferido = lado_preferido
 	_colocar(frase)
 	show()
 	if _latido != null and _latido.is_valid():
@@ -92,7 +95,14 @@ func _colocar(frase: String) -> void:
 		y = clampf(punto.get_center().y - alto * 0.5, MARGEN, LIENZO.y - alto - MARGEN)
 		_punta = Vector2(punto.end.x + SEPARACION - FLECHA, clampf(punto.get_center().y, y + 14.0, y + alto - 14.0))
 	else:
-		lado = "arriba" if punto.position.y - SEPARACION - alto >= MARGEN else "abajo"
+		var cabe_arriba := punto.position.y - SEPARACION - alto >= MARGEN
+		var cabe_abajo := punto.end.y + SEPARACION + alto <= LIENZO.y - MARGEN
+		if _lado_preferido == "abajo" and cabe_abajo:
+			lado = "abajo"
+		elif _lado_preferido == "arriba" and cabe_arriba:
+			lado = "arriba"
+		else:
+			lado = "arriba" if cabe_arriba else "abajo"
 		y = punto.position.y - SEPARACION - alto if lado == "arriba" else punto.end.y + SEPARACION
 		y = clampf(y, MARGEN, LIENZO.y - alto - MARGEN)
 		x = clampf(punto.get_center().x - ancho * 0.5, MARGEN, LIENZO.x - ancho - MARGEN)

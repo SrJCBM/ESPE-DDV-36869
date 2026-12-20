@@ -336,10 +336,10 @@ func animar_entrada(retraso: float = 0.0) -> void:
 	_visual.rotation = deg_to_rad(-2.0)
 	_visual.modulate.a = 0.4
 	_animacion = create_tween().set_parallel(true)
-	_animacion.tween_property(_visual, "position:y", 0.0, 0.24).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_animacion.tween_property(_visual, "scale", Vector2.ONE, 0.24).set_delay(retraso).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_animacion.tween_property(_visual, "rotation", 0.0, 0.22).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_animacion.tween_property(_visual, "modulate:a", 1.0, 0.20).set_delay(retraso)
+	_animacion.tween_property(_visual, "position:y", 0.0, 0.16).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "scale", Vector2.ONE, 0.16).set_delay(retraso).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "rotation", 0.0, 0.15).set_delay(retraso).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_animacion.tween_property(_visual, "modulate:a", 1.0, 0.14).set_delay(retraso)
 
 func _actualizar_enfasis() -> void:
 	var activo := has_focus() or is_hovered() or _seleccionada
