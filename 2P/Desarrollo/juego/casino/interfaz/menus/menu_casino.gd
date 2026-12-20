@@ -51,6 +51,8 @@ var intento_activo: Callable
 var texto_confirmar: Callable
 ## Devuelve si hay una partida guardada que se pueda continuar (opcional).
 var hay_partida: Callable
+const PanelDuelo := preload("res://duelo/panel.gd")
+var especial: PanelDuelo
 var pantalla := ""
 var botones: Array[Button] = []
 var _raiz := "inicio"
@@ -185,10 +187,17 @@ func abrir(nombre: String) -> void:
 				_boton("Nueva partida", abrir.bind("confirmar_nueva"))
 			else:
 				_boton("Entrar al casino", abrir.bind("experiencia"))
+			_accesos()
 			_boton("Cómo jugar", abrir.bind("como_jugar"))
 			_boton("Opciones", abrir.bind("opciones"))
 			_boton("Créditos", abrir.bind("creditos"))
 			_boton("Salir", salir.emit)
+		"practica", "duelo":
+			_marco(Rect2(80, 48, 1280, 714))
+			especial = PanelDuelo.new()
+			_contenido.add_child(especial)
+			especial.volver.connect(abrir.bind("inicio"))
+			especial.preparar(nombre, audio)
 		"pausa":
 			_marco(Rect2(470, 200, 500, 410))
 			_titulo("Pausa", 44)
@@ -318,6 +327,23 @@ func abrir(nombre: String) -> void:
 	if volviendo and _indice_previo >= 0 and _indice_previo < botones.size():
 		botones[_indice_previo].grab_focus()
 	_ajustar_marco()
+
+func _accesos() -> void:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 12)
+	_contenido.add_child(fila)
+	for modo in ["practica", "duelo"]:
+		var boton := Button.new()
+		boton.text = "Práctica guiada" if modo == "practica" else "Duelo LAN"
+		boton.name = modo
+		boton.custom_minimum_size = Vector2(172, 44)
+		boton.add_theme_font_override("font", Libro.SANS)
+		boton.add_theme_font_size_override("font_size", 19)
+		Libro.estilizar_boton(boton)
+		boton.pressed.connect(abrir.bind(modo))
+		if audio:
+			audio.vincular_boton(boton)
+		fila.add_child(boton)
 
 func _elegir_experiencia(casual: bool) -> void:
 	experiencia_casual = casual
@@ -469,7 +495,7 @@ func _boton(texto: String, accion: Callable, puntos := 19) -> void:
 	Libro.estilizar_boton(boton, 44 if con_sello else 14)
 	if pantalla == "inicio":
 		boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		boton.custom_minimum_size = Vector2(304, 42)
+		boton.custom_minimum_size = Vector2(356, 42)
 		boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color(0.05, 0.085, 0.07, 0.78), Color(0.62, 0.52, 0.36, 0.55), 44))
 		if botones.is_empty():
 			boton.add_theme_color_override("font_color", Color("17211a"))
@@ -508,7 +534,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not is_visible_in_tree() or not Acciones.es_pulsacion(evento):
 		return
 	if evento.is_action_pressed(Acciones.VOLVER) or evento.is_action_pressed(Acciones.PAUSA):
-		if pantalla == "pausa":
+		if pantalla in ["practica", "duelo"]:
+			especial.atras()
+		elif pantalla == "pausa":
 			reanudar.emit()
 		elif pantalla == "confirmar":
 			abrir("pausa")

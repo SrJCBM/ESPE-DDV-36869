@@ -64,6 +64,7 @@ var historia: Control:
 ## Lo que sigue al terminar la cinemática en curso.
 var _flujo_cinematica := FlujoCinematica.new()
 var _presentacion_exploracion := PresentacionExploracion.new()
+var piloto := preload("res://casino/registro_piloto.gd").new()
 var menu := MenuCasino.new()
 var vista_baraja := VistaBaraja.new()
 ## Qué pantalla está encima; la única que recibe la entrada.
@@ -167,6 +168,7 @@ func _ready() -> void:
 	cinematica.sonido.connect(_sonar)
 	cinematica.terminada.connect(_fin_cinematica)
 	vitrina.compra_realizada.connect(func(_id: String) -> void:
+		piloto.evento("compra", _id, campana.saldo)
 		audio.reproducir(&"compra", 1.25)
 		_refrescar())
 	velo.hide()
@@ -181,7 +183,9 @@ func _ready() -> void:
 	menu.continuar.connect(_continuar_desde_menu)
 	menu.reanudar.connect(_reanudar)
 	menu.volver_al_inicio.connect(volver_al_inicio)
-	menu.salir.connect(func() -> void: get_tree().quit())
+	menu.salir.connect(func() -> void:
+		piloto.evento("salida", sala, campana.saldo)
+		get_tree().quit())
 	menu.movimiento_cambiado.connect(_cambiar_movimiento)
 	menu.lectura_cambiada.connect(_configurar_lectura)
 	menu.ver_baraja.connect(ver_baraja)
@@ -362,6 +366,7 @@ func continuar() -> bool:
 
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_WM_CLOSE_REQUEST:
+		piloto.evento("salida", sala, campana.saldo)
 		guardar()
 
 func _cambiar_movimiento(reducido: bool) -> void:
@@ -380,6 +385,7 @@ func entrar(destino: String, origen := "") -> void:
 	if not CampanaCasino.NOMBRES.has(destino) or not campana.puerta_abierta(destino):
 		return
 	sala = destino
+	piloto.evento("sala", sala, campana.saldo)
 	audio.seleccionar_espacio(sala)
 	visitante.position = exploracion.montar(sala, origen, campana, NotasCasino.titulo(sala))
 	if sala == "vestibulo" and not campana.recibida:
@@ -753,6 +759,8 @@ func _jugar() -> void:
 	visitante.bloqueado = true
 	mesa = EncuentroCasino.crear(campana, _levantarse)
 	EncuentroCasino.montar(mesa, self, pagina, audio, sala)
+	piloto.cantidad = 0
+	mesa.controlador.vista_actualizada.connect(piloto.cambio.bind(sala))
 	pantallas.avisar()
 
 func _quitar_mesa() -> void:
@@ -763,6 +771,7 @@ func _quitar_mesa() -> void:
 	pantallas.avisar()
 
 func _levantarse(victoria: bool, exactos: int) -> void:
+	piloto.evento("victoria" if victoria else "derrota", sala, campana.saldo)
 	var premio := campana.cerrar(victoria, exactos)
 	var ultima_mesa := EncuentroCasino.captura_derrota(victoria, get_viewport())
 	_quitar_mesa()

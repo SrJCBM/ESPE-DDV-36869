@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="La Última Mesa"
-config/description="Campaña local del casino, exploración, mesas y objetos."
-config/version="0.2.1"
+config/description="Campaña, práctica guiada y duelo en red local."
+config/version="0.3.0"
 run/main_scene="res://casino/casino.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://icon.svg"
