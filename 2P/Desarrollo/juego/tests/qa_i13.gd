@@ -22,6 +22,10 @@ func _foto(id: String) -> void:
 func _probar() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directorio))
 	var args := OS.get_cmdline_user_args()
+	if args.has("exacta"):
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		root.size = Vector2i(1920, 1080) if args.has("1080") else Vector2i(1366, 768)
+		await process_frame
 	rol = args[0] if args.size() else "practica"
 	salida = args.has("salida")
 	AjustesJuego.ruta = "user://qa_i13_" + rol + ".cfg"
