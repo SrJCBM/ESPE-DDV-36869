@@ -110,7 +110,7 @@ func _crear_boton(indice: int) -> Button:
 		var llenos := int(puntos.get_meta("llenos", 0))
 		for i in range(total):
 			var x := (puntos.size.x - (total - 1) * 7) * 0.5 + i * 7
-			puntos.draw_circle(Vector2(x, -3), 1.7, Piezas.ORO if i < llenos else Color("53675b"), true, -1, true)
+			puntos.draw_circle(Vector2(x, -5.5), 1.8, Piezas.ORO if i < llenos else Color("5f7568"), true, -1, true)
 	)
 	add_child(boton)
 	boton_creado.emit(boton)
@@ -140,6 +140,8 @@ func _estilizar(boton: Button, datos: VistaPublicaMesa.Patron) -> void:
 	var logrado: bool = aplicado or (datos.estado == "activo" and _vista.fase == "decision")
 	var estilo := StyleBoxFlat.new()
 	estilo.set_corner_radius_all(18)
+	estilo.content_margin_top = 1
+	estilo.content_margin_bottom = 9 if int(puntos.get_meta("total", 0)) > 0 else 2
 	estilo.bg_color = Color("50412b") if logrado else (Color("263b2e") if cerca else Color("152a22"))
 	estilo.border_color = Piezas.ORO if logrado or cerca else Color("4b624f")
 	estilo.set_border_width_all(1)

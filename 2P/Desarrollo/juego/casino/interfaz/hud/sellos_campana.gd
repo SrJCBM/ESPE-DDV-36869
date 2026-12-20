@@ -27,6 +27,18 @@ func _init() -> void:
 		recuadro.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		recuadro.focus_mode = Control.FOCUS_ALL
 		recuadro.pivot_offset = Vector2(LADO, LADO) * 0.5
+		var marco := Panel.new()
+		marco.name = "MarcoSello"
+		marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marco.show_behind_parent = true
+		marco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.08, 0.14, 0.11, 0.72)
+		estilo.border_color = Color("b6975d", 0.55)
+		estilo.set_border_width_all(1)
+		estilo.set_corner_radius_all(6)
+		marco.add_theme_stylebox_override("panel", estilo)
+		recuadro.add_child(marco)
 		add_child(recuadro)
 		recuadros.append(recuadro)
 
@@ -36,7 +48,7 @@ func presentar(superadas: int, reducido := false) -> void:
 	for i in range(SELLOS.size()):
 		var obtenido := i < ganados
 		var recuadro := recuadros[i]
-		recuadro.modulate = Color.WHITE if obtenido else Color(0.6, 0.6, 0.6, 0.45)
+		recuadro.modulate = Color.WHITE if obtenido else Color(0.78, 0.74, 0.66, 0.46)
 		recuadro.tooltip_text = "%s · %s" % [SELLOS[i].nombre, "conseguido" if obtenido else "pendiente"]
 		recuadro.set_meta("obtenido", obtenido)
 	if _mostrados >= 0 and ganados > _mostrados and ganados > 0:

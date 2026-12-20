@@ -46,7 +46,7 @@ func iniciar(cartas: GridContainer, panel: Control, volver: Button, mano: VistaP
 	_acumulado.text = "%s / %s de la meta" % [anterior, meta]
 	_estado_meta.text = "Faltan %s puntos" % maxi(0, meta - anterior)
 	_volver.size.x = 708
-	_saltar = Piezas.boton_texto(get_parent(), "SaltarConteo", "SALTAR CONTEO  ·  ESPACIO", Rect2(766, 618, 402, 42), terminar, 17)
+	_saltar = Piezas.boton_texto(get_parent(), "SaltarConteo", Acciones.rotulo("SALTAR CONTEO", Acciones.PEDIR), Rect2(766, 618, 402, 42), terminar, 17)
 	Piezas.estilo_modal(_saltar, true)
 	_saltar.grab_focus()
 	visibility_changed.connect(func() -> void:
@@ -88,12 +88,15 @@ func iniciar(cartas: GridContainer, panel: Control, volver: Button, mano: VistaP
 	_secuencia.tween_callback(terminar)
 
 func _input(evento: InputEvent) -> void:
-	if not is_visible_in_tree() or not evento is InputEventKey or evento.keycode != KEY_SPACE:
+	if not is_visible_in_tree():
+		return
+	var es_salto: bool = (evento is InputEventKey and evento.keycode == KEY_SPACE) or (evento is InputEventJoypadButton and evento.button_index == JOY_BUTTON_A) or evento.is_action(Acciones.PEDIR) or evento.is_action(Acciones.ACEPTAR)
+	if not es_salto:
 		return
 	if _espacio_consumido:
-		_espacio_consumido = evento.pressed
+		_espacio_consumido = evento.is_pressed()
 		get_viewport().set_input_as_handled()
-	elif _secuencia != null and evento.pressed and not evento.echo:
+	elif _secuencia != null and evento.is_pressed() and not evento.is_echo():
 		_espacio_consumido = true
 		get_viewport().set_input_as_handled()
 		terminar()
