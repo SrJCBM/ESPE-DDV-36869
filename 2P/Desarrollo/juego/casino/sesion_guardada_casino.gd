@@ -1,24 +1,31 @@
 extends RefCounted
 ## Traduce entre la campaña, la posición de exploración y la ranura de guardado.
 
+enum Guardado { NO_APLICA, APLAZADO, GUARDADO, FALLO }
+
 class Sesion:
 	var campana: CampanaCasino
 	var sala: String
 	var posicion: Variant
+	var recuperada: bool
 
-static func guardar(campana: CampanaCasino, sala: String, posicion: Vector2) -> void:
-	if not campana.recibida or campana.derrota or not campana.activa.is_empty():
-		return
-	PartidaGuardada.guardar({
+static func guardar(campana: CampanaCasino, sala: String, posicion: Vector2) -> Guardado:
+	if not campana.recibida or campana.derrota:
+		return Guardado.NO_APLICA
+	if not campana.activa.is_empty():
+		return Guardado.APLAZADO
+	var exito := PartidaGuardada.guardar({
 		"campana": campana.a_datos(), "sala": sala,
 		"posicion": [posicion.x, posicion.y],
 	})
+	return Guardado.GUARDADO if exito else Guardado.FALLO
 
 static func cargar() -> Sesion:
 	var datos := PartidaGuardada.cargar()
 	if datos.is_empty():
 		return null
 	var sesion := Sesion.new()
+	sesion.recuperada = PartidaGuardada.recuperada_desde_respaldo
 	sesion.campana = CampanaCasino.desde_datos(datos.campana)
 	var sala_guardada := str(datos.get("sala", ""))
 	sesion.sala = sala_guardada
