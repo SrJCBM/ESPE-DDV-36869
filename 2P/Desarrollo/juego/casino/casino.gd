@@ -801,10 +801,14 @@ func _mostrar_recompensa(premio: int, dicho := "") -> void:
 	_preparar_libro()
 	recompensa.movimiento_reducido = AjustesJuego.movimiento_reducido()
 	recompensa.presentar(sala, dicho, premio, campana.superadas, campana.opciones_recompensa(), campana.baraja)
+	if recompensa.cartas.size() < 3: return
 	var primera: Control = recompensa.cartas[0]
 	var ultima: Control = recompensa.cartas[-1]
-	# La flecha apunta a la última carta para no tapar el título de la pantalla.
-	_consejo("recompensa", Rect2(primera.position, ultima.position + ultima.size - primera.position), Rect2(ultima.position, ultima.size))
+	# El espacio entre la segunda y la tercera carta deja libres el título y el sello postal.
+	var segunda: Control = recompensa.cartas[1]
+	var borde_derecho := (segunda.position.x + segunda.size.x + ultima.position.x) / 2.0 + 15.0
+	var ancla := Rect2(Vector2(borde_derecho, ultima.position.y), Vector2(1, ultima.size.y))
+	_consejo("recompensa", Rect2(primera.position, ultima.position + ultima.size - primera.position), ancla)
 
 func _resolver_recompensa(indice: int) -> void:
 	if campana.resolver_recompensa(indice):

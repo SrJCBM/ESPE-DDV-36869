@@ -53,6 +53,9 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 - [Iteración 08](ITERACION_08.md)
 - [Iteración 09](ITERACION_09.md)
 - [Iteración 10](ITERACION_10.md)
+- [Iteración 11: validación de campaña](ITERACION_11.md)
+- [Iteración 12: decisiones con información suficiente](ITERACION_12.md)
+- [Iteración 13: demo y cierre visual](ITERACION_13.md)
 
 ## Contexto del chat
 

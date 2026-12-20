@@ -11,7 +11,7 @@ const TEXTOS := {
 	"quiebra": "Te pasaste: esta mano vale 0.",
 	"patron": "¡Patrón! Multiplica tus puntos.",
 	"campanadas": "Cada mano gasta una campanada.",
-	"recompensa": "Compara las opciones antes de elegir tu recompensa.",
+	"recompensa": "Compara antes de elegir.",
 	"lente": "La Lente revela las Máscaras. Se consume.",
 	"desglose": "Consulta cómo se calcularon tus puntos.",
 	"tienda": "Gasta fichas en objetos y cartas.",

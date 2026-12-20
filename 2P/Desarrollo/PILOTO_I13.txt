@@ -1,6 +1,6 @@
-﻿LA ÚLTIMA MESA  ·  Windows 0.3.0  ·  Piloto I13
+﻿LA ÚLTIMA MESA  ·  Windows 0.3.1  ·  Piloto I13
 
-Extrae el ZIP y abre LaUltimaMesa-I13.exe. La campaña guarda tu progreso.
+Extrae el ZIP y abre LaUltimaMesa-I13-Cierre.exe. La campaña guarda tu progreso.
 Si quieres conservar una partida previa, usa Continuar u otro perfil de Windows.
 
 PARA LA DEMOSTRACIÓN
@@ -37,7 +37,7 @@ No hace falta tu nombre.
 
 REGISTRO OPCIONAL PARA LA PERSONA QUE ORGANIZA LA PRUEBA
 Solo con el consentimiento del participante, abre PowerShell en esta carpeta
-y ejecuta .\LaUltimaMesa-I13.exe -- --piloto
+y ejecuta .\LaUltimaMesa-I13-Cierre.exe -- --piloto
 El CSV queda en %APPDATA%\Godot\app_userdata\La Última Mesa\piloto_*.csv
 Registra tiempos relativos, salas, acciones de campaña, puntos, campanadas,
 saldo y compras. No incluye nombres, direcciones IP ni el contenido de las manos.

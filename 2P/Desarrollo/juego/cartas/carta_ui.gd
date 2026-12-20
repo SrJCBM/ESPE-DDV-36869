@@ -162,6 +162,19 @@ func _dibujar_filigrana() -> void:
 	var borde := _fondo.border_color
 	var interior := Rect2(Vector2(4, 4), size - Vector2(8, 8))
 	_filigrana.draw_rect(interior, Color(borde, 0.32), false)
+	# Muescas del reloj de la Casa. Solo cuentan el valor impreso ya revelado.
+	if size.x >= 145 and size.y >= 205 and _vista.get("valor") != null and not _vista.get("oculta", false):
+		var n := clampi(int(_vista.valor), 1, 10)
+		var centro := Vector2(size.x * 0.5, size.y * 0.47)
+		var radio := size.x * 0.411
+		for lado in [-1, 1]:
+			var base := PI if lado < 0 else 0.0
+			_filigrana.draw_arc(centro,radio,base-0.71,base+0.71,40,Color(borde,0.38),1.0,true)
+			for j in n:
+				var eje := Vector2.from_angle(base + (float(j) - (n - 1) * 0.5) * 0.135)
+				var tangente := eje.orthogonal()
+				var punta := centro + eje * radio
+				_filigrana.draw_colored_polygon(PackedVector2Array([punta + eje*5, punta+tangente*2.5, punta-eje*5, punta-tangente*2.5]),Color(borde,0.86))
 	for i in range(1, 32):
 		var x := 7.0 + fposmod(i * 17.9, maxf(size.x - 15, 1))
 		var y := 9.0 + fposmod(i * 23.3, maxf(size.y - 19, 1))

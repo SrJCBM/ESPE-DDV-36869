@@ -31,7 +31,9 @@ func presentar(campana: CampanaCasino) -> void:
 	titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(titulo)
-	cabecera.add_child(_asiento("BARAJA", Libro.rotulo("%s cartas" % campana.baraja.size(), 28, TEXTO, true)))
+	var total := Libro.rotulo("%s cartas" % campana.baraja.size(), 28, TEXTO, true)
+	total.name = "TotalCartas"
+	cabecera.add_child(_asiento("BARAJA", total))
 	var fichas := Saldo.new(34, 23)
 	fichas.presentar(campana.saldo)
 	fichas.cifra.add_theme_color_override("font_color", TEXTO)
@@ -149,6 +151,7 @@ func _columna_palo(palo: String, cantidad: int) -> PanelContainer:
 	fila.add_child(marco)
 	var grabado := TextureRect.new()
 	grabado.texture = ArteCartas.ARTE[palo]
+	grabado.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	grabado.custom_minimum_size = Vector2(38, 49)
 	grabado.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	grabado.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

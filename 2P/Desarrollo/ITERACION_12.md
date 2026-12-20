@@ -2,6 +2,8 @@
 
 [Iteración anterior](ITERACION_11.md) · [Ficha para jugadores](PILOTO_I12.txt)
 
+[Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Recorrido por iteraciones](Contexto/Recorrido%20por%20iteraciones.md) · [Siguiente: I13](ITERACION_13.md)
+
 La versión 0.2.1 busca que el jugador pueda explicar qué arriesga al pedir, cuánto necesita para ganar y a qué renuncia al gastar fichas. Mantiene las reglas, la economía 4/5/5 de los servicios y el formato de guardado de I11.
 
 ## Cambios para el piloto

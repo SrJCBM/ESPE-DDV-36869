@@ -93,7 +93,7 @@ func _dibujar_recibo(papel: Control) -> void:
 		papel.draw_circle(Vector2(393, y), 2.2, Color("a47b67"), true, -1, true)
 	for y in [150, 472, 617]:
 		papel.draw_line(Vector2(420, y), Vector2(1240, y), FILETE, 1.5)
-	papel.draw_line(Vector2(52, 458), Vector2(352, 458), FILETE, 1.5)
+	papel.draw_line(Vector2(52, 418), Vector2(352, 418), FILETE, 1.5)
 	# Rayado de imprenta en los márgenes de la lámina y el talón.
 	for y in range(32, 676, 7):
 		for x in [21, 1260]:
@@ -102,7 +102,7 @@ func _dibujar_recibo(papel: Control) -> void:
 func _construir_crupier() -> void:
 	var ventana := Panel.new()
 	ventana.position = Vector2(112, 80)
-	ventana.size = Vector2(340, 372)
+	ventana.size = Vector2(340, 337)
 	ventana.add_theme_stylebox_override("panel", Libro.caja(BANDEJA, TINTA))
 	ventana.clip_contents = true
 	ventana.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,13 +115,13 @@ func _construir_crupier() -> void:
 	_retrato.modulate = Color("f5d2ad")
 	ventana.add_child(_retrato)
 	_nombre_jefe = Libro.rotulo("", 16, TINTA)
-	_nombre_jefe.position = Vector2(132, 475)
+	_nombre_jefe.position = Vector2(132, 435)
 	_nombre_jefe.size = Vector2(300, 24)
 	add_child(_nombre_jefe)
 	dicho = Libro.rotulo("", 24, TINTA_OSCURA, true)
 	dicho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dicho.position = Vector2(132, 518)
-	dicho.size = Vector2(300, 212)
+	dicho.position = Vector2(132, 478)
+	dicho.size = Vector2(300, 244)
 	add_child(dicho)
 
 func _construir_cabecera() -> void:
@@ -345,7 +345,7 @@ func _ajustar_dicho(frase: String) -> void:
 	dicho.text = frase
 	for puntos in range(24, 14, -1):
 		dicho.add_theme_font_size_override("font_size", puntos)
-		if dicho.get_line_count() * dicho.get_line_height() <= dicho.size.y:
+		if dicho.get_line_count() * (dicho.get_line_height() + dicho.get_theme_constant("line_spacing")) <= 242:
 			break
 
 func _datos_carta(opcion: Dictionary) -> Dictionary:

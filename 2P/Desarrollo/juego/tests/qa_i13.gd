@@ -96,6 +96,14 @@ func _probar() -> void:
 		juego.menu.abrir("pausa")
 		juego.menu.abrir("inventario")
 		await _foto("inventario")
+		if args.has("libro"):
+			juego.campana.amuletos.assign(["corona", "prudente", "moneda"])
+			juego.campana.lentes = 1
+			juego.menu.abrir("inventario")
+			for i in 6: await process_frame
+			await _foto("libro_lleno")
+			_cerrar(0)
+			return
 		juego._reanudar()
 		juego.entrar("tienda")
 		juego.tienda()

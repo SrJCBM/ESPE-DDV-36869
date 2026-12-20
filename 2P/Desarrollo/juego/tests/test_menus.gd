@@ -138,8 +138,9 @@ func test_desde_una_subpantalla_esc_vuelve_a_la_pausa() -> void:
 	juego.menu.botones[1].pressed.emit()
 	assert_eq(juego.menu.pantalla, "inventario")
 	var inventario: Control = juego.menu._contenido.get_child(1)
-	var cabecera: Control = inventario.get_child(0)
-	assert_eq(cabecera.get_child(0).get_child(0).get_child(1).text, "24 cartas")
+	var total: Label = inventario.find_child("TotalCartas", true, false)
+	assert_true(total.is_visible_in_tree())
+	assert_eq(total.text, "24 cartas")
 	_esc(juego)
 	assert_eq(juego.menu.pantalla, "pausa")
 	juego.menu.botones[2].pressed.emit()
@@ -284,9 +285,41 @@ func test_ninguna_pantalla_del_menu_desborda_su_marco() -> void:
 		var panel: Panel = juego.menu._panel
 		var contenido: VBoxContainer = juego.menu._contenido
 		assert_true(contenido.position.y + contenido.get_combined_minimum_size().y <= panel.size.y - 24, "%s: el contenido cabe en el marco" % nombre)
-		assert_true(panel.position.y >= 0 and panel.position.y + panel.size.y <= 720, "%s: el marco no sale de la pantalla" % nombre)
+		assert_true(panel.position.y >= 0 and panel.position.y + panel.size.y <= juego.menu.BASE.y, "%s: el marco no sale de la pantalla" % nombre)
 	juego.menu.abrir("inicio")
 	assert_eq(_textos(juego), ["Continuar", "Nueva partida", "Cómo jugar", "Opciones", "Créditos", "Salir"])
+
+func test_inventario_al_140_mantiene_las_acciones_visibles() -> void:
+	AjustesJuego.guardar_lectura("tamano_texto", 140)
+	var juego = _casino()
+	juego.size = Vector2(1024, 576)
+	juego._entregar()
+	juego._cerrar()
+	juego.campana.amuletos.assign(["corona", "prudente", "moneda"])
+	juego.campana.lentes = 1
+	juego.pausar()
+	juego.menu.abrir("inventario")
+	for i in range(6):
+		await get_tree().process_frame
+	assert_eq(juego.menu.size, Vector2(1024, 576))
+	var rejilla := juego.menu.find_child("Objetos", true, false) as GridContainer
+	assert_not_null(rejilla)
+	if rejilla == null:
+		return
+	assert_eq(rejilla.get_child_count(), 4)
+	var acciones: Array[Button] = juego.menu.botones
+	assert_eq(_textos(juego), ["Ver baraja", "Volver"])
+	var pantalla := Rect2(juego.menu.global_position, juego.menu.size).grow(0.5)
+	var marco: Rect2 = juego.menu._panel.get_global_rect().grow(0.5)
+	for accion in acciones:
+		assert_true(accion.is_visible_in_tree())
+		assert_false(accion.disabled)
+		assert_true(pantalla.encloses(accion.get_global_rect()), accion.text + " completa en pantalla")
+		assert_true(marco.encloses(accion.get_global_rect()), accion.text + " completa en el marco")
+		var ancestro := accion.get_parent_control()
+		while ancestro != null:
+			assert_false(ancestro is ScrollContainer, accion.text + " fuera del área desplazable")
+			ancestro = ancestro.get_parent_control()
 
 func test_los_creditos_nombran_al_equipo_y_vuelven_al_inicio() -> void:
 	var juego = _casino()

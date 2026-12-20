@@ -15,23 +15,19 @@ var _confirmando := false
 var _ultimo := -1
 var _fila := HBoxContainer.new()
 
+const Escenario := preload("res://duelo/escenario.gd")
+var escenario := Escenario.new()
+
 func preparar(modo: String, sonidos: AudioCasino) -> void:
 	audio = sonidos
-	custom_minimum_size = Vector2(1200, 650)
-	var fondo := TextureRect.new()
-	fondo.texture = preload("res://casino/arte/custodio.webp")
-	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	fondo.position = Vector2(-30, -22)
-	fondo.size = Vector2(1260, 694)
-	fondo.modulate = Color(0.72, 0.88, 0.78, 0.33)
-	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(fondo)
+	custom_minimum_size = Vector2(1200,650)
+	add_child(escenario)
 	add_child(_cuerpo)
-	_cuerpo.size = custom_minimum_size
+	_cuerpo.position = escenario.position
+	_cuerpo.size = escenario.size
 	add_child(_fila)
-	_fila.position = Vector2(0, 126)
-	_fila.size = Vector2(1200, 274)
+	_fila.size = Vector2(820,290)
+	_fila.position = Vector2(410 if modo == "practica" else 190,153)
 	_fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fila.add_theme_constant_override("separation", 14)
@@ -47,51 +43,75 @@ func _limpiar(nodo: Node) -> void:
 		nodo.remove_child(hijo)
 		hijo.queue_free()
 
-func _texto(texto: String, y: float, tamano := 24, color := Libro.PAPEL, alto := 60.0, titulo := false) -> Label:
-	var escala := Tipografia.lectura(tamano - 3) if tamano <= 24 else tamano
-	var l := Libro.rotulo(texto, escala, color, titulo)
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.position = Vector2(0, y)
-	l.size = Vector2(1200, alto)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _letra(texto: String, rect: Rect2, puntos: int, color := Libro.PAPEL, serif := false, izquierda := false) -> Label:
+	var l := Libro.rotulo("", puntos, color, serif)
+	l.position = rect.position
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if izquierda else HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = rect.size
 	_cuerpo.add_child(l)
+	l.text = texto
+	l.size = rect.size
 	return l
 
-func _cabecera(titulo: String, subtitulo: String) -> void:
-	_limpiar(_cuerpo)
-	_texto(titulo, 0, 44, Libro.PAPEL, 62, true)
-	_texto(subtitulo, 63, 22, Libro.ORO, 46)
-	Libro.filete(_cuerpo, Vector2(120, 112), 960)
+func _accion(texto: String, accion: Callable, rect: Rect2, principal := false, tinta := false) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.position = rect.position
+	b.size = rect.size
+	b.add_theme_font_override("font",Libro.SANS)
+	b.add_theme_font_size_override("font_size",22)
+	for tipo in ["normal","hover","pressed","focus"]:
+		var papel: bool = principal or tipo == "hover" or tipo == "pressed"
+		var fondo := Escenario.VINO if tinta else Color("e8d1a0")
+		var borde := Color("491a12") if tinta else Escenario.ORO
+		var estilo := Libro.caja(fondo if papel else Color("0b1b18"), borde)
+		estilo.set_corner_radius_all(1)
+		estilo.set_border_width_all(1)
+		estilo.border_width_bottom = 4 if tipo != "pressed" else 1
+		if tipo == "focus":
+			estilo.bg_color = Color.TRANSPARENT
+			estilo.set_expand_margin_all(5)
+			estilo.set_border_width_all(2)
+			estilo.border_color = Escenario.TINTA if tinta else Libro.PAPEL
+		b.add_theme_stylebox_override(tipo,estilo)
+		var claro: bool = tinta or not papel
+		if tipo == "focus": claro = tinta or not principal
+		b.add_theme_color_override("font_color" if tipo == "normal" else "font_"+tipo+"_color", Libro.PAPEL if claro else Escenario.TINTA)
+	b.pressed.connect(accion)
+	if audio: audio.vincular_boton(b)
+	_cuerpo.add_child(b)
+	return b
 
-func _acciones(opciones: Array) -> void:
-	var fila := HBoxContainer.new()
-	fila.position = Vector2(0, 560)
-	fila.size = Vector2(1200, 64)
-	fila.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila.add_theme_constant_override("separation", 20)
-	_cuerpo.add_child(fila)
-	for opcion: Array in opciones:
-		var boton := Button.new()
-		boton.text = opcion[0]
-		boton.custom_minimum_size.x = 230
-		boton.add_theme_font_override("font", Libro.SANS)
-		boton.add_theme_font_size_override("font_size", 22)
-		Libro.estilizar_boton(boton)
-		boton.pressed.connect(opcion[1])
-		if audio:
-			audio.vincular_boton(boton)
-		fila.add_child(boton)
-		if fila.get_child_count() == 1 and boton.text != "Abandonar":
-			Libro.estilizar_primario(boton)
-			boton.grab_focus()
+func _volver(texto: String, accion: Callable) -> Button:
+	var b := _accion(texto, accion, Rect2(32,28,198,46))
+	b.add_theme_font_size_override("font_size",19)
+	b.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return b
+
+func _pareja(opciones: Array, centro: int, y: int, tinta := false) -> void:
+	var ancho := 268
+	var x := centro - (ancho * opciones.size() + 24 * (opciones.size()-1)) / 2
+	for i in opciones.size():
+		var b := _accion(opciones[i][0],opciones[i][1],Rect2(x + i*(ancho+24),y,ancho,60),i == 0,tinta)
+		if i == 0: b.grab_focus()
+
+func _titulo_sala(titulo: String) -> void:
+	_limpiar(_cuerpo)
+	_plantilla_sala(titulo)
+	_letra("Diez manos por persona. Si pasas de 17, pierdes la mano. Gana quien más sume.", Rect2(140,181,1160,65),Tipografia.lectura(19))
+
+func _plantilla_sala(titulo: String) -> void:
+	_letra("C O R V E R A     /     R E D   L O C A L", Rect2(320,28,800,38),17,Escenario.ORO)
+	_letra(titulo,Rect2(180,60,1080,102),76,Libro.PAPEL,true)
+
 
 func _mostrar_cartas(cartas: Array) -> void:
 	var anteriores := _fila.get_child_count()
 	_limpiar(_fila)
-	var ancho := minf(184, (1200.0 + 14) / maxi(1, cartas.size()) - 14)
+	var ancho := minf(184, (820.0 + 14) / maxi(1, cartas.size()) - 14)
 	for datos: Dictionary in cartas:
 		var carta = Carta.instantiate()
 		carta.custom_minimum_size = Vector2(ancho, minf(274, ancho * 1.52))
@@ -123,32 +143,31 @@ func _ensayar(destino: int) -> void:
 		if audio:
 			audio.reproducir(&"quiebra" if paso == 2 else &"sello")
 	var v := Ronda.mano_publica(practica)
-	_cabecera("La lección del Custodio", "PRÁCTICA   ·   UMBRAL 17   ·   Sin gastar fichas ni campanadas de tu partida")
+	_limpiar(_cuerpo)
+	escenario.cambiar("practica",paso)
 	_mostrar_cartas(v.cartas)
-	var opciones := []
-	match paso:
-		0:
-			_texto("5 + 7 = 12", 407, 32, Libro.ORO)
-			_texto("Iniciar cuesta una campanada. Tienes margen para sumar 5. Pide otra carta.", 468)
-			opciones.append(["Pedir carta", _ensayar.bind(1)])
-		1:
-			_texto("12 + 4 = 16    ·    Margen de 1", 407, 32, Libro.ORO)
-			_texto("Plantarte asegura los puntos. Si pides y pasas de 17, pierdes la mano. ¿Qué decides?", 468)
-			opciones.append(["Plantarse", _ensayar.bind(3)])
-			opciones.append(["Pedir otra", _ensayar.bind(2)])
-		2:
-			_texto("16 + 3 = 19    ·    Quiebra", 407, 32, Color("ffb198"))
-			_texto("Superaste 17 y sumaste cero. Solo en esta práctica puedes volver a decidir.", 468)
-			opciones.append(["Deshacer", _ensayar.bind(1)])
-		3:
-			var resultado: Dictionary = practica.obtener_vista().ultima_mano
-			_texto("16 × %d = %d puntos" % [resultado.multiplicador, resultado.puntos], 407, 32, Libro.ORO)
-			_texto("Base 1 + Velas 3 + Al filo 2 + Racha 2. En la primera mesa, suma 200 puntos en 10 manos.", 462, 22, Libro.PAPEL, 85)
-			opciones.append(["Terminar", volver.emit])
-			opciones.append(["Probar otra decisión", _ensayar.bind(1)])
-	if paso != 3:
-		opciones.append(["Salir de la práctica", volver.emit])
-	_acciones(opciones)
+	_letra("M E S A   D E   P R Á C T I C A",Rect2(554,20,685,40),17,Escenario.ORO)
+	_letra("La lección del Custodio",Rect2(515,51,762,92),62,Libro.PAPEL,true)
+	_letra("17",Rect2(1240,52,108,60),52,Libro.PAPEL,true)
+	_letra("UMBRAL",Rect2(1240,106,108,28),16,Escenario.ORO)
+	var lineas := [
+		"«Una campanada por mano.\nSumas 12. Aún caben cinco.\nPide otra carta.»",
+		"«A un punto del límite.\n¿Cobras o tientas a la Casa\nuna vez más?»",
+		"«La Casa gana esta mano.\nPor una vez, te dejaré\nvolver atrás.»",
+		"«Has sabido parar. Reúne\n200 puntos en diez manos\ny mi sello será tuyo.»"]
+	_letra("EL CUSTODIO",Rect2(80,565,395,37),19,Escenario.VINO,false,true)
+	_letra(lineas[paso],Rect2(80,600,401,137),Tipografia.lectura(18),Escenario.TINTA,false,true)
+	var cuentas := ["5 + 7 = 12","12 + 4 = 16","19    /    Quiebra","16 × %d = %d puntos" % [practica.obtener_vista().ultima_mano.get("multiplicador",0),v.puntos]]
+	var pistas := ["Ensayo sin coste para tu partida.", "Si pasas de 17, esta mano vale cero.", "16 + 3 supera el umbral. Sumas cero.", "Base 1   +   Velas 3   +   Al filo 2   +   Racha 2"]
+	_letra(cuentas[paso],Rect2(542,590,788,66),46,Color("ffa781") if paso==2 else Libro.PAPEL,true)
+	_letra(pistas[paso],Rect2(535,655,800,41),Tipografia.lectura(18),Libro.ORO)
+	var elecciones := [
+		[["Pedir carta",_ensayar.bind(1)]],
+		[["Plantarse",_ensayar.bind(3)],["Pedir otra",_ensayar.bind(2)]],
+		[["Deshacer",_ensayar.bind(1)]],
+		[["Terminar",volver.emit],["Probar otra decisión",_ensayar.bind(1)]]]
+	_pareja(elecciones[paso],936,711)
+	_volver("‹  Salir de la práctica",volver.emit)
 
 func _sala(aviso := "") -> void:
 	_limpiar(_fila)
@@ -158,21 +177,37 @@ func _sala(aviso := "") -> void:
 		sesion = null
 	_confirmando = false
 	_ultimo = -1
-	_cabecera("Duelo en red local", "1 CONTRA 1    ·    UMBRAL 17    ·    10 MANOS POR JUGADOR")
-	_texto("Gana quien sume más puntos.", 146, 36, Libro.PAPEL, 65, true)
-	_texto("Alternen manos completas. Pide cartas o plántate. Si pasas de 17, esa mano vale cero.", 215, 23)
-	_texto("Usen la misma red de confianza. Uno crea la mesa y el otro escribe la IP del anfitrión.", 285, 22, Libro.ORO)
+	escenario.cambiar("sala")
+	_titulo_sala("Duelo de porcelana")
+	_letra("I     /     ANFITRIÓN",Rect2(153,544,459,36),19,Escenario.VINO,false,true)
+	_letra("Abre la mesa y comparte tu IP.",Rect2(153,580,465,52),Tipografia.lectura(19),Escenario.TINTA,false,true)
+	_letra("II     /     INVITADO",Rect2(710,544,560,36),19,Escenario.VINO,false,true)
+	_letra("Escribe la IP del anfitrión en tu red local.",Rect2(710,580,585,52),Tipografia.lectura(19),Escenario.TINTA,false,true)
 	ip = LineEdit.new()
-	ip.position = Vector2(370, 373)
-	ip.size = Vector2(460, 62)
-	ip.placeholder_text = "IP del anfitrión"
+	ip.position = Vector2(708,642)
+	ip.size = Vector2(337,62)
+	ip.placeholder_text = "Dirección IPv4"
 	ip.max_length = 15
 	ip.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ip.add_theme_font_size_override("font_size", 24)
+	ip.add_theme_font_override("font",Libro.SANS)
+	ip.add_theme_font_size_override("font_size",mini(Tipografia.lectura(24),32))
+	ip.add_theme_color_override("font_color",Escenario.TINTA)
+	ip.add_theme_color_override("font_placeholder_color",Color("664632"))
+	ip.add_theme_color_override("caret_color",Escenario.VINO)
+	var raya := StyleBoxFlat.new()
+	raya.bg_color = Color("ead6ac")
+	raya.border_width_bottom = 2
+	raya.border_color = Escenario.VINO
+	ip.add_theme_stylebox_override("normal",raya)
+	var foco := Libro.caja(Color("f4e4c1"),Escenario.VINO)
+	foco.set_border_width_all(3)
+	ip.add_theme_stylebox_override("focus",foco)
 	ip.text_submitted.connect(func(_valor: String) -> void: _conectar(false))
 	_cuerpo.add_child(ip)
-	_texto(aviso, 452, 22, Color("ffb198"))
-	_acciones([["Crear mesa", _conectar.bind(true)], ["Unirse", _conectar.bind(false)], ["Volver", volver.emit]])
+	_letra(aviso,Rect2(100,747,1240,60),23,Color("ffc4a2"))
+	_accion("Crear mesa",_conectar.bind(true),Rect2(153,644,460,60),true,true).grab_focus()
+	_accion("Unirse",_conectar.bind(false),Rect2(1070,644,212,60),true,true)
+	_volver("‹  Volver al inicio",volver.emit)
 
 func _conectar(anfitrion: bool) -> void:
 	var destino := ip.text.strip_edges()
@@ -184,57 +219,74 @@ func _conectar(anfitrion: bool) -> void:
 	if error != OK:
 		_sala("Puerto TCP 37117 ocupado." if anfitrion else "Escribe una dirección IPv4 válida.")
 		return
-	_cabecera("Esperando al rival" if anfitrion else "Conectando…", "DUELO LAN    ·    TCP 37117")
+	escenario.cambiar("espera")
+	_titulo_sala("Esperando al rival" if anfitrion else "Conectando…")
 	if anfitrion:
 		var direcciones := PackedStringArray()
 		for local in IP.get_local_addresses():
 			if not local.contains(":") and not local.begins_with("127.") and not local.begins_with("169.254."):
 				direcciones.append(local)
-		_texto("Comparte la IP de tu red con el otro jugador", 180, 32, Libro.PAPEL, 62, true)
-		_texto("    ·    ".join(direcciones) if not direcciones.is_empty() else "No hay IPv4 de red disponible", 260, 30, Libro.ORO, 164)
+		_letra("Comparte con tu rival la IP de la red que ambos usan.",Rect2(160,545,1120,52),Tipografia.lectura(20),Escenario.TINTA)
+		_letra("   /   ".join(direcciones) if not direcciones.is_empty() else "No hay una IPv4 de red disponible",Rect2(162,595,1116,108),26,Escenario.VINO)
 	else:
-		_texto(destino, 254, 32)
-	_acciones([["Cancelar", _sala]])
+		_letra(destino,Rect2(162,575,1116,100),44,Escenario.TINTA,true)
+	_volver("‹  Cancelar",_sala).grab_focus()
 
 func _refrescar(v: Dictionary) -> void:
 	if _confirmando and not v.fin:
 		return
 	_confirmando = false
 	if v.turno == -1 and not v.fin:
-		_cabecera("Mesa conectada", "ANFITRIÓN" if sesion.jugador == 0 else "INVITADO")
-		_texto("Tu rival está listo" if v.rival_listo else "Esperando confirmación del rival", 216, 32)
-		_texto("Has confirmado tu lugar." if v.listo else "Confirma para empezar. El anfitrión juega primero.", 314)
-		var opciones := [["Volver", _sala]]
+		escenario.cambiar("espera")
+		_titulo_sala("Mesa conectada")
+		var puesto := "Anfitrión" if sesion.jugador == 0 else "Invitado"
+		var estado := "Tu rival está listo." if v.rival_listo else "Falta la confirmación de tu rival."
+		_letra(puesto + "    /    " + estado,Rect2(140,549,1160,69),34,Escenario.TINTA,true)
 		if not v.listo:
-			opciones.push_front(["Estoy listo", sesion.actuar.bind("listo")])
-		_acciones(opciones)
+			_pareja([["Estoy listo",sesion.actuar.bind("listo")]],720,640,true)
+		else:
+			_letra("Has confirmado tu lugar. El anfitrión juega primero.",Rect2(140,640,1160,60),24,Escenario.VINO)
+		_volver("‹  Volver",_sala)
 		return
 	var propio: bool = v.turno == sesion.jugador
 	var titulo := "Tu turno" if propio else "Turno del rival"
 	if v.fin:
 		titulo = "Empate" if v.ganador == -1 else ("Victoria" if v.ganador == sesion.jugador else "Derrota")
-	_cabecera(titulo, "TÚ   %d pts   ·   %d/10 manos                UMBRAL 17                RIVAL   %d pts   ·   %d/10 manos" % [v.puntos, v.manos, v.rival, v.manos_rival])
+	_limpiar(_cuerpo)
+	escenario.tantos = [int(v.manos),int(v.manos_rival)]
+	escenario.activo = -1 if v.fin else (0 if propio else 1)
+	escenario.cambiar("ronda")
+	_letra("D U E L O   D E   P O R C E L A N A     /     U M B R A L   1 7",Rect2(240,14,960,40),17,Escenario.ORO)
+	_letra(titulo,Rect2(258,44,924,99),72,Libro.PAPEL,true)
+	for i in 2:
+		var x := 36 if i == 0 else 1174
+		_letra("TÚ" if i == 0 else "RIVAL",Rect2(x,265,230,36),22,Escenario.VINO)
+		_letra("%d" % (v.puntos if i == 0 else v.rival),Rect2(x,296,230,91),74,Escenario.TINTA,true)
+		_letra("PUNTOS",Rect2(x,376,230,34),17,Escenario.TINTA)
+		_letra("%d / 10 manos" % escenario.tantos[i],Rect2(x,425,230,35),18,Escenario.TINTA)
 	_mostrar_cartas(v.cartas)
 	if v.fin:
-		_texto("El rival abandonó." if v.abandono else "Ronda terminada   ·   %d a %d" % [v.puntos, v.rival], 421, 30, Libro.ORO)
-		_acciones([["Otra mesa", _sala], ["Volver", volver.emit]])
+		_letra("Tu rival abandonó." if v.abandono else "Resultado final    /    %d a %d" % [v.puntos,v.rival],Rect2(120,620,1200,67),42,Libro.PAPEL,true)
+		_pareja([["Otra mesa",_sala],["Volver",volver.emit]],720,710)
 		return
-	var acciones := []
 	if propio:
 		var suma := str(int(v.minimo)) if v.minimo == v.maximo else "%d a %d" % [v.minimo, v.maximo]
-		_texto("Suma efectiva   ·   " + suma, 407, 30, Libro.ORO)
-		_texto("Elige si quieres arriesgar otra carta o cerrar la mano." if v.pedir else "No puedes pedir más. Plántate para resolver.", 470)
+		_letra("Suma efectiva    /    " + suma,Rect2(170,608,1100,64),40,Libro.PAPEL,true)
+		var opciones := [["Plantarse",sesion.actuar.bind("plantarse")]]
 		if v.pedir:
-			acciones.append(["Pedir", sesion.actuar.bind("pedir")])
-		acciones.append(["Plantarse", sesion.actuar.bind("plantarse")])
+			opciones.push_front(["Pedir",sesion.actuar.bind("pedir")])
+		else:
+			_letra("No puedes pedir más. Cierra la mano.",Rect2(120,667,1200,38),21,Libro.ORO)
+		_pareja(opciones,720,718)
 	else:
-		_texto("Última mano   ·   %d puntos" % v.ultimo if v.manos else "El anfitrión abre la ronda.", 416, 30, Libro.ORO)
-		_texto("Tu siguiente mano se reparte al terminar el turno rival.", 476)
+		_letra("Última mano    /    %d puntos" % v.ultimo if v.manos else "El anfitrión abre la ronda.",Rect2(120,616,1200,70),40,Libro.PAPEL,true)
+		_letra("Recibirás tus cartas cuando termine tu rival.",Rect2(120,693,1200,60),Tipografia.lectura(20),Libro.ORO)
+		if v.manos == 0:
+			_letra("Esperando el primer reparto",Rect2(348,317,744,100),38,Libro.PAPEL,true)
 	if v.manos > _ultimo and v.manos > 0 and audio:
 		audio.reproducir(&"sello" if v.ultimo > 0 else &"quiebra")
 	_ultimo = int(v.manos)
-	acciones.append(["Abandonar", atras])
-	_acciones(acciones)
+	_volver("‹  Abandonar",atras)
 
 func atras() -> void:
 	if not is_instance_valid(sesion) or sesion.datos.is_empty() or sesion.datos.fin or sesion.datos.turno == -1:
@@ -244,8 +296,10 @@ func atras() -> void:
 		_refrescar(sesion.datos)
 	else:
 		_confirmando = true
-		_cabecera("¿Abandonar el duelo?", "Si sales, tu rival gana la ronda.")
-		_acciones([["Seguir jugando", atras], ["Abandonar", _abandonar]])
+		_limpiar(_cuerpo)
+		_letra("¿Abandonar el duelo?",Rect2(160,32,1120,97),59,Libro.PAPEL,true)
+		_letra("Si sales, tu rival gana la ronda.",Rect2(160,611,1120,70),32)
+		_pareja([["Seguir jugando",atras],["Abandonar",_abandonar]],720,710)
 
 func _abandonar() -> void:
 	sesion.actuar("salir")

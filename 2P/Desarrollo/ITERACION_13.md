@@ -1,6 +1,8 @@
-# Iteración 13 · Versión 0.3.0 para demostración
+# Iteración 13 · Versión 0.3.1 para demostración
 
 [Guía del piloto](PILOTO_I13.txt) · [Auditoría inicial de Neon](AUDITORIA_I13.md) · [Diseño del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md)
+
+[Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Recorrido por iteraciones](Contexto/Recorrido%20por%20iteraciones.md) · [Anterior: I12](ITERACION_12.md)
 
 ## Recorrido recomendado
 
@@ -29,7 +31,7 @@ Una ronda independiente con umbral 17 y diez manos por persona. Gana el mayor pu
 
 El alcance es Pedir y Plantarse. Quedan para otro incremento las otras dos rondas, los objetos en red y la revancha sin reconectar.
 
-## Evidencia técnica
+## Evidencia técnica de la versión inicial 0.3.0
 
 Código jugable en 0e05adb. Godot 4.7.2 y plantillas Windows correspondientes.
 
@@ -40,7 +42,7 @@ Código jugable en 0e05adb. Godot 4.7.2 y plantillas Windows correspondientes.
 - Navegación de mando simulada con cruceta, aceptar y volver. Windows enumeró un DualSense. Godot no informó un mando conectado en el recorrido. Faltan prueba física, conexión entre dos PC, recorrido manual de los cuatro finales y sesiones con jugadores nuevos.
 - Ejecutable iniciado con perfil aislado, OpenGL, 150 fotogramas y salida 0. Se repitió con registro de piloto. El SHA-256 del ejecutable del ZIP coincide con el probado.
 
-### Reproducción desde juego con Godot en PATH
+## Reproducción del cierre desde juego con Godot en PATH
 
 ~~~powershell
 godot --headless --import
@@ -52,12 +54,30 @@ godot -s tests/qa_i13.gd -- mando
 # En dos terminales, primero host y luego cliente
 godot -s tests/qa_i13.gd -- host
 godot -s tests/qa_i13.gd -- cliente
-godot --headless --export-release "Windows Desktop" exportaciones/LaUltimaMesa-I13.exe
+godot --headless --export-release "Windows Desktop" exportaciones/LaUltimaMesa-I13-Cierre.exe
 ~~~
 
-- EXE SHA-256 `CD8D322E1B16E8971E7C718BE9F46B47679284E2E722BDAECE21AA7362FF4FD2`
-- ZIP SHA-256 `F46252E9B51AF567BE61DB9302B9C6410BB86935BC27D223EC7EF3E5AB9BBCB2`
 
 ## Próxima sesión de feedback
 
 Probar con cinco jugadores nuevos. Registrar por separado quién eligió la práctica, tiempo hasta la primera mano, comprensión de umbral y quiebra, primera compra y disposición a repetir. Reservar la guía de demostración para después del intento sin ayuda. El cuestionario y el procedimiento del CSV están en PILOTO_I13.txt. Las simulaciones y las pruebas automatizadas no cuentan como sesiones humanas.
+
+
+## Cierre visual de I13 · Windows 0.3.1
+
+- Portada, Duelo, Inventario y Recibo revisados en Godot a 1024 × 576. Inventario con cuatro objetos y texto al 140 %: el Libro puede desplazarse y Ver baraja / Volver quedan en el pie fijo, dentro del marco. El Duelo usa un campo de conexión en papel con borde de foco visible, en línea con el registro de Corvera.
+- Recibo: comprobados ambos títulos, texto al 100 % y 140 %, movimiento reducido y foco por carta. El aviso ya no se cruza con título ni premio; se omite cuando hay menos de tres cartas. Verificado también un recibo recuperado con una sola carta.
+- GUT en perfil aislado: 606/606 en la suite completa. Tras el ajuste final del aviso, 51/51 en las suites enfocadas y los cuatro casos del Recibo renderizados correctamente. Duelo completo entre dos procesos del mismo equipo (diez manos por jugador, 241–156, resultado coincidente) y entrada, avance y regreso en Práctica con mando simulado.
+- Esta sesión no revalidó un DualSense físico, dos equipos por LAN ni sesiones con jugadores nuevos. Esas comprobaciones no deben confundirse con las simuladas.
+- La lección del Custodio transcurre en el tapete. El reloj marca el umbral de 17 y las muescas de las cartas descubiertas representan su valor. El libro se ajusta al contenido cuando está vacío. Para repetir la prueba con cuatro objetos, añade la opción libro al recorrido de campaña.
+
+## Paquete para el piloto
+
+Tras ajustar la altura del libro vacío, se repitió la batería completa en un perfil aislado. Pasaron las 606 pruebas de 57 scripts con 5839 aserciones. Registro local en juego/exportaciones/i13-cierre-gut.log.
+
+Distribuir LaUltimaMesa-I13-Cierre-Windows.zip. Contiene LaUltimaMesa-I13-Cierre.exe y PILOTO_I13.txt. La versión 0.3.0 queda como referencia anterior al rediseño.
+
+El ejecutable abrió con perfiles aislados a 1024 × 576 y a 1366 × 768 con registro de piloto. Ambas ejecuciones terminaron con código 0 tras 150 fotogramas. Se verificó la creación del CSV y la coincidencia del ejecutable comprimido con el probado. En la repetición del duelo con dos procesos locales, ambos registraron 266–128 tras diez manos por persona.
+
+- EXE SHA-256 2FB659D9E344B5021EBBA3BFEA57F6CC9D96D50D52DDFF12C03E4C6B2551ABBB
+- ZIP SHA-256 EC017EE7565BE5BFEA43684ED416706F1519E5B8792D4F91E22FF3E4297F1000

@@ -146,7 +146,7 @@ func abrir(nombre: String) -> void:
 	show()
 	var en_inicio := _raiz == "inicio"
 	var portada := nombre == "inicio"
-	_panel.get_node("Filigrana").visible = not portada
+	_panel.get_node("Filigrana").visible = not portada and nombre not in ["practica", "duelo"]
 	_detener_portada()
 	_fondo.visible = en_inicio
 	_sombra_portada.visible = portada
@@ -171,17 +171,16 @@ func abrir(nombre: String) -> void:
 	panel_mando = null
 	match nombre:
 		"inicio":
-			_marco(Rect2(70, 92, 540, 612))
-			var titulo := Libro.rotulo("La Última\nMesa", 80, Libro.PAPEL, true)
-			titulo.add_theme_constant_override("line_spacing", -12)
+			_marco(Rect2(65, 22, 574, 698))
+			var puerto := Libro.rotulo("P U E R T O   D E   C O R V E R A", 16, Libro.ORO)
+			_contenido.add_child(puerto)
+			var titulo := Libro.rotulo("La Última\nMesa", 91, Libro.PAPEL, true)
+			titulo.add_theme_constant_override("line_spacing", -26)
 			_contenido.add_child(titulo)
-			var filete := ColorRect.new()
-			filete.color = Libro.ORO.darkened(0.2)
-			filete.custom_minimum_size = Vector2(94, 1)
-			filete.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			filete.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_contenido.add_child(filete)
-			_separador()
+			var llave := Control.new()
+			llave.custom_minimum_size = Vector2(372, 28)
+			llave.draw.connect(_dibujar_llave.bind(llave))
+			_contenido.add_child(llave)
 			if hay_partida.is_valid() and hay_partida.call():
 				_boton("Continuar", continuar.emit)
 				_boton("Nueva partida", abrir.bind("confirmar_nueva"))
@@ -297,13 +296,28 @@ func abrir(nombre: String) -> void:
 			_separador()
 			_boton("Volver", abrir.bind("como_jugar"))
 		"inventario":
-			_marco(Rect2(370, 140, 700, 530))
+			_marco(Rect2(88, 20, 1264, BASE.y - 40))
 			_titulo("Tus pertenencias", 40)
+			var lectura := ScrollContainer.new()
+			lectura.name = "LecturaInventario"
+			lectura.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			lectura.follow_focus = true
+			lectura.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			_contenido.add_child(lectura)
+			var pagina := VBoxContainer.new()
+			pagina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lectura.add_child(pagina)
+			pagina.minimum_size_changed.connect(_ajustar_libro.bind(pagina), CONNECT_DEFERRED)
 			if mostrar_inventario.is_valid():
-				mostrar_inventario.call(_contenido)
+				mostrar_inventario.call(pagina)
+			var pie := HBoxContainer.new()
+			pie.name = "AccionesInventario"
+			pie.add_theme_constant_override("separation", 16)
+			_contenido.add_child(pie)
 			if intento_activo.is_valid() and intento_activo.call():
-				_boton("Ver baraja", ver_baraja.emit)
-			_boton("Volver", abrir.bind(_raiz))
+				_boton("Ver baraja", ver_baraja.emit, 19, pie)
+				botones.back().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_boton("Volver", abrir.bind(_raiz), 19, pie)
 		"confirmar":
 			_marco(Rect2(420, 240, 600, 330))
 			_titulo("¿Volver al inicio?", 38)
@@ -330,22 +344,53 @@ func abrir(nombre: String) -> void:
 		botones[_indice_previo].grab_focus()
 	_ajustar_marco()
 
+## El pie permanece fijo. Con pocas pertenencias el libro se recoge sobre el contenido.
+func _ajustar_libro(pagina: Control) -> void:
+	if pantalla != "inventario" or not is_instance_valid(pagina) or not pagina.is_inside_tree():
+		return
+	var pie_y_titulo := _contenido.get_combined_minimum_size().y
+	var alto := clampf(pie_y_titulo + pagina.get_combined_minimum_size().y + 76, 330, BASE.y - 40)
+	_panel.size.y = alto
+	_panel.position.y = (BASE.y - alto) * 0.5
+	_contenido.size.y = alto - 64
+
+## La llave separa el título de las puertas de entrada al casino.
+func _dibujar_llave(lienzo: Control) -> void:
+	var oro := Libro.ORO
+	for x in [10,21]:
+		lienzo.draw_circle(Vector2(x,13),8,oro,false,1.5,true)
+	lienzo.draw_line(Vector2(29,13),Vector2(356,13),oro,2)
+	for x in [323,333,339,351]:
+		lienzo.draw_line(Vector2(x,13),Vector2(x,23 if x != 333 else 18),oro,3)
+	lienzo.draw_circle(Vector2(358,13),3,oro)
+
+func _letra_portada(b: Button, primero: bool) -> void:
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size = Vector2(360, 49 if primero else 42)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", Libro.SERIF)
+	b.add_theme_font_size_override("font_size", 31 if primero else 29)
+	for estado in ["normal","hover","pressed","focus"]:
+		var estilo := StyleBoxFlat.new()
+		estilo.content_margin_left = 42
+		estilo.bg_color = Color("e3c797") if primero else Color.TRANSPARENT
+		if estado == "focus" or estado == "hover":
+			estilo.bg_color = Color("f2dbaf") if primero else Color(0.32,0.22,0.10,0.68)
+			estilo.border_width_left = 3
+			estilo.border_color = Color("8a3422") if primero else Libro.ORO
+		b.add_theme_stylebox_override(estado, estilo)
+		b.add_theme_color_override("font_color" if estado == "normal" else "font_"+estado+"_color",Color("2c1b12") if primero else Libro.PAPEL)
+
 func _accesos() -> void:
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 12)
-	_contenido.add_child(fila)
 	for modo in ["practica", "duelo"]:
 		var boton := Button.new()
 		boton.text = "Práctica guiada" if modo == "practica" else "Duelo LAN"
 		boton.name = modo
-		boton.custom_minimum_size = Vector2(172, 44)
-		boton.add_theme_font_override("font", Libro.SANS)
-		boton.add_theme_font_size_override("font_size", 19)
-		Libro.estilizar_boton(boton)
+		_letra_portada(boton,false)
 		boton.pressed.connect(abrir.bind(modo))
 		if audio:
 			audio.vincular_boton(boton)
-		fila.add_child(boton)
+		_contenido.add_child(boton)
 
 func _elegir_experiencia(casual: bool) -> void:
 	experiencia_casual = casual
@@ -485,7 +530,7 @@ func _separador() -> void:
 	espacio.custom_minimum_size.y = 8
 	_contenido.add_child(espacio)
 
-func _boton(texto: String, accion: Callable, puntos := 19) -> void:
+func _boton(texto: String, accion: Callable, puntos := 19, destino: Container = null) -> void:
 	var boton := Button.new()
 	boton.text = texto
 	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -496,17 +541,7 @@ func _boton(texto: String, accion: Callable, puntos := 19) -> void:
 	var con_sello := pantalla in ["inicio", "pausa"]
 	Libro.estilizar_boton(boton, 44 if con_sello else 14)
 	if pantalla == "inicio":
-		boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		boton.custom_minimum_size = Vector2(356, 42)
-		boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color(0.05, 0.085, 0.07, 0.78), Color(0.62, 0.52, 0.36, 0.55), 44))
-		if botones.is_empty():
-			boton.add_theme_color_override("font_color", Color("17211a"))
-			boton.add_theme_color_override("font_focus_color", Color("17211a"))
-			boton.add_theme_color_override("font_hover_color", Color("17211a"))
-			boton.add_theme_color_override("font_pressed_color", Color("17211a"))
-			boton.add_theme_stylebox_override("normal", Libro.caja_boton(Color("dcc391"), Libro.ORO, 44))
-			boton.add_theme_stylebox_override("hover", Libro.caja_boton(Libro.PAPEL, Libro.ORO, 44))
-			boton.add_theme_stylebox_override("pressed", Libro.caja_boton(Color("c6a976"), Libro.ORO, 44, 1))
+		_letra_portada(boton, botones.is_empty())
 	elif texto in ["Volver", "Ver los controles", "Glosario"] and pantalla in ["opciones", "creditos", "como_jugar", "inventario", "configurar_mando", "controles", "glosario"]:
 		# A2: el cierre de una subpantalla es una pieza acotada, no una barra de todo el ancho.
 		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -526,7 +561,8 @@ func _boton(texto: String, accion: Callable, puntos := 19) -> void:
 	boton.pressed.connect(accion)
 	if audio != null:
 		audio.vincular_boton(boton)
-	_contenido.add_child(boton)
+	var padre: Container = destino if destino != null else _contenido
+	padre.add_child(boton)
 	botones.append(boton)
 	if botones.size() == 1 and not pantalla in ["opciones", "configurar_mando", "controles"]:
 		boton.grab_focus()
