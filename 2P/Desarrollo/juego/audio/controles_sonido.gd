@@ -4,9 +4,10 @@ extends VBoxContainer
 
 const Libro := preload("res://casino/interfaz/libro.gd")
 
-func construir(audio: AudioCasino) -> void:
+func construir(audio: AudioCasino, incluir_master := false) -> void:
 	add_theme_constant_override("separation", 9)
-	_agregar_fila_master(audio)
+	if incluir_master:
+		_agregar_fila_master(audio)
 	for canal: StringName in AudioCasino.CANALES:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 18)

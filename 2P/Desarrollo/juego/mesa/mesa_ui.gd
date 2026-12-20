@@ -163,7 +163,7 @@ func _sonido() -> void:
 	controles.position = Vector2(36, 110)
 	controles.size.x = 680
 	modal.contenido.add_child(controles)
-	controles.construir(audio)
+	controles.construir(audio, true)
 	modal.boton_cerrar()
 
 func _construir() -> void:
