@@ -6,6 +6,8 @@ En Obsidian, `Ctrl+P` y el comando **Rho Network: Open** abren el mapa orbital. 
 
 ## Por dónde seguir
 
+**Revisión de I14, 23 de diciembre de 2026.** La versión 0.4.0 incluye los seis desenlaces ilustrados, la práctica ampliada y el duelo LAN a tres rondas. Las correcciones posteriores son más nuevas que el ejecutable entregado, así que el siguiente paso es exportar otra vez para Windows. Después quedan el duelo entre dos equipos, el mando físico y las cinco sesiones del piloto. [Entrega, correcciones y pendientes](ITERACION_14.md) · [Estado del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md).
+
 **Cierre de I10, 16 de diciembre de 2026.** La entrega reúne el guion jugable de Vera y del Final D, la orientación de Visual Novel y Casual, la ventana del Custodio y la figura cenital de Vera en el Gabinete. El encargo se presenta antes de activar el contador. La [propuesta de I11](ITERACION_11.md) recoge las pruebas pendientes y las aplicaciones de los tres PDF de clase. [Cierre y evidencia](ITERACION_10.md) · [Validación de campaña](Contexto/Piloto%20y%20pr%C3%B3ximos%20cambios.md#validación-pendiente-de-i10).
 
 **Cierre de I9, 4 de diciembre de 2026.** El auditor aprobó los once hallazgos. La entrega conserva la prueba con DualSense USB y añade el rediseño del mapa ilustrado. [Cierre y capturas](ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned).
@@ -70,17 +72,16 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 
 ## Primer mensaje para un chat nuevo
 
-Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I10.
+Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I14.
 
 ```text
 Estoy trabajando en La Última Mesa, en Godot 4.7.2. Lee
-2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/ITERACION_10.md.
+2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/ITERACION_14.md.
 Revisa Git y conserva mis cambios locales de Obsidian antes de sincronizar.
 
-Quiero retomar I10. El corte documentado es f6f53a7 en
-origin/codex/iteracion-10. Comprueba si Kenned publicó cambios posteriores.
-Mantén las pruebas manuales y la integración a main pendientes hasta que
-lo indique. Registra cualquier avance por ID, estado y evidencia o pendiente.
+Quiero retomar I14 desde main. Comprueba si hay cambios posteriores del
+equipo. Mantén pendientes la exportación, las pruebas con personas y la
+prueba entre dos equipos hasta que lo indique. Registra cualquier avance por ID, estado y evidencia o pendiente.
 ```
 
 Al terminar una tarea, registra la decisión, la evidencia de prueba y lo que queda por hacer en el plan de la iteración o en el documento correspondiente. Así el siguiente chat puede continuar desde el repositorio.

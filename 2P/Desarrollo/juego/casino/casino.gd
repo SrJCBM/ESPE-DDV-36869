@@ -897,6 +897,7 @@ func _quitar_mesa() -> void:
 		return
 	EncuentroCasino.retirar(mesa, pagina)
 	mesa = null
+	audio.ajustar_tension(false)
 	pantallas.avisar()
 
 func _levantarse(victoria: bool, exactos: int) -> void:

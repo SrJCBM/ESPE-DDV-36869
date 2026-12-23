@@ -19,6 +19,9 @@ func restaurar_foco(pantalla: StringName, alternativas: Array[Control] = []) -> 
 		if _enfocable(control):
 			control.grab_focus()
 			return
+	# Un botón desactivado admite el foco: es mejor que dejar la cruceta sin punto de partida.
+	if is_instance_valid(previo) and previo.is_visible_in_tree() and previo.focus_mode != Control.FOCUS_NONE:
+		previo.grab_focus()
 
 static func _enfocable(control: Control) -> bool:
 	if not is_instance_valid(control) or not control.is_visible_in_tree() or control.focus_mode == Control.FOCUS_NONE:

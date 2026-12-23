@@ -2193,6 +2193,20 @@ Según `ignacio.destino`:
 
 **FIN · Saliste por la puerta de servicio.**
 
+### 14.6 Grabados de cierre (I14)
+
+Después de la escena de cada final, el juego muestra un grabado con un veredicto y una frase de Klein. Julio los añadió en I14. El texto está en `casino/interfaz/estampa_final.gd` y esta tabla lo recoge tal como se ve.
+
+| Final | Veredicto | Frase | Pendiente de revisar |
+| --- | --- | --- | --- |
+| A, años propios | Buen final | «Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.» | El dibujo muestra una herida cerca de la muñeca, no la quemadura |
+| A, todas las fichas | Mal final | «Me quedé con los años de todos. Cada ficha susurra un nombre.» | |
+| A, sin fichas, motivo `taller` | Final agridulce | «Salí libre. Donde estaba mi taller venden sombreros desde hace treinta años.» | |
+| A, sin fichas, otro motivo | Final agridulce | «Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.» | Frase nueva de la revisión de I14 |
+| B | Mal final | «Creí que la silla era el premio. La cadena está debajo de la mesa.» | La cadena coincide con un detalle del Custodio |
+| C | Final trágico | «No entregué el sobre. A mis ochenta y un años, la Casa llamó por última vez.» | |
+| D | Buen final · Secreto | «Vera me tomó la mano. Por la puerta de servicio salimos los dos.» | El dibujo es un puerto soleado con Klein joven; la escena ocurre de noche, en un callejón |
+
 ---
 
 ## 15. Implementación sugerida
@@ -2248,6 +2262,7 @@ Para cuando el equipo elija pasar del guion al juego:
 | **4** | 24 nov 2026 | Las fichas del Dueño en el final A (joven, robado o viejo), el final C por no entregar la invitación, la puerta del vestíbulo que se cierra al entregarla, humor ligero, ecos concretos de la repetición, nuevo diseño victoriano de Klein y una revisión completa de coherencia. |
 | **4.1** | 25 nov 2026 | Marcas de escena para las cinemáticas: `[ENTRA]`, `[SALE]` y `[EFECTO]`; la narración `[NVL]` avanza párrafo a párrafo sobre la ilustración. Aplicadas en P0 y P4 y en el juego (I5-10). |
 | **5** | 26 nov 2026 | Revisitas posvictoria de los cuatro jefes (I5-11): tres preguntas nuevas por jefe, que sustituyen a las previas, y cuatro recuerdos opcionales con la marca `[RECUERDO]`. Primer tramo de reacciones del Custodio (I6-10), con una variante nueva para Al filo y otra para la cercanía a la meta. Secuencia concreta del fin del intento (I6-11) con el encuadre de `cg_derrota_manos` y la acción «Nuevo intento». |
+| **6.2** | 23 dic 2026 | Se recogen en [§14.6](#146-grabados-de-cierre-i14) los veredictos y las frases que el juego muestra desde I14, con los puntos donde el grabado se aparta del texto. |
 | **6.1** | 9 dic 2026 | Revisión de Julio: la condición del final D pasa de `restauradora.servicios` a `transacciones>=3` (contador de `CampanaCasino`); las preguntas de Vera se desbloquean una por sello (Custodio, Recaudador, Coleccionista). Quedan aprobados el bloqueo del final D con «Me las llevo todas» y la protección de la Máscara de Ignacio en el taller. |
 | **6** | 4 dic 2026 | Tareas de guion de I10. La Restauradora y su taller de empeños en el Gabinete (I10-01). El final D, «La salida de servicio» (I10-02). Parches de continuidad: M1 sin pregunta previa, inicio de M3, campanada de M2, décadas de M4, Corvera, Leonor, el farolero ignorado y reacciones a reliquias y a la Lente (I10-05). |
 

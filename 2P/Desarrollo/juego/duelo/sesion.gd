@@ -10,6 +10,9 @@ const MAX_BUFFER_BYTES := 16384
 const MAX_MENSAJES_TICK := 8
 ## Segundos sin jugar tras los que el anfitrión cierra la mano pendiente.
 const LIMITE_TURNO := 90.0
+## Sube cuando cambian las reglas o los mensajes: dos copias distintas no juegan entre sí.
+const VERSION := 2
+const AVISO_VERSION := "El otro equipo tiene una versión distinta del juego. Usad la misma en los dos."
 const ACCIONES_VALIDAS := ["pedir", "plantarse", "listo", "salir", "revancha"]
 
 var servidor := TCPServer.new()
@@ -100,9 +103,14 @@ func iniciar_drenaje(notificar_cierre := false, espera := 0.08) -> void:
 func _publicar() -> void:
 	publicaciones += 1
 	datos = ronda.vista(0)
-	_enviar(ronda.vista(1))
+	_enviar(_vista_rival())
 	if _conectado and not _saliendo:
 		actualizada.emit(datos)
+
+func _vista_rival() -> Dictionary:
+	var vista := ronda.vista(1)
+	vista.version = VERSION
+	return vista
 
 func _enviar(mensaje: Dictionary) -> void:
 	if par == null:
@@ -150,7 +158,7 @@ func _process(delta: float) -> void:
 				_silencio = 0.0
 				_ultimo_envio = 0.0
 				par.set_no_delay(true)
-				_enviar({"latido": 1}) # Saludo: el anfitrión no ocupa la mesa sin él.
+				_enviar({"latido": 1, "version": VERSION}) # Saludo: el anfitrión no ocupa la mesa sin él.
 				if par != null and _leer_bytes_disponibles():
 					_procesar_cola_mensajes()
 				return
@@ -189,8 +197,14 @@ func _identificar_rival(delta: float) -> void:
 		return
 	var lector := JSON.new()
 	if lector.parse(_bytes.slice(0, corte).get_string_from_utf8()) != OK or not lector.data is Dictionary \
-			or not lector.data.has("latido") or lector.data.size() != 1:
+			or not lector.data.has("latido") or lector.data.size() > 2:
 		_descartar_conexion()
+		return
+	if not _misma_version(lector.data):
+		# La vista lleva la versión: así el otro equipo también sabe por qué no empieza.
+		_enviar(_vista_rival())
+		_cerrar()
+		cerrada.emit(AVISO_VERSION)
 		return
 	_bytes = _bytes.slice(corte + 1)
 	servidor.stop()
@@ -201,6 +215,9 @@ func _identificar_rival(delta: float) -> void:
 	_publicar()
 	if par != null:
 		_procesar_cola_mensajes()
+
+static func _misma_version(mensaje: Dictionary) -> bool:
+	return _en_rango(mensaje.get("version"), VERSION, VERSION)
 
 func _descartar_conexion() -> void:
 	par.disconnect_from_host()
@@ -284,6 +301,10 @@ func _procesar_cola_mensajes() -> bool:
 				if ronda.actuar(1, accion):
 					hubo_cambio_host = true
 		else:
+			if datos.is_empty() and not _misma_version(mensaje):
+				_cerrar()
+				cerrada.emit(AVISO_VERSION)
+				return false
 			if not _vista_valida(mensaje):
 				_perdida()
 				return false
@@ -417,4 +438,4 @@ func _abandonar_si_en_juego() -> void:
 	if jugador == 1:
 		_enviar({"accion": "salir", "revision": datos.revision})
 	elif ronda.actuar(0, "salir"):
-		_enviar(ronda.vista(1))
+		_enviar(_vista_rival())

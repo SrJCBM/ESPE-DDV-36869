@@ -159,6 +159,7 @@ func _cambiar_bucle(bucle: Bucle, origen: AudioStreamWAV) -> void:
 	entrante.stop()
 	entrante.stream = _en_bucle(origen)
 	entrante.volume_db = SILENCIO_DB
+	entrante.pitch_scale = 1.0 # El emisor pudo quedar con el matiz de otra mesa.
 	entrante.play()
 	bucle.vigente = entrante
 	bucle.saliente = anterior

@@ -273,3 +273,97 @@ func test_la_apertura_se_alterna_en_cada_revancha() -> void:
 			r.actuar(r.turno, "plantarse")
 		r.actuar(0, "revancha")
 		r.actuar(1, "revancha")
+
+# --- Versiones distintas en red
+
+func _escuchar(sesion) -> Array:
+	var avisos := []
+	sesion.cerrada.connect(func(aviso: String) -> void: avisos.append(aviso))
+	return avisos
+
+func _hasta_conectar(par: StreamPeerTCP) -> void:
+	await _hasta(func() -> bool:
+		par.poll()
+		return par.get_status() == StreamPeerTCP.STATUS_CONNECTED)
+
+func test_un_invitado_de_otra_version_no_empieza_y_el_anfitrion_sabe_por_que() -> void:
+	var host = add_child_autofree(Sesion.new())
+	assert_eq(host.crear(37161), OK)
+	var avisos := _escuchar(host)
+	var antiguo := StreamPeerTCP.new()
+	antiguo.connect_to_host("127.0.0.1", 37161)
+	await _hasta_conectar(antiguo)
+	antiguo.put_data("{\"latido\":1}\n".to_utf8_buffer()) # Saludo de la build 0.4.0 original.
+	await _hasta(func() -> bool: return not avisos.is_empty())
+	assert_eq(avisos, [Sesion.AVISO_VERSION])
+	assert_false(host.conectada())
+
+func test_un_anfitrion_de_otra_version_avisa_al_invitado() -> void:
+	var antiguo := TCPServer.new()
+	assert_eq(antiguo.listen(37162, "127.0.0.1"), OK)
+	var cliente = add_child_autofree(Sesion.new())
+	assert_eq(cliente.unirse("127.0.0.1", 37162), OK)
+	var avisos := _escuchar(cliente)
+	await _hasta(func() -> bool: return antiguo.is_connection_available())
+	var par := antiguo.take_connection()
+	var ronda = add_child_autofree(Ronda.new())
+	par.put_data((JSON.stringify(ronda.vista(1)) + "\n").to_utf8_buffer())
+	await _hasta(func() -> bool: return not avisos.is_empty())
+	antiguo.stop()
+	assert_eq(avisos, [Sesion.AVISO_VERSION])
+
+func test_dos_sesiones_iguales_comparten_version() -> void:
+	var host = add_child_autofree(Sesion.new())
+	var cliente = add_child_autofree(Sesion.new())
+	assert_eq(host.crear(37163), OK)
+	assert_eq(cliente.unirse("127.0.0.1", 37163), OK)
+	await _hasta(func() -> bool: return not cliente.datos.is_empty())
+	assert_true(host.conectada())
+	assert_true(cliente.conectada())
+
+# --- Foco y sonido al volver
+
+func test_el_foco_vuelve_a_un_boton_que_quedo_desactivado() -> void:
+	var pila := PilaPantallas.new()
+	var boton: Button = add_child_autofree(Button.new())
+	var otro: Button = add_child_autofree(Button.new())
+	boton.grab_focus()
+	pila.recordar_foco(&"baraja", boton)
+	otro.grab_focus()
+	boton.disabled = true
+	pila.restaurar_foco(&"baraja")
+	assert_eq(get_viewport().gui_get_focus_owner(), boton, "La cruceta conserva un punto de partida")
+	pila.recordar_foco(&"baraja", boton)
+	pila.restaurar_foco(&"baraja", [otro] as Array[Control])
+	assert_eq(get_viewport().gui_get_focus_owner(), otro, "Una alternativa activa tiene prioridad")
+
+func test_cerrar_la_baraja_en_la_mesa_no_deja_la_pantalla_sin_foco() -> void:
+	var juego = _casino()
+	juego.campana.lentes = 1
+	juego._jugar()
+	await _frames(5)
+	if juego.mesa.modal.visible:
+		juego.mesa.cerrar_modal()
+	assert_true(juego.mesa.boton_lente.disabled, "Sin mano en curso no hay Máscaras que mirar")
+	juego.mesa.boton_lente.grab_focus()
+	juego.ver_baraja()
+	await _frames(3)
+	juego.vista_baraja.cerrar()
+	await _frames(3)
+	assert_eq(get_viewport().gui_get_focus_owner(), juego.mesa.boton_lente)
+
+func test_abandonar_la_mesa_quita_el_matiz_de_tension() -> void:
+	var juego = _casino()
+	juego._jugar()
+	await _frames(3)
+	var audio: AudioCasino = juego.audio
+	# Sin pantalla el servicio no crea emisores: se montan los dos bucles.
+	if audio._musica == null:
+		audio._musica = audio._crear_bucle(&"Musica", AudioCasino.MUSICA)
+		audio._ambiente = audio._crear_bucle(&"Ambiente", AudioCasino.AMBIENTE)
+	audio.ajustar_tension(true)
+	assert_almost_eq(audio._ambiente.vigente.pitch_scale, 0.96, 0.001)
+	juego._quitar_mesa()
+	assert_almost_eq(audio._ambiente.vigente.pitch_scale, 1.0, 0.001)
+	assert_almost_eq(audio._musica.vigente.pitch_scale, 1.0, 0.001)
+	audio.detener_todo()

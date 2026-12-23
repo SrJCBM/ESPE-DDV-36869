@@ -1,6 +1,6 @@
 # Diseño 2.6 y duelo LAN
 
-La revisión del 4 de diciembre de 2026 incorpora el apartado 10 del informe *Videojuego en red* y actualiza las capturas de la campaña. El duelo queda especificado para un incremento futuro. [Documento de diseño 2.6](Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx) · [Versión 2.5](Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx)
+La revisión del 4 de diciembre de 2026 incorpora el apartado 10 del informe *Videojuego en red* y actualiza las capturas de la campaña. El duelo se implementó en I13 e I14. [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md) · [Cambios posteriores](../ITERACION_14.md#correcciones-posteriores-a-la-entrega) [Documento de diseño 2.6](Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx) · [Versión 2.5](Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx)
 
 La 2.5 es la plantilla para futuras revisiones. Al incorporar contenido, reutilizar sus estilos de títulos y párrafos, las tablas con cabecera gris y las figuras de 5,5 pulgadas con pie en cursiva. La 2.6 aplica esas convenciones también al apartado LAN y a su diagrama. El ajuste se verificó en Word con el índice y la paginación actualizados en las 27 páginas.
 
@@ -11,16 +11,25 @@ La 2.5 es la plantilla para futuras revisiones. Al incorporar contenido, reutili
 - La campaña ya usa `VistaPublicaMesa` para excluir los valores ocultos. Esa proyección es la base para la vista del duelo. [Proyección pública](../juego/mesa/vista_publica_mesa.gd) · [Pruebas de visibilidad](../juego/tests/test_vista.gd)
 - Una desconexión inesperada finaliza sin ganador. Abandonar voluntariamente concede la victoria al rival. El duelo vive en memoria. La campaña mantiene su propia persistencia. [Guardado de campaña](../juego/ajustes/partida_guardada.gd) · [Preferencias](../juego/ajustes/ajustes_juego.gd)
 
+## Reglas vigentes que cambian esta especificación
+
+- La mesa ofrece partida rápida, con umbral 17, o tres rondas con umbrales 17, 21 y 25.
+- La Corona, la Lente y los demás objetos de la campaña no están disponibles en el duelo, y las Llaves no se devuelven.
+- Tras 90 segundos sin jugar, la mano se cierra sola. Es una regla propuesta en la revisión de I14.
+- Cerrar la ventana a mitad del duelo cuenta como abandono. Un corte de red termina sin ganador.
+- En cada revancha se alterna quién abre.
+- Los dos equipos comparan `VERSION`, en `duelo/sesion.gd`, al conectar. Si no coincide, la partida no empieza. Hay que subir ese número cuando cambien las reglas o los mensajes.
+
 ## Tareas para el incremento LAN
 
 | ID | Estado | Evidencia o pendiente |
 | --- | --- | --- |
-| LAN-01 | Pendiente | Crear y unirse por IP. Probar dos instancias y mostrar un aviso ante una IP incorrecta. |
-| LAN-02 | Pendiente | Mostrar quién está conectado y comenzar cuando ambos estén listos. |
-| LAN-03 | Pendiente | Rechazar una acción fuera de turno sin cambiar el estado. |
-| LAN-04 | Pendiente | Verificar que la vista recibida excluya el orden del mazo y los valores ocultos. |
-| LAN-05 | Pendiente | Comprobar marcador, revancha, abandono y desconexión. |
-| LAN-06 | Pendiente | Completar las tres rondas entre dos equipos y cotejar sus marcadores. |
+| LAN-01 | Hecho | Crear y unirse por IP, con dos instancias locales y aviso ante una dirección no válida. |
+| LAN-02 | Hecho | La mesa muestra al rival y empieza cuando ambos están listos. |
+| LAN-03 | Hecho | `test_servidor_filtra_mascaras_e_ignora_turno_invalido`, en `tests/test_i13.gd`. |
+| LAN-04 | Hecho | La misma prueba y `test_vista_valida_rechaza_fuera_de_rango_nan_y_datos_privados`, en `tests/test_duelo_i14.gd`. |
+| LAN-05 | Hecho | Marcador, revancha, abandono y desconexión en `tests/test_duelo_i14.gd` y `tests/test_correcciones_i14.gd`. |
+| LAN-06 | Parcial | Las tres rondas coinciden entre dos procesos del mismo equipo. Falta repetirlas entre dos equipos. |
 
 ### Primera ronda de verificación
 

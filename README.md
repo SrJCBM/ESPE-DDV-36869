@@ -6,7 +6,7 @@ Repositorio académico del curso **36869-DESARROLLO DE VIDEOJUEGOS** de la Unive
 
 ## Proyecto vigente
 
-**La Última Mesa** es un juego de cartas y estrategia con exploración 2D, umbrales, campanadas y cuatro palos propios. Se desarrollará en **Godot 4 con GDScript**, con campaña individual y duelo 1 contra 1 por LAN.
+**La Última Mesa** es un juego de cartas y estrategia con exploración 2D, umbrales, campanadas y cuatro palos propios. Se desarrolla en **Godot 4 con GDScript**, con campaña individual y duelo 1 contra 1 por LAN.
 
 El prototipo web anterior está descartado como base. Se conserva como referencia histórica para revisar reglas, casos de prueba y posibles recursos reutilizables.
 
@@ -34,6 +34,6 @@ El segundo parcial se trabaja en `2P/`:
 - `Desarrollo/`: campaña local, plan de iteraciones, arquitectura y entorno común. La versión acordada es Godot 4.7.2 con GDScript.
 - `Referencias/Clase/`: material docente sobre ingeniería de software, creación con motores y patrones de diseño.
 
-La campaña local de La Última Mesa está en `2P/Desarrollo/juego/`. Desde el vestíbulo puedes recorrer el casino, preparar tu baraja y superar las cuatro mesas. La iteración 3 añade cartas de recompensa, controles de sonido y colisiones por sala. [Ejecutar y exportar](2P/Desarrollo/juego/README.md) · [Iteración 3](2P/Desarrollo/ITERACION_03.md) · [Dirección artística](2P/Desarrollo/Diseno/DIRECCION_ARTISTICA.md).
+La campaña local de La Última Mesa está en `2P/Desarrollo/juego/`. Desde el vestíbulo puedes recorrer el casino, preparar tu baraja y superar las cuatro mesas. La versión 0.4.0 incluye además seis desenlaces, una práctica guiada y el duelo 1 contra 1 por LAN. [Ejecutar y exportar](2P/Desarrollo/juego/README.md) · [Iteración vigente](2P/Desarrollo/ITERACION_14.md) · [Dirección artística](2P/Desarrollo/Diseno/DIRECCION_ARTISTICA.md).
 
 Se conserva una versión vigente por entrega, junto con sus formatos editables y material de apoyo. Las versiones superadas y las carpetas temporales de generación y revisión se retiraron durante la limpieza del 9 de noviembre de 2026.
