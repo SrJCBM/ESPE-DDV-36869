@@ -70,7 +70,9 @@ var _velo_guardado := ColorRect.new()
 var _foco_previo_guardado: Control
 var _cargando := false
 var _guardado_fallido := false
-var _confirmar_salida := false
+## Lo que el fallo de guardado dejó a medias: su acción y el rótulo para hacerla sin guardar.
+var _accion_sin_guardar := Callable()
+var _rotulo_sin_guardar := ""
 var menu := MenuCasino.new()
 var vista_baraja := VistaBaraja.new()
 ## Qué pantalla está encima; la única que recibe la entrada.
@@ -310,8 +312,10 @@ func _congelar(congelado: bool) -> void:
 ## Vuelve a la pantalla de inicio. Con guardado, la partida queda guardada (una mesa en
 ## curso vuelve a como estaba al sentarse); sin él, se abandona el intento.
 func volver_al_inicio() -> void:
-	if guardar() == SesionGuardada.Guardado.FALLO:
-		return
+	if _guardar_o_preguntar("Volver al inicio sin guardar", _ir_al_inicio):
+		_ir_al_inicio()
+
+func _ir_al_inicio() -> void:
 	if campana.recibida or is_instance_valid(mesa):
 		var vista := mesa.controlador.proyectar_vista() if is_instance_valid(mesa) else VistaPublicaMesa.new()
 		piloto.evento("abandono", sala, campana.saldo, vista.puntos, vista.campanadas)
@@ -381,6 +385,23 @@ func guardar() -> SesionGuardada.Guardado:
 		_mostrar_fallo_guardado.call_deferred()
 	return resultado
 
+## Guarda antes de `accion`. Si la escritura falla devuelve false y el aviso ofrece hacerla
+## sin guardar: un disco lleno o sin permisos no puede impedir salir del juego.
+func _guardar_o_preguntar(rotulo: String, accion: Callable) -> bool:
+	if guardar() != SesionGuardada.Guardado.FALLO:
+		return true
+	_rotulo_sin_guardar = rotulo
+	_accion_sin_guardar = accion
+	if _aviso_guardado.visible:
+		_cerrar_aviso_guardado(false) # Se vuelve a abrir con la opción de esta acción.
+	return false
+
+func _seguir_sin_guardar() -> void:
+	var accion := _accion_sin_guardar
+	_guardado_fallido = false
+	_cerrar_aviso_guardado()
+	accion.call()
+
 func _mostrar_fallo_guardado() -> void:
 	if not _guardado_fallido or _aviso_guardado.visible:
 		return
@@ -388,6 +409,8 @@ func _mostrar_fallo_guardado() -> void:
 		"Los cambios siguen en esta sesión. Puedes reintentar el guardado sin repetir ninguna decisión.")
 	var boton := _aviso_guardado.opcion("Reintentar guardado", _reintentar_guardado)
 	Libro.estilizar_primario(boton)
+	if _accion_sin_guardar.is_valid():
+		_aviso_guardado.opcion(_rotulo_sin_guardar, _seguir_sin_guardar)
 	_aviso_guardado.opcion("Volver al juego", _cerrar_aviso_guardado)
 
 func _abrir_aviso_guardado(titular: String, mensaje: String) -> void:
@@ -399,8 +422,9 @@ func _abrir_aviso_guardado(titular: String, mensaje: String) -> void:
 	_aviso_guardado.presentar(titular, mensaje, "", _cerrar_aviso_guardado, 318.0)
 	pantallas.avisar()
 
-func _cerrar_aviso_guardado() -> void:
-	_confirmar_salida = false
+func _cerrar_aviso_guardado(olvidar_accion := true) -> void:
+	if olvidar_accion:
+		_accion_sin_guardar = Callable()
 	_aviso_guardado.hide()
 	_velo_guardado.hide()
 	pantallas.avisar()
@@ -410,10 +434,10 @@ func _cerrar_aviso_guardado() -> void:
 func _reintentar_guardado() -> void:
 	if guardar() != SesionGuardada.Guardado.GUARDADO:
 		return
-	var salir := _confirmar_salida
+	var accion := _accion_sin_guardar
 	_cerrar_aviso_guardado()
-	if salir:
-		_salir()
+	if accion.is_valid():
+		accion.call()
 
 func _avisar_recuperacion() -> void:
 	_abrir_aviso_guardado("Partida recuperada",
@@ -421,10 +445,8 @@ func _avisar_recuperacion() -> void:
 	_aviso_guardado.opcion("Continuar", _cerrar_aviso_guardado)
 
 func _solicitar_salida() -> void:
-	if guardar() == SesionGuardada.Guardado.FALLO:
-		_confirmar_salida = true
-		return
-	_salir()
+	if _guardar_o_preguntar("Salir sin guardar", _salir):
+		_salir()
 
 func _salir() -> void:
 	piloto.evento("salida", sala, campana.saldo)
@@ -645,7 +667,8 @@ func _mostrar_cierre(final_id: String) -> void:
 	volver.custom_minimum_size = Vector2(320, 46) * libro.escala_texto
 	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var estampa := preload("res://casino/interfaz/estampa_final.gd").new()
-	estampa.presentar(libro, final_id, str(campana.historia.get("decision.m4", "ninguna")))
+	estampa.presentar(libro, final_id, str(campana.historia.get("decision.m4", "ninguna")),
+		str(campana.historia.get("motivo", "")))
 
 func _volver_al_menu_tras_creditos() -> void:
 	_nuevo_intento()
@@ -854,8 +877,11 @@ func _presentar_jefe() -> void:
 		dialogo.poner_anexo(CifrasMesa.new(regla, campana.campanadas_de_regla(sala)))
 
 func _jugar() -> void:
-	if guardar() == SesionGuardada.Guardado.FALLO:
-		return # No iniciar una mesa sin poder conservar el estado anterior.
+	# Sin poder conservar el estado anterior, sentarse es una decisión del jugador.
+	if _guardar_o_preguntar("Jugar sin guardar", _sentarse):
+		_sentarse()
+
+func _sentarse() -> void:
 	if not campana.iniciar(sala): return
 	_cerrar()
 	visitante.bloqueado = true

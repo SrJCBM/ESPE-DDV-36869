@@ -53,3 +53,23 @@ Distribuir LaUltimaMesa-I14-Windows.zip con el ejecutable y PILOTO_I14.txt. Se v
 
 - EXE SHA-256 9646AEFA2ADFC461A4387FC98060CA035A8D04695EF324CC6D744F94626E7385
 - ZIP SHA-256 82E6BEE413346263987D62161EF6A3505D4E5AB041DEF39C8A5B7C8F77AFA728
+
+## Correcciones posteriores a la entrega
+
+Revisión de Kenned sobre `6130d47`, 23 de diciembre de 2026. El ejecutable y el ZIP de arriba son anteriores a estos cambios. Hay que exportar otra vez antes del piloto y usar la misma build en los dos equipos del duelo.
+
+| ID | Problema | Corrección |
+|---|---|---|
+| I14-R1 | Con el guardado fallando (disco lleno o sin permisos) no se podía cerrar el juego, volver al inicio ni sentarse a una mesa. | El aviso añade «Salir sin guardar», «Volver al inicio sin guardar» o «Jugar sin guardar», según lo que se intentaba. Reintentar con éxito completa esa acción. |
+| I14-R2 | El globo de consejo quedaba encima de la baraja abierta con B. | Se aparta mientras la mesa está congelada y vuelve al reanudarla. |
+| I14-R3 | La práctica y el inventario vacío decían «Vera» antes de la tercera pregunta (guion, 7.5). | Dicen «la Restauradora» hasta entonces. |
+| I14-R4 | La frase del final A sin fichas citaba siempre la tienda de sombreros, que en el guion solo aparece con el motivo `taller`. | Los demás motivos tienen una frase propia. |
+| I14-R5 | Al salir de la mesa de red, el socket se cerraba antes de enviar la despedida y el rival leía «Conexión interrumpida». | La despedida llega y el rival lee que saliste de la sala. |
+| I14-R6 | Cualquier conexión al puerto 37117 cerraba la mesa del anfitrión que esperaba. | La mesa sigue a la espera hasta que quien conecta se identifica como el juego. |
+| I14-R7 | Un rival conectado que no jugaba detenía el duelo sin límite. | Regla nueva: tras 90 segundos sin jugar, la mano se cierra sola. Entre rondas se confirma sola. El valor es `LIMITE_TURNO` en `duelo/sesion.gd`. |
+| I14-R8 | Cerrar la ventana evitaba la derrota. | Cuenta como abandono. Un corte de red sigue sin ganador. |
+| I14-R9 | El anfitrión abría también todas las revanchas y el invitado siempre jugaba la última mano. | La apertura se alterna en cada revancha. |
+
+**Validación.** Godot 4.7.2 en Linux: 645 pruebas de 61 scripts con 6255 aserciones, sin fallos. Las regresiones están en `tests/test_correcciones_i14.gd`. Los tres recorridos de `qa_duelo_i14.gd` pasaron entre dos procesos locales. Se revisaron capturas a 1024 × 576. No se probó en Windows, con mando físico ni entre dos equipos.
+
+**Pendiente de decidir en equipo.** Los grabados se apartan del guion en tres puntos. En el final D se ve un puerto soleado y lo que parece la perla en el suelo, pero el guion describe un callejón de noche y a Vera guardándola; además Klein aparece joven aunque no recupere sus años. En «El amanecer devuelto» la mano muestra una herida cerca de la muñeca y no la quemadura del pulgar. En el final B la cadena bajo la mesa coincide con un detalle del Custodio.

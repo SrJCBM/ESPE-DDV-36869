@@ -7,20 +7,23 @@ const METAL := Color("ad9061")
 const FINALES := {
 	"propias": [0, "BUEN FINAL", "Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.", Color("87dfbe")],
 	"todas": [1, "MAL FINAL", "Me quedé con los años de todos. Cada ficha susurra un nombre.", Color("ef896c")],
-	"ninguna": [2, "FINAL AGRIDULCE", "Salí libre. Donde estaba mi taller venden sombreros desde hace treinta años.", Color("f1c174")],
+	"ninguna": [2, "FINAL AGRIDULCE", "Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.", Color("f1c174")],
 	"b": [3, "MAL FINAL", "Creí que la silla era el premio. La cadena está debajo de la mesa.", Color("f47862")],
 	"c": [4, "FINAL TRÁGICO", "No entregué el sobre. A mis ochenta y un años, la Casa llamó por última vez.", Color("c2cde5")],
 	"d": [5, "BUEN FINAL  ·  SECRETO", "Vera me tomó la mano. Por la puerta de servicio salimos los dos.", Color("8be0c2")],
 }
+## La tienda de sombreros solo aparece en el guion (§14.1) si Klein aceptó por el taller.
+const MEMORIA_TALLER := "Salí libre. Donde estaba mi taller venden sombreros desde hace treinta años."
 var indice: int
 var acento: Color
 var _libro: Libro
 var _salir: Callable
 
-func presentar(libro: Libro, final_id: String, decision: String) -> void:
+func presentar(libro: Libro, final_id: String, decision: String, motivo := "") -> void:
 	_libro = libro
 	_salir = libro.cierre
 	var datos: Array = FINALES.get(decision, FINALES.ninguna) if final_id == "a" else FINALES[final_id]
+	var memoria: String = MEMORIA_TALLER if datos == FINALES.ninguna and motivo == "taller" else datos[2]
 	indice = datos[0]
 	acento = datos[3]
 	name = "Estampa"
@@ -34,7 +37,7 @@ func presentar(libro: Libro, final_id: String, decision: String) -> void:
 	libro.cierre = _balance
 	var escala := libro.escala_texto
 	_texto("Veredicto", datos[1], 16, 68, 48, acento, true)
-	_texto("Memoria", "«%s»" % datos[2], 84, 60, roundi(21 * escala), Libro.PAPEL, false)
+	_texto("Memoria", "«%s»" % memoria, 84, 60, roundi(21 * escala), Libro.PAPEL, false)
 	_texto("Titulo", libro.nombre.text, 615, 78, 55, acento, true)
 	var abrir := Button.new()
 	abrir.name = "Balance"

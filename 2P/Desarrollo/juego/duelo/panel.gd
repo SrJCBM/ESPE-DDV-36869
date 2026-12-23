@@ -241,7 +241,7 @@ func _ejercicio_compra(accion: String) -> void:
 			saldo += bonus
 			if retiro:
 				saldo -= precio
-				frase = "«Vera retiró la Vela. Ahora hay una carta menos en el mazo. Es un ensayo, tu partida sigue intacta.»"
+				frase = "«La Restauradora retiró la Vela. Ahora hay una carta menos en el mazo. Es un ensayo, tu partida sigue intacta.»"
 			else:
 				frase = "«Ahora puedes retirar una carta. También puedes guardar las fichas y jugar una mano libre.»"
 				opciones.push_front(["Retirar −%d" % precio,"retirar"])
@@ -249,7 +249,7 @@ func _ejercicio_compra(accion: String) -> void:
 	_pintar_ejercicio({"cartas":[] if retiro else ejemplo, "cara":3 if not oferta else 1,
 		"dialogo":frase, "cuenta":"Saldo de ensayo   ·   %d fichas" % saldo,
 		"pista":"Baraja de ejemplo   ·   %d cartas" % (25 if carta else (23 if retiro else 24)), "quiebra":false,
-		"botones":opciones}, "La cuenta de Vera")
+		"botones":opciones}, "La cuenta del Gabinete")
 
 func _mano_libre(accion: String) -> void:
 	if accion == "libre":
@@ -419,8 +419,7 @@ func _soltar_sesion(notificar_cierre: bool) -> void:
 		antigua.rival_salio_final.disconnect(_al_salir_rival_en_final)
 	if antigua.conectada() and is_inside_tree() and get_tree() != null:
 		if antigua.get_parent() == self:
-			remove_child(antigua)
-			get_tree().root.add_child(antigua)
+			antigua.mudar(get_tree().root)
 		antigua.iniciar_drenaje(notificar_cierre)
 	else:
 		antigua._cerrar()
@@ -651,6 +650,7 @@ func _refrescar(v: Dictionary) -> void:
 		var opciones := [[Acciones.rotulo("Plantarse", Acciones.PLANTARSE), sesion.actuar.bind("plantarse")]]
 		if v.pedir:
 			opciones.push_front([Acciones.rotulo("Pedir", Acciones.PEDIR), sesion.actuar.bind("pedir")])
+			_letra("Tras %d segundos sin jugar, tu mano se cierra sola." % int(Sesion.LIMITE_TURNO), Rect2(120, 667, 1200, 38), mini(Tipografia.lectura(18), 22), Libro.ORO)
 		else:
 			_letra("No puedes pedir más. Cierra la mano.", Rect2(120, 667, 1200, 38), 21, Libro.ORO)
 		var botones_turno := _opciones_duelo(opciones, 720, 718)
@@ -660,9 +660,10 @@ func _refrescar(v: Dictionary) -> void:
 		else:
 			_boton_plantarse = botones_turno[0]
 	else:
-		var abridor := "El invitado abre esta ronda." if (ronda_num - 1) % 2 == 1 else "El anfitrión abre la ronda."
+		# Sin manos propias y en turno ajeno, quien abrió es el rival.
+		var abridor := "El invitado abre esta ronda." if sesion.jugador == 0 else "El anfitrión abre la ronda."
 		_letra("Última mano    /    %d puntos" % v.ultimo if v.manos else abridor, Rect2(120, 616, 1200, 70), 40, Libro.PAPEL, true)
-		_letra("Recibirás tus cartas cuando termine tu rival.", Rect2(120, 693, 1200, 60), Tipografia.lectura(20), Libro.ORO)
+		_letra("Recibirás tus cartas cuando termine tu rival. Si tarda más de %d segundos, su mano se cierra sola." % int(Sesion.LIMITE_TURNO), Rect2(120, 693, 1200, 60), Tipografia.lectura(20), Libro.ORO)
 		if v.manos == 0:
 			_letra("Esperando el primer reparto", Rect2(348, 317, 744, 100), 38, Libro.PAPEL, true)
 		b_abandonar.grab_focus()

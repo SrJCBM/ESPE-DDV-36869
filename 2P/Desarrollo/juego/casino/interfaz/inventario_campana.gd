@@ -67,7 +67,7 @@ func presentar(campana: CampanaCasino) -> void:
 	objetos.add_child(Libro.rotulo("OBJETOS", 16, TINTA))
 	var datos := TarjetaObjeto.inventario(campana)
 	if datos.is_empty():
-		var vacio := Libro.rotulo("Todavía no tienes objetos. Vera los vende en el Gabinete.", Tipografia.lectura(17), TEXTO)
+		var vacio := Libro.rotulo("Todavía no tienes objetos. %s los vende en el Gabinete." % ("Vera" if GuionCasino.nombre_restauradora(campana) == "Vera" else "La Restauradora"), Tipografia.lectura(17), TEXTO)
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vacio.custom_minimum_size = Vector2(320, 0)
 		objetos.add_child(vacio)

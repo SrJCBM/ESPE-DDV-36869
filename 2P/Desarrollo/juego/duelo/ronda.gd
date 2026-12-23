@@ -19,6 +19,8 @@ var listos: Array[bool] = [false, false]
 var revancha: Array[bool] = [false, false]
 var en_curso := false
 var turno := -1
+## Quien abre la primera ronda; cambia en cada revancha, porque cerrar da ventaja.
+var apertura := 0
 var ganador := -1
 var fin := false
 var abandono := false
@@ -76,7 +78,7 @@ func actuar(jugador: int, accion: String) -> bool:
 		listos[jugador] = true
 		if listos[0] and listos[1]:
 			en_curso = true
-			turno = (ronda_actual - 1) % 2
+			turno = (apertura + ronda_actual - 1) % 2
 			_repartir()
 	elif turno == jugador and accion in ["pedir", "plantarse"]:
 		var orden: ComandoMesa = PedirCarta.new() if accion == "pedir" else Plantarse.new()
@@ -92,6 +94,18 @@ func actuar(jugador: int, accion: String) -> bool:
 		return false
 	revision += 1
 	return true
+
+## Cierra lo que alguien dejó sin jugar: la mano en curso o la confirmación entre rondas.
+func resolver_inactividad() -> bool:
+	if not en_curso or fin:
+		return false
+	if turno != -1:
+		return actuar(turno, "plantarse")
+	var hubo := false
+	for jugador in 2:
+		if turno == -1 and not listos[jugador]:
+			hubo = actuar(jugador, "listo") or hubo
+	return hubo
 
 func _cerrar_ronda_actual() -> void:
 	var p0 := mesas[0].partida.puntos
@@ -127,7 +141,8 @@ func _iniciar_revancha() -> void:
 	en_curso = true
 	listos = [true, true]
 	_preparar_mesas_ronda()
-	turno = 0
+	apertura = 1 - apertura
+	turno = apertura
 	_repartir()
 
 func _repartir() -> void:

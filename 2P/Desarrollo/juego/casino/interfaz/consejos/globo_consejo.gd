@@ -24,6 +24,8 @@ var _objetivo := Rect2()
 var _ancla := Rect2()
 var _a_la_derecha := false
 var _lado_preferido := ""
+## La baraja o la pausa congelan la mesa: el globo se aparta y vuelve al reanudarla.
+var _apartado := false
 
 func _init() -> void:
 	name = "GloboConsejo"
@@ -62,6 +64,7 @@ func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false
 	_a_la_derecha = a_la_derecha
 	_lado_preferido = lado_preferido
 	_colocar(frase)
+	_apartado = false
 	show()
 	if _latido != null and _latido.is_valid():
 		_latido.kill()
@@ -75,6 +78,14 @@ func senalar(nuevo_id: String, frase: String, objetivo: Rect2, reducido := false
 			_latido = create_tween().set_loops()
 			_latido.tween_property(anillo, "modulate:a", 0.35, 0.7).set_trans(Tween.TRANS_SINE)
 			_latido.tween_property(anillo, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE))
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_DISABLED and visible:
+		_apartado = true
+		hide()
+	elif que == NOTIFICATION_ENABLED and _apartado:
+		_apartado = false
+		show()
 
 func _actualizar_texto() -> void:
 	if visible and id == "pedir":
@@ -119,6 +130,7 @@ func ocultar() -> void:
 	if _latido != null and _latido.is_valid():
 		_latido.kill()
 	id = ""
+	_apartado = false
 	hide()
 
 func _draw() -> void:

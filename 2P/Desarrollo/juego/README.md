@@ -1,6 +1,6 @@
 # La Última Mesa · campaña local
 
-Versión **0.2.0** para Godot 4.7.2 estándar. La campaña enlaza el vestíbulo, la tienda y cuatro mesas mediante la galería. [Recorrido y objetos](../ITERACION_02.md).
+Versión **0.4.0** para Godot 4.7.2 estándar. La campaña enlaza el vestíbulo, la tienda y cuatro mesas mediante la galería. Incluye práctica guiada y duelo en red local. [Recorrido y objetos](../ITERACION_02.md) · [Estado de I14](../ITERACION_14.md).
 
 ## Ejecutar en local
 
@@ -88,15 +88,15 @@ foreach ($t in '1024x576','1280x720') {
 
 ## Exportar para Windows
 
-En el editor: **Editor → Administrar plantillas de exportación** y comprobar las plantillas **4.7.2**. Después **Proyecto → Exportar → Windows Desktop → Exportar proyecto**, desmarcar exportación de depuración y guardar en `exportaciones/LaUltimaMesa-I11.exe`. El preset ya existe.
+En el editor: **Editor → Administrar plantillas de exportación** y comprobar las plantillas **4.7.2**. Después **Proyecto → Exportar → Windows Desktop → Exportar proyecto**, desmarcar exportación de depuración y guardar en `exportaciones/LaUltimaMesa-I14.exe`. El preset ya existe.
 
 También se puede exportar por PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path '2P/Desarrollo/juego/exportaciones' | Out-Null
-& $GodotExe --headless --path '2P/Desarrollo/juego' --export-release 'Windows Desktop' 'exportaciones/LaUltimaMesa-I11.exe'
+& $GodotExe --headless --path '2P/Desarrollo/juego' --export-release 'Windows Desktop' 'exportaciones/LaUltimaMesa-I14.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Falló la exportación' }
-& '.\2P\Desarrollo\juego\exportaciones\LaUltimaMesa-I11.exe'
+& '.\2P\Desarrollo\juego\exportaciones\LaUltimaMesa-I14.exe'
 ```
 
 La ruta de salida del comando es relativa a `project.godot`. El preset incrusta el `.pck` en el `.exe`; Godot puede generar también bibliotecas de soporte: conservarlas junto al ejecutable y copiar la carpeta de distribución completa al otro equipo. GUT, pruebas y `exportaciones/` se excluyen del paquete; las salidas no se suben a Git. El ejecutable de I2 se verificó localmente. Ariel ya distribuyó el de I1 y faltan los comentarios del piloto.

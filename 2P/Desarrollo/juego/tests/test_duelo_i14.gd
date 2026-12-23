@@ -276,9 +276,10 @@ func test_revancha_por_acuerdo_mutuo_sin_arrastrar_puntos_ni_manos() -> void:
 	host.actuar("revancha")
 	for i in 60:
 		await get_tree().process_frame
-		if not cliente.datos.get("fin", true) and cliente.datos.get("turno", -1) == 0:
+		if not cliente.datos.get("fin", true) and cliente.datos.get("turno", -1) == 1:
 			break
 	assert_false(host.datos.fin)
+	assert_eq(host.datos.turno, 1, "En la revancha abre el invitado")
 	assert_false(cliente.datos.fin)
 	assert_eq(host.datos.puntos, 0)
 	assert_eq(host.datos.rival, 0)
@@ -286,8 +287,8 @@ func test_revancha_por_acuerdo_mutuo_sin_arrastrar_puntos_ni_manos() -> void:
 	assert_eq(host.datos.manos_rival, 0)
 	assert_eq(cliente.datos.puntos, 0)
 	assert_eq(cliente.datos.manos, 0)
-	assert_eq(host.datos.cartas.size(), 2)
-	assert_eq(cliente.datos.cartas.size(), 0)
+	assert_eq(host.datos.cartas.size(), 0)
+	assert_eq(cliente.datos.cartas.size(), 2)
 
 func test_abandono_del_invitado_entrega_victoria_al_anfitrion_y_conserva_ip_antes_de_empezar() -> void:
 	var p_host := _montar_panel()

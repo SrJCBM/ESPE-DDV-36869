@@ -8,6 +8,8 @@ const Ronda := preload("res://duelo/ronda.gd")
 const PUERTO := 37117
 const MAX_BUFFER_BYTES := 16384
 const MAX_MENSAJES_TICK := 8
+## Segundos sin jugar tras los que el anfitrión cierra la mano pendiente.
+const LIMITE_TURNO := 90.0
 const ACCIONES_VALIDAS := ["pedir", "plantarse", "listo", "salir", "revancha"]
 
 var servidor := TCPServer.new()
@@ -19,6 +21,9 @@ var publicaciones := 0
 var limite_conexion := 8.0
 var intervalo_latido := 2.5
 var limite_silencio := 9.0
+var limite_turno := LIMITE_TURNO
+## Margen para que quien conecta se identifique con un latido antes de ocupar la mesa.
+var limite_saludo := 4.0
 
 var _bytes := PackedByteArray()
 var _conectado := false
@@ -27,6 +32,9 @@ var _silencio := 0.0
 var _ultimo_envio := 0.0
 var _pendiente := false
 var _saliendo := false
+var _mudando := false
+var _inactividad := 0.0
+var _revision_vista := -1
 var _drenaje := 0.0
 
 func crear(puerto := PUERTO, modo_inicial := Ronda.MODO_RAPIDA) -> Error:
@@ -67,6 +75,14 @@ func actuar(accion: String) -> void:
 		_pendiente = true
 		_enviar({"accion": accion, "revision": datos.revision})
 
+## Cambia de padre sin cerrar el socket: al salir del árbol, `_exit_tree` lo cortaría antes
+## de que el rival reciba la despedida.
+func mudar(destino: Node) -> void:
+	_mudando = true
+	get_parent().remove_child(self)
+	destino.add_child(self)
+	_mudando = false
+
 ## Drena brevemente el socket antes de cerrarlo para evitar WSAECONNRESET al abandonar o salir.
 func iniciar_drenaje(notificar_cierre := false, espera := 0.08) -> void:
 	if _saliendo:
@@ -106,12 +122,15 @@ func _process(delta: float) -> void:
 	if _saliendo:
 		_procesar_drenaje(delta)
 		return
-	if servidor.is_listening() and servidor.is_connection_available():
+	if par == null and servidor.is_listening() and servidor.is_connection_available():
 		par = servidor.take_connection()
-		servidor.stop()
+		_espera = 0.0
 	if par == null:
 		return
 	par.poll()
+	if jugador == 0 and not _conectado:
+		_identificar_rival(delta)
+		return
 	if _conectado:
 		if not _leer_bytes_disponibles():
 			return
@@ -131,8 +150,7 @@ func _process(delta: float) -> void:
 				_silencio = 0.0
 				_ultimo_envio = 0.0
 				par.set_no_delay(true)
-				if jugador == 0:
-					_publicar()
+				_enviar({"latido": 1}) # Saludo: el anfitrión no ocupa la mesa sin él.
 				if par != null and _leer_bytes_disponibles():
 					_procesar_cola_mensajes()
 				return
@@ -143,9 +161,63 @@ func _process(delta: float) -> void:
 				return
 			if _ultimo_envio >= intervalo_latido:
 				_enviar({"latido": 1})
+			if jugador == 0:
+				_vigilar_inactividad(delta)
 		_:
 			_perdida()
 			return
+
+## El servidor sigue escuchando hasta recibir un latido válido. Una conexión ajena al juego
+## se descarta y la mesa continúa a la espera.
+func _identificar_rival(delta: float) -> void:
+	_espera += delta
+	if par.get_status() != StreamPeerTCP.STATUS_CONNECTED or _espera > limite_saludo:
+		_descartar_conexion()
+		return
+	var n := par.get_available_bytes()
+	if n + _bytes.size() > MAX_BUFFER_BYTES:
+		_descartar_conexion()
+		return
+	if n > 0:
+		var lectura := par.get_data(n)
+		if lectura[0] != OK:
+			_descartar_conexion()
+			return
+		_bytes.append_array(lectura[1])
+	var corte := _bytes.find(10)
+	if corte == -1:
+		return
+	var lector := JSON.new()
+	if lector.parse(_bytes.slice(0, corte).get_string_from_utf8()) != OK or not lector.data is Dictionary \
+			or not lector.data.has("latido") or lector.data.size() != 1:
+		_descartar_conexion()
+		return
+	_bytes = _bytes.slice(corte + 1)
+	servidor.stop()
+	_conectado = true
+	_silencio = 0.0
+	_ultimo_envio = 0.0
+	par.set_no_delay(true)
+	_publicar()
+	if par != null:
+		_procesar_cola_mensajes()
+
+func _descartar_conexion() -> void:
+	par.disconnect_from_host()
+	par = null
+	_bytes.clear()
+
+## El latido solo prueba que el equipo sigue ahí. Quien deja de jugar no detiene el duelo.
+func _vigilar_inactividad(delta: float) -> void:
+	if ronda.revision != _revision_vista:
+		_revision_vista = ronda.revision
+		_inactividad = 0.0
+		return
+	_inactividad += delta
+	if _inactividad >= limite_turno:
+		_inactividad = 0.0
+		if ronda.resolver_inactividad():
+			_publicar()
 
 func _procesar_drenaje(delta: float) -> void:
 	_drenaje -= delta
@@ -332,4 +404,17 @@ func _cerrar() -> void:
 		par = null
 
 func _exit_tree() -> void:
+	if _mudando:
+		return
+	_abandonar_si_en_juego()
 	_cerrar()
+
+## Cerrar la ventana a mitad del duelo es abandonarlo. Un corte de red sigue sin ganador.
+func _abandonar_si_en_juego() -> void:
+	if not conectada() or not datos.get("en_curso", false) or datos.get("fin", false):
+		return
+	_saliendo = true # El nodo ya se va: no se avisa a la interfaz.
+	if jugador == 1:
+		_enviar({"accion": "salir", "revision": datos.revision})
+	elif ronda.actuar(0, "salir"):
+		_enviar(ronda.vista(1))
