@@ -40,7 +40,7 @@ func _init(activar := OS.get_cmdline_user_args().has("--piloto"), ruta := "") ->
 	if archivo == null:
 		push_warning("No se pudo abrir el registro del piloto.")
 		return
-	_version = "%s+I14" % ProjectSettings.get_setting("application/config/version", "")
+	_version = "%s+I15" % ProjectSettings.get_setting("application/config/version", "")
 	archivo.store_csv_line(["ms", "evento", "contexto", "saldo", "puntos", "campanadas",
 		"saldo_previo", "premio", "version", "modo", "dispositivo"])
 	evento("inicio", "portada")

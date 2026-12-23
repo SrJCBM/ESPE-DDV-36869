@@ -6,11 +6,13 @@ En Obsidian, `Ctrl+P` y el comando **Rho Network: Open** abren el mapa orbital. 
 
 ## Por dónde seguir
 
-**Revisión de I14, 23 de diciembre de 2026.** La versión 0.4.0 incluye los seis desenlaces ilustrados, la práctica ampliada y el duelo LAN a tres rondas. Las correcciones posteriores son más nuevas que el ejecutable entregado, así que el siguiente paso es exportar otra vez para Windows. Después quedan el duelo entre dos equipos, el mando físico y las cinco sesiones del piloto. [Entrega, correcciones y pendientes](ITERACION_14.md) · [Estado del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md).
+**I15, 23 de diciembre de 2026.** I14 es la entrega piloto de Julio, en la versión 0.4.0, con seis desenlaces ilustrados, práctica ampliada y duelo LAN a tres rondas. I15, en la versión 0.4.1, reúne las correcciones de la revisión de Kenned, que no están en ese ejecutable. Queda exportar I15 para Windows, probar el duelo entre dos equipos y el mando físico, y completar las cinco sesiones del piloto. [Correcciones y pendientes de I15](ITERACION_15.md) · [Entrega piloto I14](ITERACION_14.md) · [Estado del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md).
 
 **Cierre de I10, 16 de diciembre de 2026.** La entrega reúne el guion jugable de Vera y del Final D, la orientación de Visual Novel y Casual, la ventana del Custodio y la figura cenital de Vera en el Gabinete. El encargo se presenta antes de activar el contador. La [propuesta de I11](ITERACION_11.md) recoge las pruebas pendientes y las aplicaciones de los tres PDF de clase. [Cierre y evidencia](ITERACION_10.md) · [Validación de campaña](Contexto/Piloto%20y%20pr%C3%B3ximos%20cambios.md#validación-pendiente-de-i10).
 
 **Cierre de I9, 4 de diciembre de 2026.** El auditor aprobó los once hallazgos. La entrega conserva la prueba con DualSense USB y añade el rediseño del mapa ilustrado. [Cierre y capturas](ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned).
+
+**Decisión de arquitectura del duelo LAN.** El modelo es cliente-servidor autoritativo con un jugador como anfitrión. Su instancia ejecuta el servidor dentro del juego, valida las acciones de ambos jugadores y mantiene el estado oficial de la partida. [Arquitectura del duelo en I11](ITERACION_11.md#arquitectura-del-duelo-lan).
 
 ### Cortes anteriores
 
@@ -59,6 +61,7 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 - [Iteración 12: decisiones con información suficiente](ITERACION_12.md)
 - [Iteración 13: demo y cierre visual](ITERACION_13.md)
 - [Iteración 14: desenlaces, práctica ampliada y duelo a tres rondas](ITERACION_14.md)
+- [Iteración 15: correcciones sobre el piloto I14](ITERACION_15.md)
 
 ## Contexto del chat
 
@@ -72,14 +75,14 @@ Antes de continuar, revisa `git status -sb` y `git log -5 --oneline` desde la ra
 
 ## Primer mensaje para un chat nuevo
 
-Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I14.
+Abre otro chat de Codex en la carpeta del repositorio y pega este mensaje para retomar I15.
 
 ```text
 Estoy trabajando en La Última Mesa, en Godot 4.7.2. Lee
-2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/ITERACION_14.md.
+2P/Desarrollo/CONTEXTO_PROYECTO.md y 2P/Desarrollo/ITERACION_15.md.
 Revisa Git y conserva mis cambios locales de Obsidian antes de sincronizar.
 
-Quiero retomar I14 desde main. Comprueba si hay cambios posteriores del
+Quiero retomar I15 desde main. Comprueba si hay cambios posteriores del
 equipo. Mantén pendientes la exportación, las pruebas con personas y la
 prueba entre dos equipos hasta que lo indique. Registra cualquier avance por ID, estado y evidencia o pendiente.
 ```

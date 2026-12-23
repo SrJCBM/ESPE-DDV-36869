@@ -1,13 +1,13 @@
 # Diseño 2.6 y duelo LAN
 
-La revisión del 4 de diciembre de 2026 incorpora el apartado 10 del informe *Videojuego en red* y actualiza las capturas de la campaña. El duelo se implementó en I13 e I14. [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md) · [Cambios posteriores](../ITERACION_14.md#correcciones-posteriores-a-la-entrega) [Documento de diseño 2.6](Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx) · [Versión 2.5](Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx)
+La revisión del 4 de diciembre de 2026 incorpora el apartado 10 del informe *Videojuego en red* y actualiza las capturas de la campaña. El duelo se implementó en I13 e I14 y se corrigió en I15. [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md) · [Correcciones de I15](../ITERACION_15.md#correcciones) · [Documento de diseño 2.6](Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx) · [Versión 2.5](Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx)
 
 La 2.5 es la plantilla para futuras revisiones. Al incorporar contenido, reutilizar sus estilos de títulos y párrafos, las tablas con cabecera gris y las figuras de 5,5 pulgadas con pie en cursiva. La 2.6 aplica esas convenciones también al apartado LAN y a su diagrama. El ajuste se verificó en Word con el índice y la paginación actualizados en las 27 páginas.
 
 ## Diseño y base existente
 
-- Duelo 1 contra 1 en una red local. Tres rondas con umbrales 17, 21 y 25, diez campanadas por jugador y barajas que se restablecen entre rondas. La Corona del riesgo y la Lente de humo forman parte de los recursos del duelo.
-- El anfitrión mantiene el estado de la partida y valida las acciones. La sesión enviará una vista por jugador con turno, marcadores y datos autorizados. [Arquitectura y patrones](../ARQUITECTURA_Y_PATRONES.md)
+- Duelo 1 contra 1 en una red local. Tres rondas con umbrales 17, 21 y 25, diez campanadas por jugador y barajas que se restablecen entre rondas. El diseño 2.6 preveía la Corona del riesgo y la Lente de humo como recursos del duelo, pero la versión actual no las incluye.
+- El duelo usa **cliente-servidor autoritativo con un jugador como anfitrión**. Su instancia ejecuta el servidor y también participa en el duelo. La otra instancia se conecta como cliente. El anfitrión mantiene el estado oficial y valida las acciones de ambos jugadores. La sesión publica una vista por jugador con turno, marcadores y datos autorizados. [Arquitectura del duelo en I11](../ITERACION_11.md#arquitectura-del-duelo-lan) · [Arquitectura y patrones](../ARQUITECTURA_Y_PATRONES.md)
 - La campaña ya usa `VistaPublicaMesa` para excluir los valores ocultos. Esa proyección es la base para la vista del duelo. [Proyección pública](../juego/mesa/vista_publica_mesa.gd) · [Pruebas de visibilidad](../juego/tests/test_vista.gd)
 - Una desconexión inesperada finaliza sin ganador. Abandonar voluntariamente concede la victoria al rival. El duelo vive en memoria. La campaña mantiene su propia persistencia. [Guardado de campaña](../juego/ajustes/partida_guardada.gd) · [Preferencias](../juego/ajustes/ajustes_juego.gd)
 
@@ -15,7 +15,7 @@ La 2.5 es la plantilla para futuras revisiones. Al incorporar contenido, reutili
 
 - La mesa ofrece partida rápida, con umbral 17, o tres rondas con umbrales 17, 21 y 25.
 - La Corona, la Lente y los demás objetos de la campaña no están disponibles en el duelo, y las Llaves no se devuelven.
-- Tras 90 segundos sin jugar, la mano se cierra sola. Es una regla propuesta en la revisión de I14.
+- Tras 90 segundos sin jugar, la mano se cierra sola. Es una regla propuesta en I15.
 - Cerrar la ventana a mitad del duelo cuenta como abandono. Un corte de red termina sin ganador.
 - En cada revancha se alterna quién abre.
 - Los dos equipos comparan `VERSION`, en `duelo/sesion.gd`, al conectar. Si no coincide, la partida no empieza. Hay que subir ese número cuando cambien las reglas o los mensajes.

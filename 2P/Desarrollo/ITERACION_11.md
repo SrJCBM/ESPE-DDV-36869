@@ -12,6 +12,12 @@ Propuesta del 16 de diciembre de 2026. Priorizar que un jugador nuevo pueda orie
 | I11-04 | Finales A–D y guardado | En validación | H11-01 corregido en `8722ec8`. **Continuar** reanuda el Final D interrumpido y la regresión comprueba que completar el desenlace borra el guardado. Recorrer A–D en la misma build con DualSense físico, incluido D con tres transacciones y un caso de rechazo. |
 | I11-05 | Economía y respuesta del Gabinete | Pendiente de piloto | H11-02 corregido en `8722ec8`. Cancelar restaura el avance y el resultado de compra cabe en dos líneas a 1024 × 576 al 140 %. La comparativa 4/5/5 frente a 3/4/4 se simuló en 500 semillas. Observar tres compras útiles antes del Dueño y decidir si probar la rebaja en partida. |
 
+## Arquitectura del duelo LAN
+
+El duelo LAN usará **cliente-servidor autoritativo con un jugador como anfitrión**. La instancia del anfitrión ejecuta el servidor dentro del juego y su jugador participa en el duelo. La otra instancia se conecta como cliente. El anfitrión valida el turno y las acciones de ambos jugadores, aplica las reglas y mantiene el estado oficial. Cada jugador recibe su propia vista de la mesa. El servidor conserva el orden del mazo y los valores de las Máscaras que deben permanecer ocultos.
+
+La primera prueba del incremento LAN cubrirá una ronda a umbral 17 entre dos instancias. Ambos jugadores deben ver el mismo resultado. Una acción fuera de turno debe dejar intacta la partida y el cliente debe recibir solo los datos que le corresponden. [Plan y pruebas del duelo LAN](Diseno/DISENO_2_6_Y_DUELO_LAN.md#primera-ronda-de-verificación).
+
 ## Referencias de clase aplicadas
 
 - **Videojuego a usuario**, `dvj-Videojuego-jugador-Interfaz.pdf`, pp. 13–15, 27–32 y 63–67. *State*, *Focus* y *Progress* orientan qué mostrar en cada momento de la primera mano y de la compra. *Shield* guía la confirmación de decisiones con consecuencias. La respuesta visual debe comunicar el resultado de la acción y conservar su significado con sonido y vibración desactivados. Aplicación en I11-02, I11-03 e I11-05.

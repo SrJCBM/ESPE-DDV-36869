@@ -21,15 +21,12 @@ Si Windows pide acceso, basta la red privada. El anfitrión escucha en TCP 37117
 solo mientras espera al otro jugador. El duelo no usa cuentas ni cifrado.
 No expongas el puerto a Internet.
 
-El anfitrión abre el primer duelo y la apertura se alterna en cada revancha.
-Alternen manos completas con Pedir y Plantarse.
+El anfitrión empieza. Alternen manos completas con Pedir y Plantarse.
 En partida rápida, el umbral es 17 y gana quien más sume tras diez manos por
 persona. En Tres rondas se juega a 17, 21 y 25. Cada ronda estrena mazos y
 otorga una victoria al ganador. Una ronda empatada no suma victorias.
 Las Llaves solo suman su valor. No hay objetos de campaña en el duelo.
-Abandonar o cerrar la ventana concede la victoria al rival. Una desconexión
-termina sin ganador. Tras 90 segundos sin jugar, la mano se cierra sola.
-Si las versiones no coinciden, el juego avisa y el duelo no empieza.
+Abandonar concede la victoria al rival. Una desconexión termina sin ganador.
 Cada duelo es independiente de la campaña. Si ambos aceptan la revancha,
 pueden volver a jugar sin escribir la IP.
 

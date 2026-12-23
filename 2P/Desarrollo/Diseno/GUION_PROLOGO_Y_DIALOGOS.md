@@ -2202,7 +2202,7 @@ Después de la escena de cada final, el juego muestra un grabado con un veredict
 | A, años propios | Buen final | «Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.» | El dibujo muestra una herida cerca de la muñeca, no la quemadura |
 | A, todas las fichas | Mal final | «Me quedé con los años de todos. Cada ficha susurra un nombre.» | |
 | A, sin fichas, motivo `taller` | Final agridulce | «Salí libre. Donde estaba mi taller venden sombreros desde hace treinta años.» | |
-| A, sin fichas, otro motivo | Final agridulce | «Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.» | Frase nueva de la revisión de I14 |
+| A, sin fichas, otro motivo | Final agridulce | «Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.» | Frase nueva de I15 |
 | B | Mal final | «Creí que la silla era el premio. La cadena está debajo de la mesa.» | La cadena coincide con un detalle del Custodio |
 | C | Final trágico | «No entregué el sobre. A mis ochenta y un años, la Casa llamó por última vez.» | |
 | D | Buen final · Secreto | «Vera me tomó la mano. Por la puerta de servicio salimos los dos.» | El dibujo es un puerto soleado con Klein joven; la escena ocurre de noche, en un callejón |
