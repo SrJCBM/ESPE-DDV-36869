@@ -1,5 +1,7 @@
 # Audio de La Última Mesa
 
+[Plan de la música en I15](../../ITERACION_15.md#música-i15-p2)
+
 Los WAV incluidos se sintetizaron para el proyecto con ondas sinusoidales, envolventes y ruido filtrado por amplitud. El motivo instrumental dura 12 segundos y el ambiente 8. Las pistas se muestrearon a 22.050 Hz en mono. El ajuste de canal se abre con **V** y se conserva entre sesiones.
 
 | Sonido | Canal | Evento |

@@ -17,3 +17,9 @@ En I10 se publicaron seis retratos transparentes de Vera, incluido el entusiasta
 La página **03 · Ilustraciones actuales** de Figma reúne 181 imágenes del proyecto Godot en ocho secciones con los nombres de archivo originales. Incluye arte usado en el juego y escenas preparadas para más adelante. Los retratos y sprites conservan el fondo transparente. [Catálogo en Figma](https://www.figma.com/design/FtJBoUubQ3lC4jlsZ9RxNq?node-id=68-3968).
 
 Los cuatro tapetes, el icono de campanada, los cuatro recuerdos y la CG de derrota se integraron con I6. I5 añadió cuatro ambientes de pasillo y cuatro temas de mesa en WAV, con fundidos y controles independientes. Los efectos, como el chasquido de porcelana y la campana, acompañan señales visibles. [Figma](../Diseno/FIGMA.md) · [Audio](../juego/audio/README.md) · [Piloto](Piloto%20y%20pr%C3%B3ximos%20cambios.md).
+
+## Música y grabados en I15
+
+La primera persona del piloto pidió otra banda sonora. El tema de exploración dura 12 segundos y suena en bucle en todo el recorrido fuera de las mesas. I15 prepara siete piezas en once archivos OGG: exploración, portada, Gabinete y cuatro mesas con una capa de tensión que entra con el riesgo. Mientras falte una pista, suena la anterior. [Plan de la música](../ITERACION_15.md#música-i15-p2) · [Nombres y requisitos](../juego/audio/README.md) · [Resultados del piloto](../RESULTADOS_PILOTO_I14.md).
+
+Tres grabados de los finales no coinciden con el guion: el lugar de la salida en el D, la herida de la mano en el A y la cadena en el B. El equipo decide si cambia el dibujo o el texto. [Decisiones pendientes](../ITERACION_15.md#decisiones-para-el-equipo).

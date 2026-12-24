@@ -1,5 +1,7 @@
 # Auditoría I13 — Gamefeel, Tutorial y UX (La Última Mesa)
 
+[Volver a I13](ITERACION_13.md)
+
 Revisión del estado actual del proyecto (`2P/Desarrollo/juego`) previa a los ajustes de I13, con foco en mesa, cartas, audio, reacciones y experiencia de aprendizaje.
 
 ## 1. Gamefeel audiovisual (mesa, cartas, audio)

@@ -1,5 +1,7 @@
 # Evidencia I14-05 · Duelo LAN íntegro (Windows · Godot 4.7.2)
 
+[Volver a I14](ITERACION_14.md) · [Diseño del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md)
+
 Validación ejecutada en `codex/i14-carbon` con `Godot_v4.7.2-stable_win64_console.exe` y perfiles `APPDATA` temporales aislados (sin tocar partidas ni configuración del usuario).
 
 ## 1. Alcance implementado en `duelo/`

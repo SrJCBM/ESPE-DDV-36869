@@ -1,5 +1,7 @@
 # Evidencia de I14 · Economía, persistencia y piloto
 
+[Volver a I14](ITERACION_14.md) · [Balance de la campaña](BALANCE_CAMPANA.md)
+
 Worktree `codex/i14-sol`, base `a712018`. Pruebas en Windows con Godot 4.7.2.stable.official.ed1daf0bf y GUT 9.7.1, con APPDATA y LOCALAPPDATA aislados.
 
 - **I14-04.** El primer recibo muestra el premio acreditado y el saldo que resultaría al cobrar. La carta enfocada permite revisar el reparto por palos. La carta elegida lleva un sello y requiere activar «Añadir a la baraja». Pulsarla dos veces no la añade. Volver desmarca o conserva la oferta. En los sellos sin cobro se puede pasar de forma explícita. El Gabinete previsualiza precio, saldo proyectado y bloqueos al enfocar o señalar una pieza.

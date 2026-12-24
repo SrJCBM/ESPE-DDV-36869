@@ -10,6 +10,10 @@ Las pruebas han cubierto cálculo, navegación, diálogos, foco, fallos de colis
 
 Kenned publicó la revisión técnica de I6 en `121ee01`. `PilaPantallas` identifica qué control recibe la entrada. El casino actualiza el objetivo, el minimapa y las pistas por eventos. El guion, las notas y el inventario de mesa se separaron en sus propios archivos. El catálogo centraliza los límites de objetos, `ingresar()` y `gastar()` gestionan el saldo y los ajustes se mantienen en memoria y se guardan al cambiar. La migración de la vista pública a tipos explícitos se sigue en I7-05. [Commit en GitHub](https://github.com/SrJCBM/ESPE-DDV-36869/commit/121ee015cff1c99bd76fe91daa969dbac1fe8bb9).
 
+## Evidencia de I15
+
+El 24 de diciembre pasaron 682 pruebas de 65 scripts con 6501 aserciones en Windows. Son nuevas la compatibilidad con OGG y las capas de música, el recorrido automático hasta los seis finales, las partidas guardadas con el ejecutable de I14 y las opciones del simulador. Faltan el duelo entre dos equipos, el mando físico y los finales a mano en el ejecutable. [Validación de I15](../ITERACION_15.md#validación-i15-p5) · [Comandos del simulador](../BALANCE_CAMPANA.md#repetir-la-prueba) · [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md).
+
 ## Evidencia de I10
 
 El guion jugable en `3272d8c` registró 581/581 pruebas GUT en 55 scripts. Tras integrar el arte en `f6f53a7`, se verificaron la importación de los ocho recursos y 38/38 pruebas específicas de Final D, guion y Vitrina. La ventana del Custodio se guarda por perfil y «Repetir los consejos» la restablece. La pasada con DualSense queda en el [plan de I11](../ITERACION_11.md). [Evidencia por ID](../ITERACION_10.md#verificación-de-entrega) · [Validación pendiente](Piloto%20y%20pr%C3%B3ximos%20cambios.md#validación-pendiente-de-i10).
