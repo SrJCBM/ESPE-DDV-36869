@@ -16,7 +16,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Juego preparado. En espera de las pistas |
 | I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
-| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | Pendiente |
+| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: prueba automática hecha |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
 | I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Pendiente |
 
@@ -58,8 +58,23 @@ Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.
 ### Validación (I15-P5)
 
 - **Partidas de I14.** Abrir en I15 una copia de una partida real guardada con el ejecutable del piloto, continuarla y volver a guardar. Conservar el original. El formato no ha cambiado desde I14.
-- **Finales.** Una prueba automática recorre las decisiones y comprueba que se alcanzan las tres variantes de A, y los finales B, C y D. También se juegan a mano en el ejecutable.
+- **Finales.** `tests/test_finales_i15.gd` juega la campaña desde la pantalla de inicio hasta las tres variantes de A y los finales B, C y D, en Novela y en Casual. Queda jugarlos a mano en el ejecutable.
 - **Duelo.** Partida rápida, tres rondas, revancha, abandono y corte de red entre dos equipos, ambos con I15.
+
+**Cómo funciona la prueba de los finales.** El recorrido (`tests/viajero_campana.gd`) usa las puertas y los personajes de cada sala, pulsa las respuestas, compra en el Gabinete y elige recompensas. Nunca escribe en la campaña. En cada cierre comprueba el sello, el título, el veredicto del grabado, las decisiones de M1 a M4 y que la partida terminada no quede para continuar. Un desenlace nuevo sin recorrido hace fallar la prueba.
+
+| Cierre | M1 | M2 | M3 | M4 | Además |
+|---|---|---|---|---|---|
+| A · El amanecer devuelto | Rechazar | Que lo guarde | Liberar a Ignacio | Solo mis años | Cruzar el portón |
+| A · El amanecer robado | Rechazar | Acompañar | Dejarlo en la vitrina | Todas | Cruzar el portón |
+| A · El primer amanecer | Firmar | Que lo guarde | Liberar a Ignacio | Ninguna | Cruzar el portón |
+| B · La medianoche eterna | Firmar | Aceptar | Liberar a Ignacio | Ocupar su lugar | |
+| C · La invitación sin entregar | | | | | Ver el vestíbulo y volver a casa |
+| D · La salida de servicio | Rechazar | Acompañar | Llevarlo en la baraja | Solo mis años | Tres preguntas a Vera, tres servicios e irse con ella |
+
+**Evidencia.** Pasaron 671 pruebas de 63 scripts con 6433 aserciones en Windows, 7 de ellas las de los finales. La prueba también detectó nueve averías introducidas a propósito en copias del proyecto, entre ellas perder el final B, no ofrecer M3, encarecer el servicio más barato y quitar «Volver a casa».
+
+**Lo que no cubre.** Las mesas se dan por ganadas con el premio mínimo de 10 fichas, así que no mide si se puede ganar una mano. El recorrido activa cada puerta sin caminar hasta ella, y pasa el menú y la firma sin pulsar sus botones. Tampoco revisa el aspecto de los cierres ni el ejecutable exportado.
 
 ### Estudio de la Corona (I15-P7)
 
