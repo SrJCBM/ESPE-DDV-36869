@@ -281,6 +281,7 @@ func _inicio_si_principal() -> void:
 
 func abrir_inicio() -> void:
 	menu.abrir("inicio")
+	audio.seleccionar_espacio("portada")
 	_congelar(true)
 
 ## Pausa con la sala libre o en una mano sin nada abierto. Congela sala, mesa y animaciones.
@@ -295,6 +296,7 @@ func pausar() -> void:
 
 func _reanudar() -> void:
 	menu.cerrar()
+	audio.seleccionar_espacio(sala, is_instance_valid(mesa))
 	_congelar(false)
 	_restaurar_foco()
 

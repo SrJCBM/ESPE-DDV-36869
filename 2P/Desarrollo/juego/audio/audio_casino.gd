@@ -40,7 +40,14 @@ const GANANCIAS := {
 const MUSICA := preload("res://audio/recursos/salon_sin_ventanas.wav")
 const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
 const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
+## Pistas de I15 en OGG. Las que falten se sustituyen por los WAV anteriores.
+const CARPETA_MUSICA := "res://audio/recursos/musica/"
 const FUNDIDO := 0.7
+const FUNDIDO_TENSION := 0.8
+## Nivel de la capa de tensión con riesgo alto; en la última campanada suena a 0 dB.
+const RIESGO_DB := -8.0
+## Diferencia de duración, en segundos, a partir de la cual dos capas se separarían al repetirse.
+const MARGEN_CAPAS := 0.01
 const SILENCIO_DB := -60.0
 const VOCES_TONO := 4
 const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo", &"patron", &"mascara", &"campana", &"compra", &"interfaz", &"sello"]
@@ -50,8 +57,12 @@ class Bucle:
 	var vigente: AudioStreamPlayer
 	var saliente: AudioStreamPlayer
 	var transicion: Tween
-	var origen: AudioStreamWAV
+	var origen: AudioStream
+	## Base y tensión sincronizadas; nulo si la pieza tiene una sola pista.
+	var capas: AudioStreamSynchronized
+	var fundido_tension: Tween
 
+var carpeta_musica := CARPETA_MUSICA
 var _emisores := {}
 var _voces := {}
 var _turno_voz := {}
@@ -87,7 +98,7 @@ func _ready() -> void:
 				voces.append(voz)
 			_voces[id] = voces
 			_turno_voz[id] = 0
-	_musica = _crear_bucle(&"Musica", MUSICA)
+	_musica = _crear_bucle(&"Musica", _musica_de(""))
 	_ambiente = _crear_bucle(&"Ambiente", AMBIENTE)
 
 ## Al cerrar el juego, un sonido que aún suena deja su reproducción retenida por el servidor
@@ -101,8 +112,11 @@ func detener_todo() -> void:
 	if _fundido_dialogo != null:
 		_fundido_dialogo.kill()
 	for bucle in [_musica, _ambiente]:
-		if bucle != null and bucle.transicion != null:
-			bucle.transicion.kill()
+		if bucle == null:
+			continue
+		for fundido: Tween in [bucle.transicion, bucle.fundido_tension]:
+			if fundido != null:
+				fundido.kill()
 	for hijo in get_children():
 		if hijo is AudioStreamPlayer:
 			hijo.stop()
@@ -116,7 +130,7 @@ func _crear(canal: StringName, sonido: AudioStream) -> AudioStreamPlayer:
 	add_child(emisor)
 	return emisor
 
-func _crear_bucle(canal: StringName, origen: AudioStreamWAV) -> Bucle:
+func _crear_bucle(canal: StringName, origen: AudioStream) -> Bucle:
 	var bucle := Bucle.new()
 	bucle.vigente = _crear(canal, _en_bucle(origen))
 	bucle.saliente = _crear(canal, null)
@@ -124,32 +138,74 @@ func _crear_bucle(canal: StringName, origen: AudioStreamWAV) -> Bucle:
 	bucle.vigente.play()
 	return bucle
 
-func _en_bucle(origen: AudioStreamWAV) -> AudioStreamWAV:
-	var sonido := origen.duplicate() as AudioStreamWAV
-	sonido.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	sonido.loop_end = roundi(sonido.get_length() * sonido.mix_rate)
+func _en_bucle(origen: AudioStream) -> AudioStream:
+	var sonido := origen.duplicate() as AudioStream
+	if sonido is AudioStreamWAV:
+		sonido.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		sonido.loop_end = roundi(sonido.get_length() * sonido.mix_rate)
+	elif sonido is AudioStreamOggVorbis:
+		sonido.loop = true
 	return sonido
 
-## El pasillo y su sala comparten ambiente. Sentarse añade el tema de esa mesa.
+## La pista OGG con ese nombre, o nulo si todavía no existe.
+func _pista(nombre: String) -> AudioStream:
+	var ruta := carpeta_musica + nombre + ".ogg"
+	return load(ruta) if ResourceLoader.exists(ruta) else null
+
+func _musica_de(espacio: String) -> AudioStream:
+	var propia: AudioStream = null
+	match espacio:
+		"portada": propia = _pista("portada")
+		"tienda": propia = _pista("gabinete")
+	if propia == null:
+		propia = _pista("exploracion")
+	return propia if propia != null else MUSICA
+
+## Une base y tensión para que suenen a la vez y se repitan juntas. Sin capa, o si las dos no
+## duran lo mismo, la pieza es solo la base.
+func _montar(bucle: Bucle, base: AudioStream, tension: AudioStream) -> AudioStream:
+	bucle.capas = null
+	if tension == null:
+		return _en_bucle(base)
+	if absf(base.get_length() - tension.get_length()) > MARGEN_CAPAS:
+		push_warning("%s no dura lo mismo que su base: se omite la capa de tensión." % tension.resource_path)
+		return _en_bucle(base)
+	var capas := AudioStreamSynchronized.new()
+	capas.stream_count = 2
+	capas.set_sync_stream(0, _en_bucle(base))
+	capas.set_sync_stream(1, _en_bucle(tension))
+	capas.set_sync_stream_volume(1, _nivel_tension())
+	bucle.capas = capas
+	return capas
+
+## El pasillo y su sala comparten ambiente. Sentarse añade el tema de esa mesa. «portada» es la
+## pantalla de inicio.
 func seleccionar_espacio(espacio: String, en_mesa := false) -> void:
 	if _musica == null or _ambiente == null:
 		return
 	var jefe := espacio.trim_prefix("pasillo_")
 	var tiene_tema := CampanaCasino.MESAS.has(jefe)
-	var ambiente: AudioStreamWAV = AMBIENTE
-	var musica: AudioStreamWAV = MUSICA
+	var ambiente: AudioStream = AMBIENTE
+	var musica: AudioStream = null
+	var tension: AudioStream = null
 	if tiene_tema:
 		ambiente = load(RUTA_AMBIENTES + "pasillo_%s.wav" % jefe)
 		if en_mesa:
-			musica = load(RUTA_AMBIENTES + "mesa_%s.wav" % jefe)
+			musica = _pista("mesa_" + jefe)
+			if musica != null:
+				tension = _pista("mesa_%s_tension" % jefe)
+			else:
+				musica = load(RUTA_AMBIENTES + "mesa_%s.wav" % jefe)
 	_cambiar_bucle(_ambiente, ambiente)
-	_cambiar_bucle(_musica, musica)
+	_cambiar_bucle(_musica, musica if musica != null else _musica_de(espacio), tension)
 
-func _cambiar_bucle(bucle: Bucle, origen: AudioStreamWAV) -> void:
+func _cambiar_bucle(bucle: Bucle, origen: AudioStream, tension: AudioStream = null) -> void:
 	if bucle.origen == origen:
 		return
 	if bucle.transicion != null:
 		bucle.transicion.kill()
+	if bucle.fundido_tension != null:
+		bucle.fundido_tension.kill()
 	# Si se cruza otra puerta durante el fundido, conserva la pista que se oye más.
 	var anterior := bucle.vigente
 	var entrante := bucle.saliente
@@ -157,7 +213,7 @@ func _cambiar_bucle(bucle: Bucle, origen: AudioStreamWAV) -> void:
 		anterior = bucle.saliente
 		entrante = bucle.vigente
 	entrante.stop()
-	entrante.stream = _en_bucle(origen)
+	entrante.stream = _montar(bucle, origen, tension)
 	entrante.volume_db = SILENCIO_DB
 	entrante.pitch_scale = 1.0 # El emisor pudo quedar con el matiz de otra mesa.
 	entrante.play()
@@ -228,16 +284,33 @@ func marcar_musica_guion(marca: String) -> void:
 	_musica_guion = marca
 	_mezcla_dialogo(_atenuacion)
 
-## Responde a la tensión de la última campanada o riesgo alto con un matiz sutil en el bucle.
+## Responde a la última campanada o al riesgo alto. Una mesa con dos pistas abre su capa de
+## tensión; las que solo tienen una conservan el matiz de tono.
 func ajustar_tension(ultima_campanada: bool, riesgo_alto := false) -> void:
 	if _tension_ultima == ultima_campanada and _tension_riesgo == riesgo_alto:
 		return
 	_tension_ultima = ultima_campanada
 	_tension_riesgo = riesgo_alto
+	var con_capas := _musica != null and _musica.capas != null
+	if con_capas:
+		_fundir_tension(_musica)
 	if _musica != null and is_instance_valid(_musica.vigente):
-		_musica.vigente.pitch_scale = 1.03 if ultima_campanada else (1.015 if riesgo_alto else 1.0)
+		_musica.vigente.pitch_scale = 1.0 if con_capas else (1.03 if ultima_campanada else (1.015 if riesgo_alto else 1.0))
 	if _ambiente != null and is_instance_valid(_ambiente.vigente):
-		_ambiente.vigente.pitch_scale = 0.96 if ultima_campanada else 1.0
+		_ambiente.vigente.pitch_scale = 0.96 if ultima_campanada and not con_capas else 1.0
+
+func _nivel_tension() -> float:
+	return 0.0 if _tension_ultima else (RIESGO_DB if _tension_riesgo else SILENCIO_DB)
+
+## Funde en amplitud para que la capa entre y salga de forma gradual.
+func _fundir_tension(bucle: Bucle) -> void:
+	if bucle.fundido_tension != null:
+		bucle.fundido_tension.kill()
+	var capas := bucle.capas
+	bucle.fundido_tension = create_tween()
+	bucle.fundido_tension.tween_method(
+		func(ganancia: float) -> void: capas.set_sync_stream_volume(1, linear_to_db(ganancia)),
+		db_to_linear(capas.get_sync_stream_volume(1)), db_to_linear(_nivel_tension()), FUNDIDO_TENSION)
 
 func _mezcla_dialogo(atenuacion: float) -> void:
 	_atenuacion = atenuacion

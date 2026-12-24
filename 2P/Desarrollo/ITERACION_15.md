@@ -13,7 +13,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | ID | Trabajo | Se cierra cuando | Estado |
 |---|---|---|---|
 | I15-P1 | Correcciones de la revisión de I14 | I15-R1 a I15-R12 integradas y con pruebas | Hecho |
-| I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | En espera de las pistas |
+| I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Juego preparado. En espera de las pistas |
 | I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
 | I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | Pendiente |
@@ -45,9 +45,11 @@ La primera sesión del piloto señaló la música como lo primero que cambiaría
 - Generar primero la de exploración. Si el equipo la aprueba, las demás siguen su estilo.
 - Preferir instrumentos muestreados o un generador de música. La síntesis por código produjo el sonido actual.
 
-**Registro de origen.** Anotar en [Audio](juego/audio/README.md) la herramienta y su versión, la fecha, las indicaciones usadas y la licencia de cada pista.
+**Entrega de las pistas.** Los nombres de archivo y la tabla para registrar herramienta, versión, fecha, indicaciones usadas y licencia están en [Audio](juego/audio/README.md#música-en-ogg-y-capa-de-tensión-i15-p2).
 
-**Trabajo en el juego.** El juego solo carga música en WAV, y las once pistas en ese formato ocuparían unos 290 MB. Hay que adaptar `audio_casino.gd` a OGG, reproducir las dos capas sincronizadas y retirar el cambio de tono. Se conservan los ambientes de los pasillos, los efectos y los silencios que marca el guion.
+**Trabajo en el juego, hecho.** `audio_casino.gd` admite OGG y reproduce las dos capas sincronizadas. La portada y el Gabinete tienen su propia pieza. Las pistas pueden llegar de una en una, porque las que falten se sustituyen por las anteriores. Una mesa sin capa conserva el cambio de tono, que deja de usarse cuando recibe la suya. En OGG, las once pistas evitan los cerca de 290 MB que ocuparían en WAV. Se conservan los ambientes de los pasillos, los efectos y los silencios que marca el guion.
+
+**Evidencia.** Pasaron 664 pruebas de 62 scripts con 6308 aserciones en Windows, 13 de ellas en `tests/test_musica_i15.gd`. En una grabación del mezclador con tonos de ensayo, la base mantuvo su nivel, la capa subió a −8 y 0 dB y volvió al silencio, y las repeticiones no produjeron cortes. Falta oírlo con las pistas reales y en el ejecutable exportado.
 
 ### Ajustes del piloto (I15-P4)
 
