@@ -1,3 +1,8 @@
+---
+tags:
+  - archivo
+---
+
 # Archivo de desarrollo
 
 Los documentos de esta carpeta conservan evidencia de versiones anteriores. Las reglas vigentes están en el [documento de diseño](../../../1P/Diseno_Videojuego/Documento_Diseno_La_Ultima_Mesa_v2_4.docx) y en la [iteración 3](../ITERACION_03.md).

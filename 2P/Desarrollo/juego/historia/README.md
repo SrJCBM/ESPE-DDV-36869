@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Arte de la historia (I5-10)
 
 Las cinemáticas y las conversaciones ya hacen referencia a estas imágenes por su id. Mientras falte un archivo, el juego dibuja un recuadro de «Ilustración pendiente» con su id y su descripción. En cuanto se guarda el archivo con el nombre correcto, aparece sin cambiar ningún guion.

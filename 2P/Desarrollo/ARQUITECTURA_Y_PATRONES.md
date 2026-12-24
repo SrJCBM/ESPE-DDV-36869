@@ -1,3 +1,8 @@
+---
+tags:
+  - técnica
+---
+
 # Arquitectura y patrones de La Última Mesa
 
 Estas decisiones guían la implementación en **Godot 4.7.2 con GDScript**, conforme al diseño v2.4 y los tres PDF del curso. La campaña aplica State, Command, Strategy, Observer y una fábrica simple. Los módulos del dominio no dependen de los controles de interfaz. [Verificación de I3](ITERACION_03.md#verificación).

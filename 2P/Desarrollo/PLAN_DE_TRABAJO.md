@@ -1,3 +1,8 @@
+---
+tags:
+  - proyecto
+---
+
 # Plan de desarrollo de La Última Mesa
 
 El diseño v2.4 y el entorno aprobado por el docente guían la campaña. Ariel completó I1-00 e I1-08 y entregó el ejecutable. I1-07 espera los comentarios. El balance, la respuesta visual y las refactorizaciones están registrados en la [iteración 03](ITERACION_03.md).

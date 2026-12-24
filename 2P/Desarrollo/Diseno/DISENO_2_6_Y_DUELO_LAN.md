@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Diseño 2.6 y duelo LAN
 
 La revisión del 4 de diciembre de 2026 incorpora el apartado 10 del informe *Videojuego en red* y actualiza las capturas de la campaña. El duelo se implementó en I13 e I14 y se corrigió en I15. [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md) · [Correcciones de I15](../ITERACION_15.md#correcciones) · [Documento de diseño 2.6](Version_2_6/Documento_Diseno_La_Ultima_Mesa_v2_6.docx) · [Versión 2.5](Version_2_5/Documento_Diseno_La_Ultima_Mesa_v2_5.docx)

@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · diseño de la primera iteración
 
 **Estado:** prototipo de interacción completado y utilizado como referencia de la implementación Godot 0.1.0. La mesa, cartas, ayuda y controles ya están implementados; la aceptación del equipo y las pruebas con usuarios siguen pendientes. [Revisión del juego](../Archivo/I1/REVISION_I1.md).

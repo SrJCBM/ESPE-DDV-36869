@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Dirección artística de La Última Mesa
 
 Usar esta guía cuando una IA genere arte, sonido, diálogos o pantallas para el casino. La referencia visual es la versión integrada en Godot. Los diseños editables y el atlas de I2 están en [FIGMA.md](FIGMA.md). Para reglas y progresión consultar el [documento de diseño](../../../1P/Diseno_Videojuego/Documento_Diseno_La_Ultima_Mesa_v2_4.docx) y la [iteración vigente](../ITERACION_03.md).

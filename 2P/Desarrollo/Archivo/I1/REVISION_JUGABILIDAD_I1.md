@@ -1,3 +1,8 @@
+---
+tags:
+  - archivo
+---
+
 # Revisión de jugabilidad y recompensas · I1
 
 **Fecha:** 13 de noviembre de 2026. **Base:** GDD v2.4, mesa del Custodio. **Decisión de Julio:** conservar las reglas y revisar primero recompensas y balance. Los cambios de esta revisión corrigen interacción e información; no cambian baraja, costes, meta, umbral ni bonificaciones del juego.

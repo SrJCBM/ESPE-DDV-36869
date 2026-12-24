@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 13 · Versión 0.3.1 para demostración
 
 [Guía del piloto](PILOTO_I13.txt) · [Auditoría inicial de Neon](AUDITORIA_I13.md) · [Diseño del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md)

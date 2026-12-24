@@ -1,3 +1,8 @@
+---
+tags:
+  - proyecto
+---
+
 # La Última Mesa · coordinación del desarrollo
 
 La Última Mesa combina una novela visual con una campaña de cartas en Godot 4.7.2. Una partida nueva abre el prólogo, lleva a la entrada del casino y continúa por cuatro mesas. Al volver a hablar con un jefe derrotado se puede conocer su historia y ver su recuerdo. [Iteración 05](ITERACION_05.md).

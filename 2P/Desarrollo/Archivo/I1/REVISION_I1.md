@@ -1,3 +1,8 @@
+---
+tags:
+  - archivo
+---
+
 # Revisión técnica de I1 · mesa del Custodio
 
 **Fecha:** 13 de noviembre de 2026. **Versión:** 0.1.0. **Entorno:** Godot `4.7.2.stable.official.ed1daf0bf`, GDScript, Compatibility y GUT 9.7.1. La base de Kenned `5d73d50` se conserva en el historial; la implementación se integra en `main` local.

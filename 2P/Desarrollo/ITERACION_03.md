@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 03 · Pulido, balance y deuda técnica
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

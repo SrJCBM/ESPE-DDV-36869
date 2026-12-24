@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 07 · Balance de campaña, interfaz y arquitectura
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Iteración 06](ITERACION_06.md) · [Balance de campaña](BALANCE_CAMPANA.md)

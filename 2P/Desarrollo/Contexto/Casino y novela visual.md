@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Casino y novela visual
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

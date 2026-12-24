@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 06 · Lectura y presencia narrativa
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

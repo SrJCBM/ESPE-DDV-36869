@@ -1,3 +1,8 @@
+---
+tags:
+  - evidencia
+---
+
 # Evidencia de I14 · Economía, persistencia y piloto
 
 [Volver a I14](ITERACION_14.md) · [Balance de la campaña](BALANCE_CAMPANA.md)

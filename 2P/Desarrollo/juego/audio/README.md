@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Audio de La Última Mesa
 
 [Plan de la música en I15](../../ITERACION_15.md#música-i15-p2)

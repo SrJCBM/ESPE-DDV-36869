@@ -1,8 +1,15 @@
+---
+tags:
+  - proyecto
+---
+
 # La Última Mesa
 
 La Última Mesa es una campaña de cartas por turnos y novela visual, con exploración 2D en un casino sobrenatural. El juego está en [juego](juego/README.md) y usa Godot 4.7.2 con GDScript. La carpeta `2P/Desarrollo` se abre directamente como bóveda de Obsidian. Las notas de esta bóveda son los mismos Markdown que usa el equipo en Git.
 
 En Obsidian, `Ctrl+P` y el comando **Rho Network: Open** abren el mapa orbital. La nota central del mapa abre este índice. Para localizar una iteración en el grafo, pulsa `/` y busca su nombre de archivo, por ejemplo `ITERACION_03`.
+
+El mapa agrupa las notas por la etiqueta de su cabecera: `iteración`, `diseño`, `evidencia`, `técnica`, `balance`, `piloto`, `archivo` o `proyecto`. Una nota nueva lleva una de ellas. Git no guarda los ajustes de Obsidian, así que en otro equipo hay que elegir **Group by: Tags** en Rho Network y excluir las carpetas `juego/exportaciones` y `juego/addons`.
 
 ## Por dónde seguir
 

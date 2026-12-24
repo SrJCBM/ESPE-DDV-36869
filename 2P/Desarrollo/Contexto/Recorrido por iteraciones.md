@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Recorrido por iteraciones
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

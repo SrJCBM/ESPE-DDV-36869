@@ -1,3 +1,8 @@
+---
+tags:
+  - evidencia
+---
+
 # Validación de I11 sobre `b79a623` (I11-02, I11-04 e I11-05)
 
 Registro de validación técnica y preparación de casos de prueba para **I11-02** (Casual y primera mesa), **I11-04** (Finales A–D y guardado) e **I11-05** (Economía y respuesta del Gabinete), ejecutado sin modificar el código del juego (`2P/Desarrollo/juego/`). [Plan de I11](../ITERACION_11.md) · [Cierre de I10](../ITERACION_10.md)

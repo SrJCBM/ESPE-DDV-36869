@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · Inventario de ilustraciones
 
 **Estado al 26 de noviembre de 2026.** El arte jugable del guion v4 y de I6 está integrado en Godot. Ya se ven las diez notas, las figuras del recorrido, los cuatro [recuerdos de los jefes](#recuerdos-de-los-jefes-i5-11-guion-v5), la [derrota de Klein](#cg_derrota_manos--fin-del-intento-i6-11-guion-144) y los [tapetes e icono de campanada](#piezas-de-interfaz). El arte ya preparado para los eventos, finales y puntos de examen futuros se conserva por id. La derrota de la ruta de sombra y el fondo opcional de la firma están documentados en este inventario. [Guion](GUION_PROLOGO_Y_DIALOGOS.md).

@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 08 · Adaptación del guion final
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Iteración 07](ITERACION_07.md) · [Guion v5](Diseno/GUION_PROLOGO_Y_DIALOGOS.md)

@@ -1,3 +1,8 @@
+---
+tags:
+  - técnica
+---
+
 # Código equipo y pruebas
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

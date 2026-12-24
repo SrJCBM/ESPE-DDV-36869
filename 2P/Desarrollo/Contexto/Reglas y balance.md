@@ -1,3 +1,8 @@
+---
+tags:
+  - balance
+---
+
 # Reglas y balance
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

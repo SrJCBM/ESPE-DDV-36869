@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 02 · La casa de los tres sellos
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

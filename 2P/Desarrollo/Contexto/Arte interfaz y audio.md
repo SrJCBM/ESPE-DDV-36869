@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Arte interfaz y audio
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

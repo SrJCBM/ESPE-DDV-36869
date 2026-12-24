@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · Presentación y justificación grupal
 
 **Estado:** propuesta de Kenned del 24 de noviembre de 2026 para preparar la exposición de interfaces y diseño. Pensada para **15 minutos de exposición y 5 de preguntas**; si el docente da otro tiempo, se escalan los bloques en la misma proporción.

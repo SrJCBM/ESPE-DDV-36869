@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 09 · Seguimiento de la auditoría general
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Cierre de I8](ITERACION_08.md) · [Arquitectura y patrones](ARQUITECTURA_Y_PATRONES.md)

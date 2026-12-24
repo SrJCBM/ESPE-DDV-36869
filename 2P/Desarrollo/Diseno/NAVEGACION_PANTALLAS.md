@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · Mapa de navegación
 
 **Estado:** redactado por Kenned el 24 de noviembre de 2026 a partir del código de la rama `kenned/i5-arranque-campana` (I4 cerrada e I5 en curso). Cada pantalla indica si está **implementada** o **prevista**. Las previstas salen del [guion versión 4](GUION_PROLOGO_Y_DIALOGOS.md) y del [documento de diseño v2.4](../../../1P/Diseno_Videojuego/Documento_Diseno_La_Ultima_Mesa_v2_4.docx).

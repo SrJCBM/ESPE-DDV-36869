@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 12 · Decidir con información suficiente
 
 [Iteración anterior](ITERACION_11.md) · [Ficha para jugadores](PILOTO_I12.txt)

@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 11 · Validación de campaña y preparación de build
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Cierre de I10](ITERACION_10.md) · [Diseño 2.6 y duelo LAN](Diseno/DISENO_2_6_Y_DUELO_LAN.md)

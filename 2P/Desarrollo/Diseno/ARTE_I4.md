@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Arte de I4 · Sellos, fichas y mesa del Custodio
 
 Las piezas se generaron con la herramienta integrada ImageGen para La Última Mesa. Se conservan los originales PNG con alfa y las versiones optimizadas para Godot. La paleta y los materiales siguen la [dirección artística](DIRECCION_ARTISTICA.md).

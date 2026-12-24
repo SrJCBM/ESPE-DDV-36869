@@ -1,3 +1,8 @@
+---
+tags:
+  - evidencia
+---
+
 # Auditoría de I9 sobre `545484e`
 
 Informe compartido en el chat y trasladado al repositorio para que Kenned pueda reproducir los once hallazgos. La revisión visual se hizo a 1024 × 576, con tamaño de texto al 100 % y al 140 %. Se adjuntan cuatro reproducciones a 1024 × 576 con texto al 140 %, generadas con `tests/qa_i9_controles.gd` sobre el código de `545484e`. Las exportaciones locales con esos nombres estaban a 1280 × 720. [Plan de I9 y criterios de cierre](../ITERACION_09.md#hallazgos-del-auditor-asignados-a-kenned)

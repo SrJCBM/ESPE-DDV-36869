@@ -1,3 +1,8 @@
+---
+tags:
+  - balance
+---
+
 # Balance de la campaña · Coleccionista y Dueño
 
 **22 de noviembre de 2026 · Kenned.** Se ajustan meta y campanadas de las dos últimas mesas y, a propuesta de Julio, el Sello del prudente pasa a un uso por mesa y el Dueño solo baja el umbral tras una mano sin Quiebra. Precios y umbrales iniciales no cambian: las fichas siguen siendo escasas para que comprar sea una decisión.

@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # Entregas y diseño
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

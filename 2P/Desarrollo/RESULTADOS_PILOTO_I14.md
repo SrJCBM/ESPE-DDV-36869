@@ -1,3 +1,8 @@
+---
+tags:
+  - piloto
+---
+
 # Resultados del piloto I14 · Windows 0.4.0
 
 [Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Entrega I14](ITERACION_14.md) · [Guía y preguntas](PILOTO_I14.txt) · [Plan de I15](ITERACION_15.md#plan)

@@ -1,3 +1,8 @@
+---
+tags:
+  - piloto
+---
+
 # Piloto I6-07 · Recorrido y lectura
 
 Guía para las tres sesiones de [I6-07](../ITERACION_06.md#piloto-de-i6-07). Cada sesión dura de 30 a 40 minutos con una persona que no haya jugado ni visto el juego. Quien facilita lee las consignas tal cual, observa y anota, y no explica nada del juego.

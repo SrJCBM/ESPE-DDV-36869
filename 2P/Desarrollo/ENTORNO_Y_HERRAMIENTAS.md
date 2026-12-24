@@ -1,3 +1,8 @@
+---
+tags:
+  - técnica
+---
+
 # Entorno común y herramientas del equipo
 
 Guía preparada el **9 de noviembre de 2026**; actualizada el **13 de noviembre de 2026**. Versión acordada: **Godot 4.7.2 estándar con GDScript**. Kenned entregó la base; la mesa jugable actual se comprobó técnicamente en Julio. Ariel completó la homologación de I1-00. La revisión del piloto espera comentarios. [Revisión actual](Archivo/I1/REVISION_I1.md) y [antecedente I1-00](Archivo/I1/ENTREGA_I1_00.md).

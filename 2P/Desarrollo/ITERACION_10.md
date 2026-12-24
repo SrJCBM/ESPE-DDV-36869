@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 10 · Gabinete, rutas y economía
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md) · [Cierre de I9](ITERACION_09.md) · [Guion maestro](Diseno/GUION_PROLOGO_Y_DIALOGOS.md)

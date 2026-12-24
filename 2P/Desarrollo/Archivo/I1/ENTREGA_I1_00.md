@@ -1,3 +1,8 @@
+---
+tags:
+  - archivo
+---
+
 # Entrega I1-00 · base común de Godot
 
 ## Alcance de este registro

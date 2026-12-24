@@ -1,3 +1,8 @@
+---
+tags:
+  - técnica
+---
+
 # La Última Mesa · campaña local
 
 Versión **0.4.1** para Godot 4.7.2 estándar. La campaña enlaza el vestíbulo, la tienda y cuatro mesas mediante la galería. Incluye práctica guiada y duelo en red local. [Recorrido y objetos](../ITERACION_02.md) · [Piloto I14](../ITERACION_14.md) · [Correcciones de I15](../ITERACION_15.md).

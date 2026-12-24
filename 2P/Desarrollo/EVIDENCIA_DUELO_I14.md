@@ -1,3 +1,8 @@
+---
+tags:
+  - evidencia
+---
+
 # Evidencia I14-05 · Duelo LAN íntegro (Windows · Godot 4.7.2)
 
 [Volver a I14](ITERACION_14.md) · [Diseño del duelo](Diseno/DISENO_2_6_Y_DUELO_LAN.md)

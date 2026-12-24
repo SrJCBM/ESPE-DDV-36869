@@ -1,3 +1,8 @@
+---
+tags:
+  - piloto
+---
+
 # Piloto y próximos cambios
 
 [Volver al contexto](../CONTEXTO_PROYECTO.md)

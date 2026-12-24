@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 15 · Correcciones, música y validación · Versión 0.4.1
 
 [Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Recorrido por iteraciones](Contexto/Recorrido%20por%20iteraciones.md) · [Anterior: I14](ITERACION_14.md) · [Resultados del piloto I14](RESULTADOS_PILOTO_I14.md)

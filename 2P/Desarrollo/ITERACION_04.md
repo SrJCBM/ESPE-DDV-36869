@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 04 · Interfaz y recorrido del casino
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

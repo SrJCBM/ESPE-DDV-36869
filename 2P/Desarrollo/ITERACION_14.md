@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 14 · La Última Mesa · Windows 0.4.0
 
 [Anterior](ITERACION_13.md) · [Siguiente](ITERACION_15.md) · [Guía del piloto](PILOTO_I14.txt) · [Economía y persistencia](EVIDENCIA_I14_SOL.md) · [Duelo LAN](EVIDENCIA_DUELO_I14.md)

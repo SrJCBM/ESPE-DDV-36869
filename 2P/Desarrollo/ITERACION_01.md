@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Primera iteración de La Última Mesa
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · Prólogo y diálogos en formato de novela visual
 
 **Estado:** borrador para revisión de Julio, escrito por Kenned. **Versión 6.1**, del 9 de diciembre de 2026; los cambios entre versiones están en el [historial](#17-historial-de-versiones). La versión 6 recoge las tareas de guion de la Iteración 10: la Restauradora (I10-01), el final D (I10-02) y los parches de continuidad (I10-05). Cada bloque nuevo o modificado lleva su ID entre paréntesis.

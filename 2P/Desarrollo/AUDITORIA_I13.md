@@ -1,3 +1,8 @@
+---
+tags:
+  - evidencia
+---
+
 # Auditoría I13 — Gamefeel, Tutorial y UX (La Última Mesa)
 
 [Volver a I13](ITERACION_13.md)

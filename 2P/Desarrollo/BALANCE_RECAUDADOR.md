@@ -1,3 +1,8 @@
+---
+tags:
+  - balance
+---
+
 # Balance del Recaudador · ¿la comisión cambia cómo conviene jugar?
 
 **19 de noviembre de 2026 · Kenned.** Medición histórica con dos usos del Sello del prudente. El [balance de campaña](BALANCE_CAMPANA.md) documenta el cambio posterior a un uso por mesa.

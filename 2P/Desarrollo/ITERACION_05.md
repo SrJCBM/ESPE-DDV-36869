@@ -1,3 +1,8 @@
+---
+tags:
+  - iteración
+---
+
 # Iteración 05 · Pasillos de los jefes
 
 [Contexto del proyecto](CONTEXTO_PROYECTO.md)

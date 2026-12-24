@@ -1,3 +1,8 @@
+---
+tags:
+  - diseño
+---
+
 # La Última Mesa · Objetos, personajes y mecánicas
 
 **Estado:** redactado por Kenned el 24 de noviembre de 2026 a partir del código de la rama `kenned/i5-arranque-campana` y de sus datos (`datos/tienda/catalogo_tienda.tres`, `datos/mesas/mesas_campana.tres`, `datos/cartas/baraja_inicial.tres`). Cada elemento indica si está **implementado** o **previsto**; los previstos salen del [guion versión 4](GUION_PROLOGO_Y_DIALOGOS.md) y del [documento de diseño v2.4](../../../1P/Diseno_Videojuego/Documento_Diseno_La_Ultima_Mesa_v2_4.docx).
