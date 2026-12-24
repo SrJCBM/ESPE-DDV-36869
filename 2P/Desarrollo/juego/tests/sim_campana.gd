@@ -17,6 +17,10 @@ extends SceneTree
 ##   --cobro-custodio=4  compara +4 con el cobro vigente, solo con --fichas-custodio.
 ##   --cobrar-tres-sellos añade el cobro simulado de +3 en el segundo y tercer sello
 ##   --economia-i14      imprime primera compra, saldo de salida y eliminaciones por mesa.
+##   --usos-corona=N      la Corona deja de actuar tras N activaciones en cada mesa (I15-P7, 0 = sin límite).
+##                        El juego no tiene ese límite: lo aplica la simulación.
+##   --desde=N            primera semilla, para repartir una corrida entre procesos.
+##   --json               imprime una línea JSON por estrategia en vez de las tablas.
 ##
 ## Todas las variantes usan las mismas semillas: la semilla n baraja igual cada mesa en cada estrategia.
 
@@ -34,6 +38,12 @@ const GRUPOS := {
 		{"nombre": "Servicios", "inicial": "", "compras": [], "servicios": true},
 		{"nombre": "Corona, Sello y servicios", "inicial": "", "compras": ["corona", "prudente"], "servicios": true},
 		{"nombre": "Lente inicial, Corona y Sello", "inicial": "lente", "compras": ["corona", "prudente"]},
+	],
+	## I15-P7: las estrategias que llevan la Corona.
+	"corona": [
+		{"nombre": "Solo Corona", "inicial": "", "compras": ["corona"]},
+		{"nombre": "Corona y Sello", "inicial": "", "compras": ["corona", "prudente"]},
+		{"nombre": "Corona, Sello y servicios", "inicial": "", "compras": ["corona", "prudente"], "servicios": true},
 	],
 	"base": [
 		{"nombre": "Sin objeto ni compras", "inicial": "", "compras": []},
@@ -88,6 +98,8 @@ const MARGENES := [4, 6, 8]
 
 func _init() -> void:
 	var semillas := 500
+	var desde := 0
+	var usos_corona := 0
 	var margenes: Array = MARGENES
 	var grupo := "base"
 	var cambios := PackedStringArray()
@@ -97,6 +109,8 @@ func _init() -> void:
 	for argumento in argumentos:
 		if argumento == "--cobro-custodio=4": cobro_custodio = 4
 		if argumento.begins_with("--semillas="): semillas = int(argumento.get_slice("=", 1))
+		if argumento.begins_with("--desde="): desde = int(argumento.get_slice("=", 1))
+		if argumento.begins_with("--usos-corona="): usos_corona = int(argumento.get_slice("=", 1))
 		if argumento.begins_with("--margen="): margenes = [int(argumento.get_slice("=", 1))]
 		if argumento.begins_with("--grupo="): grupo = argumento.get_slice("=", 1)
 		if argumento.begins_with("--cambio="): cambios.append(argumento.trim_prefix("--cambio="))
@@ -110,12 +124,22 @@ func _init() -> void:
 			return
 	extras["cobro_custodio"] = cobro_custodio
 	extras["cobrar_tres"] = argumentos.has("--cobrar-tres-sellos")
+	extras["usos_corona"] = usos_corona
 	var estrategias: Array = []
 	if grupo == "todas":
 		for nombre: String in ["i702", "i703"]: estrategias.append_array(GRUPOS[nombre])
 	else:
 		estrategias = GRUPOS.get(grupo, GRUPOS.base)
 	var tomar_cartas := argumentos.has("--recompensas")
+	if argumentos.has("--json"):
+		for estrategia: Dictionary in estrategias:
+			for margen: int in margenes:
+				var datos := simular(semillas, estrategia, margen, tomar_cartas, extras, desde)
+				datos.merge({"estrategia": estrategia.nombre, "margen": margen, "desde": desde, "semillas": semillas,
+					"usos_corona": usos_corona, "cambios": cambios})
+				print(JSON.stringify(datos))
+		quit()
+		return
 	var detalle := argumentos.has("--detalle")
 	var lineas := PackedStringArray(["| Estrategia | Margen | Custodio | Recaudador | Coleccionista | Dueño | Campañas ganadas |", "|---|---:|---:|---:|---:|---:|---:|"])
 	var detalles := PackedStringArray(["| Estrategia | Margen | Quiebras por intento (C/R/Co/D) | Campanadas al ganar (C/R/Co/D) | Fichas de la Moneda | Gasto en tienda | Compras (intentos · mesa media) |", "|---|---:|---|---|---:|---:|---|"])
@@ -123,7 +147,7 @@ func _init() -> void:
 	var economia := PackedStringArray(["| Estrategia | Margen | Saldo al ganar (C/R/Co/D) | ≥3 transacciones antes del Dueño | Con Corona y Sello al llegar | Charla D disponible* | Gana con charla D disponible* |", "|---|---:|---|---:|---:|---:|---:|"])
 	for estrategia: Dictionary in estrategias:
 		for margen: int in margenes:
-			var r := simular(semillas, estrategia, margen, tomar_cartas, extras)
+			var r := simular(semillas, estrategia, margen, tomar_cartas, extras, desde)
 			var celdas := PackedStringArray()
 			for mesa in range(4):
 				celdas.append("%s/%s (%d %%)" % [r.superan[mesa], r.llegan[mesa], roundi(100.0 * r.superan[mesa] / maxi(1, r.llegan[mesa]))])
@@ -178,13 +202,14 @@ static func aplicar_cambio(cambio: String) -> bool:
 	recurso.set(partes[2], int(par[1]))
 	return true
 
-static func simular(semillas: int, estrategia: Dictionary, margen: int, tomar_cartas := false, extras: Dictionary = {}) -> Dictionary:
+static func simular(semillas: int, estrategia: Dictionary, margen: int, tomar_cartas := false, extras: Dictionary = {}, desde := 0) -> Dictionary:
 	var r := {"llegan": [0, 0, 0, 0], "superan": [0, 0, 0, 0], "quiebras": [0, 0, 0, 0], "campanadas": [0, 0, 0, 0],
 		"fichas_moneda": 0, "gasto": 0, "compras": {}, "saldos": [0, 0, 0, 0], "tres": 0, "combo": 0,
-		"charla_d": 0, "victoria_con_d": 0, "primera_compra": [0, 0, 0, 0], "saldo_salida": 0}
-	for semilla in range(semillas):
+		"charla_d": 0, "victoria_con_d": 0, "primera_compra": [0, 0, 0, 0], "saldo_salida": 0, "superadas": [], "coronas": [[], [], [], []], "manos": [0, 0, 0, 0]}
+	for semilla in range(desde, desde + semillas):
 		var registro := {}
 		var superadas := campana(semilla, estrategia, margen, tomar_cartas, registro, extras)
+		r.superadas.append(superadas)
 		r.saldo_salida += registro.saldo_salida
 		if not registro.compras.is_empty():
 			r.primera_compra[registro.compras[0][1]] += 1
@@ -199,6 +224,8 @@ static func simular(semillas: int, estrategia: Dictionary, margen: int, tomar_ca
 		for mesa: int in registro.get("mesas", {}):
 			var dato: Dictionary = registro.mesas[mesa]
 			r.quiebras[mesa] += dato.quiebras
+			r.coronas[mesa].append(dato.corona)
+			r.manos[mesa] += dato.manos
 			if dato.victoria:
 				r.campanadas[mesa] += dato.campanadas
 				r.saldos[mesa] += dato.saldo
@@ -251,8 +278,13 @@ static func campana(semilla: int, estrategia: Dictionary, margen: int, tomar_car
 		m.partida.mazo.assign(c.baraja)
 		m.partida.descarte.clear()
 		m.partida._barajar()
-		var victoria := jugar_mesa(m, margen)
-		registro.mesas[indice] = {"quiebras": m.partida.quiebras, "campanadas": m.partida.campanadas, "victoria": victoria}
+		var llevaba_corona := c.amuletos.has("corona")
+		var corona := {"limite": int(extras.get("usos_corona", 0)), "usos": 0}
+		var victoria := jugar_mesa(m, margen, corona)
+		if llevaba_corona and not c.amuletos.has("corona"):
+			c.amuletos.append("corona") # El límite es por mesa.
+		registro.mesas[indice] = {"quiebras": m.partida.quiebras, "campanadas": m.partida.campanadas, "victoria": victoria,
+			"corona": corona.usos, "manos": m.partida.manos_resueltas}
 		registro.fichas_moneda += int(m._objetos.usos.get("moneda", 0)) * CampanaCasino.TIENDA.buscar("moneda").fichas_por_uso
 		c.cerrar(victoria, m.exactos)
 		if victoria:
@@ -320,9 +352,16 @@ static func _carta_menor(opciones: Array[Dictionary]) -> int:
 			elegida = i
 	return elegida
 
-static func jugar_mesa(m: ControladorMesa, margen: int) -> bool:
+## «corona» recibe las activaciones y, si trae un límite, retira el amuleto al agotarlo.
+static func jugar_mesa(m: ControladorMesa, margen: int, corona := {"limite": 0, "usos": 0}) -> bool:
+	var manos := 0
 	for _paso in range(600):
 		var v := m.obtener_vista()
+		if int(v.resumen_intento.manos) > manos:
+			manos = int(v.resumen_intento.manos)
+			corona.usos += int(int(v.ultima_mano.get("corona", 0)) > 0)
+			if corona.limite > 0 and corona.usos >= corona.limite:
+				m.campana.amuletos.erase("corona")
 		if v.terminado: return bool(v.victoria)
 		if v.fase == "preparado":
 			m.procesar_comando(IniciarMano.new())

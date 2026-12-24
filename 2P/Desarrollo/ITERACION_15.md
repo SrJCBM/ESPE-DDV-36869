@@ -18,7 +18,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
 | I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: prueba automática hecha |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
-| I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Pendiente |
+| I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Hecho |
 
 El registro opcional marca las sesiones de esta versión como `0.4.1+I15`, para separarlas de las de I14.
 
@@ -78,13 +78,46 @@ Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.
 
 ### Estudio de la Corona (I15-P7)
 
-En la [comparativa de I14](ITERACION_14.md#experimento-del-recibo), el bot sin compras ganó 170 de 500 campañas y el que solo usa la Corona ganó 351. Se simula con las mismas semillas el precio actual de 15 fichas frente a 17 y 19, y una variante con activaciones limitadas por mesa. El resultado describe a los bots. Cualquier cambio en el juego espera a contrastarlo con las sesiones del piloto.
+**Recomendación.** Conservar el precio de 15 fichas y no cambiar nada durante el piloto. Si las sesiones confirman que la Corona decide la partida, limitarla a tres activaciones por mesa. Subir el precio a 17 o 19 no corrige la ventaja.
+
+La [comparativa de I14](ITERACION_14.md#experimento-del-recibo) dio 170 victorias de 500 al bot sin compras y 351 al que solo compra la Corona. Este estudio repite esas cifras y compara variantes con las mismas 1000 semillas, margen 6, cobro de fichas en el primer sello y la carta de menor valor en los dos siguientes. Sin compras, el bot gana el 32 % de las campañas. Solo con el Sello gana el 43 %, y solo con servicios, el 34 %.
+
+| Variante | Solo Corona | Corona y Sello | Corona, Sello y servicios |
+|---|---:|---:|---:|
+| **Actual: 15 fichas, sin límite** | **69 %** | **73 %** | **73 %** |
+| 17 fichas | 69 % | 75 % | 76 % |
+| 19 fichas | 68 % | 74 % | 75 % |
+| 24 fichas | 64 % | 71 % | 71 % |
+| Cuatro activaciones por mesa | 55 % | 60 % | 58 % |
+| Tres activaciones por mesa | 51 % | 54 % | 53 % |
+| Dos activaciones por mesa | 44 % | 49 % | 48 % |
+| Una activación por mesa | 38 % | 42 % | 42 % |
+
+Frente a la versión actual, el margen de error al 95 % es de hasta 2 puntos en los precios y 3 en los límites.
+
+- **El precio no actúa.** Quien vence al Custodio y cobra las fichas llega al Gabinete con 23 o más, así que compra la Corona en la primera visita también a 19. Se añadió el precio de 24 para comprobarlo: solo con él algunas compras se retrasan, y la Corona sola sigue ganando el 64 %.
+- **La ventaja viene de la repetición.** Sin límite, la Corona actúa de media 4,4 veces contra el Recaudador, 5,8 contra la Coleccionista y 7,4 contra el Dueño, en más de la mitad de las manos.
+- **Tres activaciones la dejan como la mejor compra individual sin que decida la partida.** Con dos empata con el Sello, que cuesta tres fichas menos, y deja de compensar.
+
+El resultado se mantiene con otros estilos de juego, en 500 semillas por margen:
+
+| Margen del bot | Sin compras | Solo Sello | Corona actual | Corona a 19 | Corona con tres usos |
+|---|---:|---:|---:|---:|---:|
+| 4, arriesgado | 37 % | 47 % | 62 % | 58 % | 49 % |
+| 6, referencia | 32 % | 43 % | 69 % | 68 % | 51 % |
+| 8, prudente | 5 % | 10 % | 37 % | 37 % | 14 % |
+
+**Límites.** El resultado describe a los bots. Juegan igual con Corona que sin ella, mientras que una persona puede plantarse a propósito con una Máscara oculta y sacarle más partido. El límite gasta las tres primeras ocasiones, porque la Corona actúa sola.
+
+**Qué mirar en el piloto.** Si la persona compró la Corona, si ganó y si buscó plantarse con una Máscara oculta.
+
+**Evidencia.** El límite solo existe en el simulador (`tests/sim_campana.gd`, opción `--usos-corona`). Aplicado dentro del juego en una copia del proyecto, dio las mismas campañas con límites de uno, dos y tres en 200 semillas. Pasaron 675 pruebas de 64 scripts con 6439 aserciones en Windows, 4 de ellas en `tests/test_sim_corona_i15.gd`. Los comandos están en [Balance de la campaña](BALANCE_CAMPANA.md#repetir-la-prueba).
 
 ### Se deja para I16
 
 - El libro de las noches. Empezaría por una galería de desenlaces común a todas las partidas. El historial, las hazañas y las estadísticas quedan para después.
 - Las pistas a través de Vera en el Gabinete.
-- Los cambios de precios y recompensas, que necesitan el estudio de la Corona y los datos de las cinco sesiones.
+- El límite de la Corona y los cambios de precios y recompensas, que necesitan los datos de las cinco sesiones.
 - La variante del duelo con Lente y Corona, después de validar el duelo entre dos equipos.
 
 ## Correcciones
