@@ -1,0 +1,198 @@
+{
+	"campana": {
+		"ajustadas": {},
+		"amuletos": [],
+		"apellido": "Moretti",
+		"baraja": [
+			{
+				"id": "dc1e71026288cb50b27037ae06409902",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "bb2248193ee7a130b7cd5986855cd142",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "8b992e92f3e70b394b61fa736e1057eb",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "9b773e400cd81657a48d8d63a539e738",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 6
+			},
+			{
+				"id": "0b8081992b2c6647bff70d24634a6384",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 8
+			},
+			{
+				"id": "157fb351422c61728683b0de13f7095f",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 10
+			},
+			{
+				"id": "68324fa67f3696ca24304594491f8935",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "4194780919d3de84409e878a49fdb51d",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "3026fcc9bec84110a7e3067d97e19cfd",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 3
+			},
+			{
+				"id": "376f0cfcc38ece00595f0b04e7144ed9",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "8de21dea5d58305526f06b913c1b3c55",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 5
+			},
+			{
+				"id": "35702a11c2a446164a34f7425408f013",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"id": "0f025c252f61254d8cce9149b820996b",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "8e7e40714157ee8db1cbb978a8bc4295",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "f9f89600e22b55cda077512d68d00d00",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "64c4bb35e06f8e197bbe8ebe219d4a90",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 6
+			},
+			{
+				"id": "b64684f1c14717715414ae46db070b52",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 7
+			},
+			{
+				"id": "18e4450ab0851cd0a2e4de15ff6bd1bd",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"id": "edbf0662427e499f6ebd8890d2ddf5b2",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "e77ee5a89cb6d1301493fb1a51cd3266",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 3
+			},
+			{
+				"id": "6e731a4bcd0efc2c18aed70fdc7b27da",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 5
+			},
+			{
+				"id": "ca19086aedf6d7570f341287e3275af2",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 7
+			},
+			{
+				"id": "5b7253588126f7b5c765a81d28c1b0e9",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 8
+			},
+			{
+				"id": "b40b0ba25e8cb74469150aa24f829594",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 10
+			}
+		],
+		"experiencia_casual": false,
+		"ganadas": [],
+		"gastadas": 0,
+		"historia": {
+			"farolero": "escucho",
+			"farolero_hablo": "si",
+			"motivo": "taller",
+			"prologo_visto": "si",
+			"quemo_invitacion": "si",
+			"tono": "cortes",
+			"vestibulo.pisado": "si",
+			"vio_vestibulo": "si"
+		},
+		"lentes": 1,
+		"nombre": "Klein",
+		"premio_pendiente": 10,
+		"recibida": true,
+		"recompensas": [
+			{
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 3
+			},
+			{
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"palo": "velas",
+				"rasgo": "racha_doble",
+				"valor": 2
+			}
+		],
+		"retiradas": [],
+		"saldo": 20,
+		"superadas": 1,
+		"transacciones_gabinete": 0,
+		"variante_vela": true
+	},
+	"posicion": [
+		640.0,
+		593.0
+	],
+	"sala": "custodio",
+	"version": 1
+}

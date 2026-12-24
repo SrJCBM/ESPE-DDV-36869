@@ -1,0 +1,227 @@
+{
+	"campana": {
+		"ajustadas": {
+			"eabdd813ecd56c164025ac8213829da8": 1
+		},
+		"amuletos": [
+			"moneda",
+			"corona"
+		],
+		"apellido": "Moretti",
+		"baraja": [
+			{
+				"id": "eabdd813ecd56c164025ac8213829da8",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "2aadd93702a66ac879bc25f50aebd354",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "43daf2d238b9fac4bd8f55e8b3afc5a4",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "b854ccf3f96fc6d112dbfcd4befdf82c",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 6
+			},
+			{
+				"id": "11e619ee0295e39dec2b57e2967ce0a3",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 8
+			},
+			{
+				"id": "ed28d20a2549ed694008d1e6ba967ed0",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 10
+			},
+			{
+				"id": "fa40ae16c778aa67b012af97e1a90037",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "6dcd0316a7854b3130894a48b43ac436",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "d0385c7ee3c24e04c2bb9091b223af64",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 3
+			},
+			{
+				"id": "03f8d8d64162469c63369f6610c31b7e",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "dd1a2bad4be019ad99336861a27f07bb",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 5
+			},
+			{
+				"id": "c292f5dd7c8342b8900b0cce1d7597d1",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"id": "f02a83a43e24be39ec7d2d30cfa8d8c3",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "9d1bc1005aa774638761b295c470382e",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 2
+			},
+			{
+				"id": "4c1c568c7fb9a1816b3b19f9b4400bd2",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 4
+			},
+			{
+				"id": "f813e3310d4021b9f797159ee8103d1d",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 6
+			},
+			{
+				"id": "15673a98db99f0af2f7fadff965bc4c5",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 7
+			},
+			{
+				"id": "49044a65ecfd7a24b38d8b76eab3ec67",
+				"palo": "relojes",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"id": "32237e6fdc140e58a8eac5259b6e5ff4",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 1
+			},
+			{
+				"id": "156b34a3e64bcba8ff69c02af013610d",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 3
+			},
+			{
+				"id": "4c126ce9489777e68a82bda2500ec2d4",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 5
+			},
+			{
+				"id": "c919df0ac06fcbb636ce1196a039e400",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 7
+			},
+			{
+				"id": "2903c8c8c4ead3bc2acef7426ac00a79",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 8
+			},
+			{
+				"id": "b72101b0eb76842ace72e48add0fbe06",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 10
+			},
+			{
+				"id": "d1791211bfb7a920678e3cdbd734ec4f",
+				"palo": "llaves",
+				"rasgo": "",
+				"valor": 9
+			},
+			{
+				"id": "d080da38ed7e22e05e92dafecf9f4abf",
+				"palo": "mascaras",
+				"rasgo": "",
+				"valor": 5
+			},
+			{
+				"id": "68d84d05c5dc4fcc7b748c9feee13891",
+				"palo": "velas",
+				"rasgo": "",
+				"valor": 10
+			}
+		],
+		"experiencia_casual": true,
+		"ganadas": [
+			"d1791211bfb7a920678e3cdbd734ec4f",
+			"d080da38ed7e22e05e92dafecf9f4abf",
+			"68d84d05c5dc4fcc7b748c9feee13891"
+		],
+		"gastadas": 0,
+		"historia": {
+			"benavides.estado": "cedio_su_año",
+			"coleccionista.prometio": "si",
+			"decision.m1": "firmar",
+			"decision.m2": "aceptar",
+			"decision.m3": "vitrina",
+			"farolero": "escucho",
+			"farolero_hablo": "si",
+			"garantia": "si",
+			"i7.e1": "si",
+			"i7.e2": "si",
+			"i7.e3": "si",
+			"i7.m1": "si",
+			"i7.m2": "si",
+			"i7.m3": "si",
+			"ignacio.destino": "vitrina",
+			"moral.sombra": "3",
+			"motivo": "taller",
+			"prologo_visto": "si",
+			"restauradora.plan": "si",
+			"restauradora.presentada": "si",
+			"restauradora_pregunta_1": "si",
+			"tobias.estado": "cobrado",
+			"tono": "cortes",
+			"vestibulo.pisado": "si",
+			"vio_vestibulo": "si",
+			"vio_vitrina": "si"
+		},
+		"lentes": 0,
+		"nombre": "Klein",
+		"premio_pendiente": -1,
+		"recibida": true,
+		"recompensas": [],
+		"retiradas": [],
+		"saldo": 40,
+		"superadas": 3,
+		"transacciones_gabinete": 2,
+		"variante_vela": true
+	},
+	"posicion": [
+		155.0,
+		445.0
+	],
+	"sala": "pasillo_dueno",
+	"version": 1
+}

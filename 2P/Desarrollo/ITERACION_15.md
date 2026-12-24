@@ -16,7 +16,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Juego preparado. En espera de las pistas |
 | I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
-| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: prueba automática hecha |
+| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: finales y partidas de I14 probados de forma automática |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
 | I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Hecho |
 
@@ -57,7 +57,7 @@ Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.
 
 ### Validación (I15-P5)
 
-- **Partidas de I14.** Abrir en I15 una copia de una partida real guardada con el ejecutable del piloto, continuarla y volver a guardar. Conservar el original. El formato no ha cambiado desde I14.
+- **Partidas de I14.** `tests/test_partidas_i14.gd` abre en I15 seis partidas creadas con `LaUltimaMesa-I14.exe`, las vuelve a guardar y las termina. Queda repetirlo en el ejecutable de I15 con la partida de una persona, sobre una copia.
 - **Finales.** `tests/test_finales_i15.gd` juega la campaña desde la pantalla de inicio hasta las tres variantes de A y los finales B, C y D, en Novela y en Casual. Queda jugarlos a mano en el ejecutable.
 - **Duelo.** Partida rápida, tres rondas, revancha, abandono y corte de red entre dos equipos, ambos con I15.
 
@@ -74,7 +74,22 @@ Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.
 
 **Evidencia.** Pasaron 671 pruebas de 63 scripts con 6433 aserciones en Windows, 7 de ellas las de los finales. La prueba también detectó nueve averías introducidas a propósito en copias del proyecto, entre ellas perder el final B, no ofrecer M3, encarecer el servicio más barato y quitar «Volver a casa».
 
-**Lo que no cubre.** Las mesas se dan por ganadas con el premio mínimo de 10 fichas, así que no mide si se puede ganar una mano. El recorrido activa cada puerta sin caminar hasta ella, y pasa el menú y la firma sin pulsar sus botones. Tampoco revisa el aspecto de los cierres ni el ejecutable exportado.
+**Lo que no cubre la prueba de los finales.** Las mesas se dan por ganadas con el premio mínimo de 10 fichas, así que no mide si se puede ganar una mano. El recorrido activa cada puerta sin caminar hasta ella, y pasa el menú y la firma sin pulsar sus botones. Tampoco revisa el aspecto de los cierres ni el ejecutable exportado.
+
+**Partidas guardadas de I14.** Las partidas de `tests/partidas_i14/` salieron del contenido del ejecutable entregado, con el SHA-256 registrado en [I14](ITERACION_14.md), abierto con Godot 4.7.2 y jugado por el mismo recorrido automático en un perfil aparte.
+
+| Partida | Qué conserva | Final al que llega en I15 |
+|---|---|---|
+| Recién entregada la invitación | Baraja inicial y Lente | A · El amanecer devuelto |
+| Recompensa del Custodio sin elegir | Las tres cartas ofrecidas | A · El primer amanecer |
+| Tres sellos, con Ignacio en la baraja | Carta de Ignacio, tres cartas retiradas y la confianza de Vera | D · La salida de servicio |
+| Final D interrumpido | La salida con Vera a medias | D · La salida de servicio |
+| Casual, ante el Dueño | Corona, Moneda, una carta ajustada y la ruta de sombra | B · La medianoche eterna |
+| Tras decidir ante el Dueño | Sello y la decisión de llevarse todas las fichas | A · El amanecer robado |
+
+En las seis, «Continuar» recupera la campaña completa y el nuevo guardado es igual al original, con su sala y su posición. También se conservan los ajustes del piloto: el nombre firmado, el movimiento reducido y el prólogo visto. El código que guarda y carga no ha cambiado desde I14. La prueba detectó tres averías introducidas en copias del proyecto: otra versión de guardado, un contador perdido y cartas sin su identidad. Pasaron 682 pruebas de 65 scripts con 6501 aserciones en Windows.
+
+I14 e I15 comparten la misma ranura de guardado en cada equipo. Abrir I15 en un equipo del piloto continúa esa partida y la sobrescribe, así que conviene copiar antes `partida.json`.
 
 ### Estudio de la Corona (I15-P7)
 
