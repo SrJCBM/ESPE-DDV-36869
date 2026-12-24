@@ -1,10 +1,57 @@
-# Iteración 15 · Correcciones sobre el piloto I14 · Versión 0.4.1
+# Iteración 15 · Correcciones, música y validación · Versión 0.4.1
 
-[Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Recorrido por iteraciones](Contexto/Recorrido%20por%20iteraciones.md) · [Anterior: I14](ITERACION_14.md)
+[Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Recorrido por iteraciones](Contexto/Recorrido%20por%20iteraciones.md) · [Anterior: I14](ITERACION_14.md) · [Resultados del piloto I14](RESULTADOS_PILOTO_I14.md)
 
 ## Punto de partida
 
 Julio entregó I14 como piloto, en la versión 0.4.0 para Windows (`6130d47`). Esta iteración reúne las correcciones de la revisión de Kenned sobre esa entrega, del 23 de diciembre de 2026. El ejecutable, el ZIP y la guía de I14 se conservan sin cambios.
+
+## Plan
+
+I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14 sigue con el ejecutable entregado, y los cambios que dependan de sus respuestas esperan a completar las cinco sesiones.
+
+| ID | Trabajo | Se cierra cuando | Estado |
+|---|---|---|---|
+| I15-P1 | Correcciones de la revisión de I14 | I15-R1 a I15-R12 integradas y con pruebas | Hecho |
+| I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido | En espera de las pistas |
+| I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
+| I15-P4 | Ajustes del piloto | Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
+| I15-P5 | Validación en equipos reales | Duelo completo entre dos equipos, recorrido con mando físico y finales A, B, C y D jugados a mano | Pendiente |
+| I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
+
+El registro opcional marca las sesiones de esta versión como `0.4.1+I15`, para separarlas de las de I14.
+
+### Música (I15-P2)
+
+La primera sesión del piloto señaló la música como lo primero que cambiaría. La pieza de exploración dura 12 segundos y suena en bucle en todos los espacios fuera de las mesas. Los temas de mesa duran 96 segundos, pero su segunda mitad es casi igual a la primera. Todas las pistas son síntesis en mono a 22.050 Hz. La de exploración suena entre 3 y 6 dB más fuerte que las de mesa.
+
+| Pieza | Dónde suena | Carácter |
+|---|---|---|
+| Exploración | Vestíbulo, galería y pasillos | Casino victoriano, tranquila. Es la prioridad |
+| Portada | Pantalla de inicio | Presentación del misterio de la Casa |
+| Gabinete | Tienda de la Restauradora | Íntima, de taller |
+| Custodio | Su mesa | Campanas y contrabajo |
+| Recaudador | Su mesa | Piano seco |
+| Coleccionista | Su mesa | Timbre de cristal |
+| Dueño | Su mesa | Cuerdas graves |
+
+- Requisitos: instrumental, de 2 a 3 minutos, estéreo a 44,1 kHz, en OGG, con bucle sin corte y sin que una mitad repita la otra.
+- Generar primero la de exploración. Si el equipo la aprueba, las demás siguen su estilo.
+- Preferir instrumentos muestreados o un generador de música. La síntesis por código produjo el sonido actual.
+- Registrar la herramienta, la fecha y la licencia de cada pista en [Audio](juego/audio/README.md).
+- El juego solo carga música en WAV. Hay que adaptar `audio_casino.gd` a OGG, porque siete piezas en WAV ocuparían más de 150 MB.
+- Se conservan los ambientes de los pasillos, los efectos y los silencios que marca el guion.
+
+### Ajustes del piloto (I15-P4)
+
+Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.md). Queda en observación si los jugadores entienden que pasarse del umbral deja la mano en cero. Si más personas no lo explican, se refuerza ese aviso en la mesa.
+
+### Se deja para I16
+
+- El libro de las noches, con la memoria de desenlaces e historial.
+- Las pistas a través de Vera en el Gabinete.
+- Los cambios de precios y recompensas, que necesitan los datos de las cinco sesiones.
+- La variante del duelo con Lente y Corona, después de validar el duelo entre dos equipos.
 
 ## Correcciones
 
@@ -37,12 +84,6 @@ La guía del piloto de I15 debe recoger estas reglas. [PILOTO_I14.txt](PILOTO_I1
 - Godot 4.7.2 en Linux y en Windows. Pasaron 651 pruebas de 61 scripts con 6272 aserciones. Las regresiones están en `tests/test_correcciones_i14.gd`, que conserva el nombre de la entrega revisada.
 - En Linux, los tres recorridos de `qa_duelo_i14.gd` pasaron entre dos procesos locales y se revisaron capturas a 1024 × 576. Un recorrido con miles de pulsaciones aleatorias de teclado y mando simulado por mesas, recompensas y Gabinete terminó sin errores ni pantallas sin foco.
 - El aviso de versión se comprobó contra la build original de `6130d47`.
-
-## Pendiente
-
-- Exportar I15 para Windows como `LaUltimaMesa-I15.exe`. El registro opcional del piloto marca estas sesiones como `0.4.1+I15` para separarlas de las de I14.
-- Preparar la guía del piloto de I15 y registrar los hashes del paquete.
-- Probar el duelo entre dos equipos y el juego con mando físico.
 
 ## Decisiones para el equipo
 
