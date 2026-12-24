@@ -51,4 +51,5 @@ graphify-out/
 
 # Skills de agentes instaladas localmente
 /.agents/
+/.claude/
 /skills-lock.json

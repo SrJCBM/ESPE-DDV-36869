@@ -4,6 +4,20 @@
 
 Sesiones recibidas: 1 de 5. Los cambios del juego esperan a que termine el piloto.
 
+## Metas
+
+Son orientativas. Cinco personas sirven para detectar problemas de uso, no para sacar estadísticas. Los casos con ayuda se anotan aparte.
+
+| Meta | Objetivo | Sesión 1 |
+|---|---|---|
+| Completa una mano sin ayuda | 4 de 5 | Sin datos |
+| Explica qué es el umbral | 4 de 5 | Sí |
+| Explica por qué una mano vale cero | 4 de 5 | No respondió a eso |
+| Predice el saldo al elegir recompensa | 4 de 5 de quienes lleguen al recibo | Sin datos |
+| Entiende el desenlace | 4 de 5 de quienes lo alcancen | Sin datos |
+| Nombra una decisión que cambiaría | 3 de 5 | Sin datos |
+| Bloqueos reproducibles | 0 | Ninguno indicado |
+
 ## Sesión 1 · recibida el 24 de diciembre de 2026
 
 Persona que no suele jugar Blackjack. Sin datos de dispositivo, avance en la campaña ni registro CSV.
