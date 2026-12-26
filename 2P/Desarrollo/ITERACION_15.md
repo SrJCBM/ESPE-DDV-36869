@@ -18,9 +18,9 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | ID | Trabajo | Se cierra cuando | Estado |
 |---|---|---|---|
 | I15-P1 | Correcciones de la revisión de I14 | I15-R1 a I15-R12 integradas y con pruebas | Hecho |
-| I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Juego preparado. En espera de las pistas |
+| I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Cerrado el 25/12/2026 · 11 pistas verificadas en Godot |
 | I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
-| I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 1 de 5 sesiones |
+| I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 2 de 5 sesiones |
 | I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: finales y partidas de I14 probados de forma automática |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
 | I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Hecho |
@@ -29,32 +29,31 @@ El registro opcional marca las sesiones de esta versión como `0.4.1+I15`, para 
 
 ### Música (I15-P2)
 
-La primera sesión del piloto señaló la música como lo primero que cambiaría. La pieza de exploración dura 12 segundos y suena en bucle en todos los espacios fuera de las mesas. Los temas de mesa duran 96 segundos, pero su segunda mitad es casi igual a la primera. Todas las pistas son síntesis en mono a 22.050 Hz. La de exploración suena entre 3 y 6 dB más fuerte que las de mesa.
+**Cerrado el 25 de diciembre de 2026.** La primera persona del piloto pidió renovar la música. En I14, la exploración repetía 12 segundos y las mesas tenían dos mitades muy parecidas. I15 incorpora siete composiciones originales aprobadas, incluida la segunda versión de la Coleccionista, en once archivos OGG Vorbis estéreo a 44,1 kHz.
 
-| Pieza | Dónde suena | Carácter | Archivos |
-|---|---|---|---:|
-| Exploración | Vestíbulo, galería y pasillos | Casino victoriano, tranquila. Es la prioridad | 1 |
-| Portada | Pantalla de inicio | Presentación del misterio de la Casa | 1 |
-| Gabinete | Tienda de la Restauradora | Íntima, de taller | 1 |
-| Custodio | Su mesa | Campanas y contrabajo | 2 |
-| Recaudador | Su mesa | Piano seco | 2 |
-| Coleccionista | Su mesa | Timbre de cristal | 2 |
-| Dueño | Su mesa | Cuerdas graves | 2 |
+Las [partituras MIDI y los scripts](Musica/) usan instrumentos muestreados de MuseScore_General. Cada mesa comparte partitura entre base y tensión. Se renderizaron dos vueltas y se recortó la segunda por muestras para conservar la reverberación. Los scripts generan también una mezcla de escucha por mesa, que Git ignora. Los créditos del juego citan el banco de sonidos y su licencia. [Archivos, instrumentos y licencias](juego/audio/README.md#música-en-ogg-y-capa-de-tensión-i15-p2).
 
-**Capas de las mesas.** Cada mesa tiene una pista base y otra de tensión. La base se sostiene sola. La de tensión añade instrumentos o ritmo, y se oye en la última campanada y con riesgo alto. Las dos comparten tempo, compás, tonalidad y duración exacta, para que suenen a la vez. Sustituyen al recurso actual, que en la última campanada acelera la música un 3 % y ralentiza el ambiente un 4 %. Esa diferencia supera un semitono y puede sonar desafinada.
+#### Resultados de audio en Godot
 
-**Requisitos de las pistas**
+Prueba en Windows con Godot 4.7.1, en una copia aislada de 0.4.1. Se capturó el audio digital de cada pista y de las cuatro sumas a plena tensión. Los niveles en dBFS se midieron antes de aplicar el volumen de usuario. El pico de la suma corresponde a la reproducción sincronizada dentro del motor.
 
-- Instrumental, de 2 a 3 minutos, estéreo a 44,1 kHz, en OGG, con bucle sin corte y sin que una mitad repita la otra.
-- Bucle cerrado en un compás completo. Anotar el tempo y el compás de cada pieza.
-- Generar primero la de exploración. Si el equipo la aprueba, las demás siguen su estilo.
-- Preferir instrumentos muestreados o un generador de música. La síntesis por código produjo el sonido actual.
+| Pieza | Duración | RMS base | Pico base | RMS tensión | Pico tensión | Pico suma |
+|---|---:|---:|---:|---:|---:|---:|
+| Portada | 2:33,6 | −21,97 | −4,57 | — | — | — |
+| Exploración | 2:33,6 | −21,98 | −4,71 | — | — | — |
+| Gabinete | 2:24 | −21,96 | −6,20 | — | — | — |
+| Custodio | 2:24 | −21,98 | −5,13 | −25,97 | −6,75 | −3,82 |
+| Recaudador | 2:40 | −21,97 | −4,26 | −25,96 | −7,70 | −2,36 |
+| Coleccionista II | 2:37,5 | −21,96 | −5,20 | −25,96 | −8,75 | −3,31 |
+| Dueño | 2:40 | −21,98 | −7,37 | −25,98 | −7,09 | −4,56 |
 
-**Entrega de las pistas.** Los nombres de archivo y la tabla para registrar herramienta, versión, fecha, indicaciones usadas y licencia están en [Audio](juego/audio/README.md#música-en-ogg-y-capa-de-tensión-i15-p2).
+- **Bucles.** Las 15 capturas cruzaron el fin de una vuelta completa y siguieron reproduciéndose. Al comparar el inicio con su repetición, el desfase fue de 0 muestras. No se perdieron fotogramas de audio. Todas las bases cumplieron −22 ± 1 dBFS RMS y picos inferiores a −3 dBFS. Las cuatro sumas quedaron por debajo de −1 dBFS.
+- **Tensión.** En la escena del casino se simularon estados de mano mediante la vista de cada mesa. La capa pasó de −60 dB en reposo a −8 dB con riesgo alto, a 0 dB en la última campanada y de vuelta a −60 dB. Los fundidos fueron graduales, con 0,8 s configurados. La base mantuvo su nivel y tanto la música como el ambiente conservaron el tono.
+- **Recorrido.** Se comprobaron portada, vestíbulo, Gabinete, los cuatro pasillos y las cuatro mesas. La pausa conservó la posición y levantarse en plena tensión devolvió la exploración sin la capa.
+- **Regresión.** Pasaron las 13 pruebas y las 36 aserciones de [test_musica_i15.gd](juego/tests/test_musica_i15.gd) con tonos de ensayo. Las mediciones anteriores usaron los OGG reales. Los avisos al cerrar los capturadores temporales desaparecieron al liberarlos antes de salir y repetir la comprobación.
+- **Suite completa.** Con las once pistas en su carpeta, pasaron 682 pruebas de 65 scripts con 6502 aserciones en Windows, con Godot 4.7.2. En esa versión, la segunda vuelta de cada pieza coincide con la primera, sin corte ni desfase entre base y tensión.
 
-**Trabajo en el juego, hecho.** `audio_casino.gd` admite OGG y reproduce las dos capas sincronizadas. La portada y el Gabinete tienen su propia pieza. Las pistas pueden llegar de una en una, porque las que falten se sustituyen por las anteriores. Una mesa sin capa conserva el cambio de tono, que deja de usarse cuando recibe la suya. En OGG, las once pistas evitan los cerca de 290 MB que ocuparían en WAV. Se conservan los ambientes de los pasillos, los efectos y los silencios que marca el guion.
-
-**Evidencia.** Pasaron 664 pruebas de 62 scripts con 6308 aserciones en Windows, 13 de ellas en `tests/test_musica_i15.gd`. En una grabación del mezclador con tonos de ensayo, la base mantuvo su nivel, la capa subió a −8 y 0 dB y volvió al silencio, y las repeticiones no produjeron cortes. Falta oírlo con las pistas reales y en el ejecutable exportado.
+**Alcance.** El cierre cubre la música en el proyecto. En la validación de la entrega de Windows queda escuchar la mezcla con efectos y diálogos en altavoces o auriculares y comprobar que el ejecutable de I15 incluya los once OGG. El piloto de I14 conserva su audio original.
 
 ### Ajustes del piloto (I15-P4)
 

@@ -331,6 +331,7 @@ func test_los_creditos_nombran_al_equipo_y_vuelven_al_inicio() -> void:
 		if hijo is Label: textos.append(hijo.text)
 	for nombre in ["Julio", "Ariel", "Kenned"]:
 		assert_has(textos, nombre)
+	assert_true(textos.any(func(t: String) -> bool: return "MuseScore_General" in t and "MIT" in t), "El banco de sonidos de la música y su licencia")
 	juego.menu.botones[0].pressed.emit()
 	assert_eq(juego.menu.pantalla, "inicio")
 

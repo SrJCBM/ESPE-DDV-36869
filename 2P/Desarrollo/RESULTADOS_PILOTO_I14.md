@@ -7,21 +7,21 @@ tags:
 
 [Núcleo del proyecto](CONTEXTO_PROYECTO.md) · [Entrega I14](ITERACION_14.md) · [Guía y preguntas](PILOTO_I14.txt) · [Plan de I15](ITERACION_15.md#plan)
 
-Sesiones recibidas: 1 de 5. Los cambios del juego esperan a que termine el piloto.
+Sesiones recibidas: 2 de 5. Los cambios del juego esperan a que termine el piloto.
 
 ## Metas
 
 Son orientativas. Cinco personas sirven para detectar problemas de uso, no para sacar estadísticas. Los casos con ayuda se anotan aparte.
 
-| Meta | Objetivo | Sesión 1 |
-|---|---|---|
-| Completa una mano sin ayuda | 4 de 5 | Sin datos |
-| Explica qué es el umbral | 4 de 5 | Sí |
-| Explica por qué una mano vale cero | 4 de 5 | No respondió a eso |
-| Predice el saldo al elegir recompensa | 4 de 5 de quienes lleguen al recibo | Sin datos |
-| Entiende el desenlace | 4 de 5 de quienes lo alcancen | Sin datos |
-| Nombra una decisión que cambiaría | 3 de 5 | Sin datos |
-| Bloqueos reproducibles | 0 | Ninguno indicado |
+| Meta | Objetivo | Sesión 1 | Sesión 2 |
+|---|---|---| --- |
+| Completa una mano sin ayuda | 4 de 5 | Sin datos | Sí, según el cuestionario |
+| Explica qué es el umbral | 4 de 5 | Sí | Sí |
+| Explica por qué una mano vale cero | 4 de 5 | No respondió a eso | Sí, para el umbral 17 |
+| Predice el saldo al elegir recompensa | 4 de 5 de quienes lleguen al recibo | Sin datos | Sin datos |
+| Entiende el desenlace | 4 de 5 de quienes lo alcancen | Sin datos | No llegó a un final |
+| Nombra una decisión que cambiaría | 3 de 5 | Sin datos | Sin datos |
+| Bloqueos reproducibles | 0 | Ninguno indicado | Ninguno indicado |
 
 ## Sesión 1 · recibida el 24 de diciembre de 2026
 
@@ -44,11 +44,22 @@ Persona que no suele jugar Blackjack. Sin datos de dispositivo, avance en la cam
 
 Comentario posterior, transmitido por el equipo: el juego está bien en general y lo único malo es la música, que puede mejorar.
 
+## Sesión 2 · cuestionario de I14
+
+Juega a diario y usó mando. Marcó las ocho tareas como realizadas sin ayuda, incluida la de seguir jugando la campaña. No alcanzó un desenlace.
+
+- **Reglas.** Identificó el umbral y explicó que pasarse de 17 deja la mano en cero. Su respuesta sobre los puntos no permite confirmar que entendiera el multiplicador.
+- **Decisiones.** Pidió o se plantó por instinto. Eligió cartas sin explicar por qué ni anticipar el saldo.
+- **Experiencia.** Los sonidos le ayudaron a interpretar lo que sucedía. Respondió que perdió el foco tras varias derrotas seguidas. Falta saber si se distrajo o si el mando dejó de moverse por los botones. Dio 5 de 5 a las ganas de volver a jugar y pidió diálogos más históricos y emocionantes.
+- **Duelo.** Indicó que los marcadores coincidían y que sabía de quién era el turno. Esta respuesta corresponde a I14. La prueba entre dos equipos con I15 sigue pendiente.
+
 ## Hallazgos
 
 | ID | Hallazgo | Menciones | Estado |
 |---|---|---:|---|
-| P14-01 | La música es el punto débil del juego | 1 de 1 | Música nueva prevista en [I15-P2](ITERACION_15.md#música-i15-p2) |
-| P14-02 | La pregunta 3 de la guía se confunde con la pieza inicial | 1 de 1 | Preguntarlo de viva voz. No cambiar la guía durante el piloto |
+| P14-01 | La música es el punto débil del juego | 1 de 2 | Música nueva verificada en [I15-P2](ITERACION_15.md#música-i15-p2) |
+| P14-02 | La pregunta 3 de la guía se confunde con la pieza inicial | 1 de 2 | Preguntarlo de viva voz. No cambiar la guía durante el piloto |
+| P14-03 | Pérdida de foco tras varias derrotas seguidas | 1 de 2 | Preguntar si fue distracción o el mando dejó de responder. Lo segundo coincidiría con [I15-R11](ITERACION_15.md), ya corregido |
+| P14-04 | Petición de diálogos con más emoción y contexto histórico | 1 de 2 | Contrastar con las sesiones restantes |
 
-Ninguna de las correcciones I15-R1 a I15-R12 aparece mencionada en esta sesión.
+Ninguna de las dos sesiones describe con claridad las incidencias I15-R1 a I15-R12. La pérdida de foco de la sesión 2 podría ser I15-R11.

@@ -254,6 +254,7 @@ func abrir(nombre: String) -> void:
 				_contenido.add_child(Libro.rotulo(persona[1], 17, MUTED))
 			_separador()
 			_nota("Hecho con Godot 4.7 y GUT. Letras: Cormorant Garamond y DM Sans.")
+			_nota("Música original con los instrumentos de MuseScore_General (licencia MIT).")
 			_boton("Volver", abrir.bind(_raiz))
 		"como_jugar":
 			_marco(Rect2(300, 144, 840, 510))

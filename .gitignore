@@ -49,6 +49,9 @@ graphify-out/
 /.claude/settings.local.json
 /2P/Desarrollo/.obsidian/
 
+# Mezclas de escucha de la música: se generan con los scripts de Musica/.
+/2P/Desarrollo/Musica/*_mezcla.ogg
+
 # Skills de agentes instaladas localmente
 /.agents/
 /.claude/

@@ -11,7 +11,7 @@ I6-07 se cerró el 30 de noviembre con tres fichas respondidas. Los tres partici
 
 ## Piloto de I14 en curso
 
-El piloto usa el ZIP de I14 (0.4.0) y lleva una sesión de cinco. La primera persona entendió el umbral, no se atascó y puso un 5 en volver a jugar. Solo pidió otra música, y no respondió cuándo vale cero una mano. [Sesiones y metas](../RESULTADOS_PILOTO_I14.md) · [Ajustes que esperan al piloto](../ITERACION_15.md#ajustes-del-piloto-i15-p4).
+El piloto usa el ZIP de I14 (0.4.0) y lleva dos sesiones de cinco. La primera persona entendió el umbral, no se atascó y puso un 5 en volver a jugar. Solo pidió otra música, y no respondió cuándo vale cero una mano. La segunda jugó con mando, sí lo explicó, puso otro 5 y pidió diálogos más históricos y emocionantes. [Sesiones y metas](../RESULTADOS_PILOTO_I14.md) · [Ajustes que esperan al piloto](../ITERACION_15.md#ajustes-del-piloto-i15-p4).
 
 - **Qué preguntar.** Cuándo vale cero una mano, si compró la Corona, si ganó y si buscó plantarse con una Máscara oculta.
 - **Qué evitar.** Abrir I15 en un equipo del piloto. Las dos versiones comparten `partida.json` y la partida se sobrescribiría.
