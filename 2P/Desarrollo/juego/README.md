@@ -88,6 +88,11 @@ los nombres de archivo. El proceso conserva el código de salida de GUT y usa
 el mismo gancho de aislamiento de las partidas de prueba. No ejecutes dos
 instancias simultáneas con el mismo perfil.
 
+GUT devuelve 0 aunque ignore un archivo que no carga, por ejemplo por un error de
+sintaxis o una clase nueva sin importar. En ese caso, y si no se ejecuta ninguna
+prueba, este comando falla y muestra lo omitido. Para probar su lógica sin lanzar
+Godot, ejecuta `python -B 2P/Desarrollo/test_probar.py`.
+
 ```powershell
 python 2P/Desarrollo/probar.py $GodotExe
 if ($LASTEXITCODE -ne 0) { throw 'Falló la suite completa' }
