@@ -149,3 +149,24 @@ La primera iteración valida legibilidad y comprensión de la mesa. Las pruebas 
 - Versionar escenas, scripts, recursos fuente y presets compartibles; mantener cachés, credenciales y ejecutables generados fuera de los cambios de código.
 - Un cambio de addon o motor se revisa igual que una tarea del juego. Clonar el repositorio debe proporcionar las dependencias del proyecto acordadas, y la guía cubre las aplicaciones externas.
 - Las herramientas artísticas y de audio adicionales se eligen cuando haya tareas de producción concretas; los recursos provisionales permiten validar primero las reglas y la interfaz.
+
+## Importación local repetida
+
+Con el editor cerrado, desde la raíz del repositorio y con Python 3.10 o superior:
+
+```powershell
+python 2P/Desarrollo/importar.py $GodotExe
+if ($LASTEXITCODE -ne 0) { throw 'Falló la importación' }
+```
+
+Usa la consola de Godot 4.7.2. La primera vez se ejecuta la importación normal.
+Si Godot modifica archivos del proyecto, hará falta otra pasada estable para
+guardar la marca local dentro de `juego/.godot`. En las siguientes ejecuciones se
+comparan rutas, tamaños y fechas del proyecto, del ejecutable y de la caché de
+recursos. Una coincidencia evita iniciar el editor. Los cambios de scripts también
+invalidan la marca. No compartas la carpeta de trabajo entre procesos simultáneos.
+
+La comprobación no lee el contenido. Si restauraste archivos conservando las fechas
+y el tamaño, usas enlaces a directorios, cambiaste el entorno o vas a entregar,
+añade `--forzar` para invocar a Godot sin consultar la marca. Para probar la lógica
+sin lanzar Godot ejecuta `python -B 2P/Desarrollo/test_importar.py`.
