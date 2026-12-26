@@ -72,6 +72,32 @@ if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas' }
 
 El runner devuelve 0 si todas pasan y distinto de 0 si alguna falla. [Resultados registrados](../Archivo/I1/REVISION_I1.md).
 
+### Pruebas dirigidas durante el desarrollo
+
+Después de importar el proyecto, desde la raíz del repositorio con Python 3.10+
+y la consola de Godot 4.7.2, pasa uno o varios nombres de archivo de `juego/tests`.
+El comando valida la lista y ejecuta todos los archivos en una instancia de GUT.
+
+```powershell
+python 2P/Desarrollo/probar.py $GodotExe test_acciones_estados.gd test_ajustes.gd
+if ($LASTEXITCODE -ne 0) { throw 'Falló la selección de pruebas' }
+```
+
+La selección es parcial. Antes de integrar ejecuta la suite completa omitiendo
+los nombres de archivo. El proceso conserva el código de salida de GUT y usa
+el mismo gancho de aislamiento de las partidas de prueba. No ejecutes dos
+instancias simultáneas con el mismo perfil.
+
+GUT devuelve 0 aunque ignore un archivo que no carga, por ejemplo por un error de
+sintaxis o una clase nueva sin importar. En ese caso, y si no se ejecuta ninguna
+prueba, este comando falla y muestra lo omitido. Para probar su lógica sin lanzar
+Godot, ejecuta `python -B 2P/Desarrollo/test_probar.py`.
+
+```powershell
+python 2P/Desarrollo/probar.py $GodotExe
+if ($LASTEXITCODE -ne 0) { throw 'Falló la suite completa' }
+```
+
 Capturas de I4 e I5. Vistas: `vitrina`, `vitrina-detalle`, `vitrina-baraja`, `corredor` (pasillo del Custodio), `pasillo` (con `--pasillo=pasillo_recaudador`), `puerta-cerrada`, `entrada`, `oferta`, `recompensa`, `baraja`, `baraja-mano`, `mesa`, `mesa-mano`, `dialogo`, `inicio`, `pausa`, `opciones` y `mesa-pausa`:
 
 ```powershell
