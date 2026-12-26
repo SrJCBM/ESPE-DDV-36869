@@ -13,7 +13,7 @@ Julio entregó I14 como piloto, en la versión 0.4.0 para Windows (`6130d47`). E
 
 ## Plan
 
-I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14 sigue con el ejecutable entregado, y los cambios que dependan de sus respuestas esperan a completar las cinco sesiones.
+I15 corrige, renueva la música y los sonidos y valida. No añade mecánicas. El piloto de I14 sigue con el ejecutable entregado, y los cambios que dependan de sus respuestas esperan a completar las cinco sesiones.
 
 | ID | Trabajo | Se cierra cuando | Estado |
 |---|---|---|---|
@@ -21,10 +21,11 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Cerrado el 25/12/2026 · 11 pistas verificadas en Godot |
 | I15-P3 | Grabados y guion | Integrar los dos grabados y la frase aprobados y verificar los cierres A, B y D en Godot | [Cerrado el 25/12/2026](#grabados-y-guion-i15-p3) |
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 2 de 5 sesiones |
-| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: finales y partidas de I14 probados de forma automática |
-| I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
+| I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15, todos los finales alcanzados, a mano y con una prueba automática, y escucha final | En curso: finales y partidas de I14 probados de forma automática |
+| I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` y su ZIP exportados y probados fuera del editor, con las once pistas, los cinco ambientes y los once efectos. Guía de piloto con las reglas del duelo y la vuelta ante el Custodio. Hashes registrados | Al final |
 | I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Hecho |
 | I15-P8 | Volver a la mesa tras perder | La derrota ofrece volver ante el Custodio sin repetir la entrada, con las mismas reglas de un intento nuevo | [Hecho](#volver-a-la-mesa-tras-perder-i15-p8) |
+| I15-P9 | Renovación de ambientes y efectos | Los cinco ambientes y los once efectos aprobados suenan en su lugar, sin cortes ni saturación, y la música baja 14 dB en los pasillos | [Integrado y medido el 26/12/2026](#ambientes-y-efectos-i15-p9) · falta la escucha conjunta, en P5 |
 
 El registro opcional marca las sesiones de esta versión como `0.4.1+I15`, para separarlas de las de I14.
 
@@ -66,13 +67,15 @@ Se aprobaron dos cambios de imagen y uno de texto. En A (años propios), la quem
 
 ### Ajustes del piloto (I15-P4)
 
-Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.md). Queda en observación si los jugadores entienden que pasarse del umbral deja la mano en cero. Si más personas no lo explican, se refuerza ese aviso en la mesa. La siguiente medida sería mostrar en el desglose qué se sabía al decidir y qué se reveló después.
+Los hallazgos se registran en [Resultados del piloto I14](RESULTADOS_PILOTO_I14.md). Queda en observación si los jugadores entienden que pasarse del umbral deja la mano en cero. Si más personas no lo explican, se refuerza ese aviso en la mesa. La siguiente medida sería mostrar en el desglose qué se sabía al decidir y qué se reveló después. Con las cinco sesiones se revisan también la comprensión de las recompensas, las decisiones y los desenlaces, y el uso de la Corona. El balance no cambia antes.
 
 ### Validación (I15-P5)
 
 - **Partidas de I14.** `tests/test_partidas_i14.gd` abre en I15 seis partidas creadas con `LaUltimaMesa-I14.exe`, las vuelve a guardar y las termina. Queda repetirlo en el ejecutable de I15 con la partida de una persona, sobre una copia.
 - **Finales.** `tests/test_finales_i15.gd` juega la campaña desde la pantalla de inicio hasta las tres variantes de A y los finales B, C y D, en Novela y en Casual. Queda jugarlos a mano en el ejecutable.
-- **Duelo.** Partida rápida, tres rondas, revancha, abandono y corte de red entre dos equipos, ambos con I15.
+- **Duelo.** Entre dos equipos, ambos con I15: partida rápida, tres rondas, revancha con la apertura alternada, abandono, cierre de ventana, límite de 90 segundos, corte de red y aviso de versiones incompatibles.
+- **Mando físico.** Menús, mesas, baraja, pausa, Gabinete, recompensas y «Volver ante el Custodio». Mirar si el foco se pierde al cerrar la baraja.
+- **Escucha final.** Música, ambientes, efectos y diálogos juntos, en altavoces y con auriculares.
 
 **Cómo funciona la prueba de los finales.** El recorrido (`tests/viajero_campana.gd`) usa las puertas y los personajes de cada sala, pulsa las respuestas, compra en el Gabinete y elige recompensas. Nunca escribe en la campaña. En cada cierre comprueba el sello, el título, el veredicto del grabado, las decisiones de M1 a M4 y que la partida terminada no quede para continuar. Un desenlace nuevo sin recorrido hace fallar la prueba.
 
@@ -151,6 +154,35 @@ En Novela, cada derrota obligaba a pasar 47 textos y tres puertas antes de jugar
 - **Pruebas.** `tests/test_vuelta_mesa_i15.gd` añade ocho. La suite completa pasó en Windows con Godot 4.7.2: 690 pruebas de 66 scripts, 6572 aserciones. Se revisaron capturas al 100 % y al 140 %.
 
 **Foco con mando.** Un recorrido automático con botones de mando simulados perdió mesas seguidas en las dos versiones. En `LaUltimaMesa-I14.exe`, la cruceta dejó de responder cinco veces, siempre al cerrar la baraja durante una mano. En I15 no ocurrió ninguna, tampoco con la opción nueva. Falta repetirlo con un mando físico.
+
+### Ambientes y efectos (I15-P9)
+
+Codex produjo cinco ambientes y once efectos con grabaciones CC0, y se aprobaron de oído. El 26 de diciembre se conectaron al juego. [Archivos, fuentes y licencias](juego/audio/README.md#ambiente-del-casino) · [Scripts de mezcla](Musica/ambientes/).
+
+- **Ambientes.** Cada pasillo comparte el suyo con su sala y su mesa. Los demás espacios usan el del casino.
+- **Pasillos.** La exploración baja 14 dB para que se distinga el ambiente. No se reinicia ni se acumula al cruzar puertas deprisa. Las salas, las mesas, el Gabinete y la portada suenan a su nivel.
+- **Efectos.** Sustituyen a los anteriores en los 21 eventos, incluidos los que reutilizan un sonido con otro tono. Se conservan las ganancias.
+- **Créditos.** La pantalla cita Freesound, Casino Audio de Kenney y VSCO 2 CE.
+- **Archivos retirados.** `aire_del_casino.wav` y los cuatro `pasillo_*.wav` de I5, que ya no usaba nada.
+
+Mediciones del 26 de diciembre en Windows con Godot 4.7.2, grabadas desde el mezclador del juego antes del volumen de usuario:
+
+| Ambiente | Vuelta | RMS (dBFS) | Pico (dBFS) | Ambiente sobre la música, al 35 % y 40 % |
+|---|---:|---:|---:|---:|
+| Casino | 132 s | −30,55 | −15,86 | — |
+| Pasillo del Custodio | 96 s | −30,10 | −14,18 | +3,4 dB |
+| Pasillo del Recaudador | 96 s | −30,16 | −13,40 | +3,6 dB |
+| Pasillo de la Coleccionista | 96 s | −30,12 | −13,70 | +3,6 dB |
+| Pasillo del Dueño | 96 s | −30,08 | −16,74 | +3,6 dB |
+
+- **Bucles.** Se grabaron dos vueltas de cada ambiente. La segunda coincide con el archivo, sin muestras añadidas ni perdidas y sin silencio en el empalme. La diferencia fue de −119 dB o menos.
+- **Pasillos.** La misma sección de la exploración sonó 14,00 dB más baja en los cuatro.
+- **Efectos.** Los picos coinciden con los aprobados, con 0,15 dB de margen. Con los cuatro canales al 100 %, el reparto, el conteo, los menús y las campanadas en ráfaga no pasaron de −5,4 dBFS. Catorce sonidos repetidos a la vez llegaron a −0,8 dBFS antes del limitador, sin saturar.
+- **Partidas automáticas.** Dos campañas por puertas y diálogos hasta los finales B y D, y cuatro sesiones en la mesa del Custodio con mando simulado. No hubo niveles incorrectos, piezas duplicadas ni silencios. El pico fue de −13,5 dBFS con los volúmenes de fábrica.
+- **Paquete exportado.** Uno de prueba, fuera de `exportaciones/`, incluye las once pistas, los cinco ambientes y los once efectos.
+- **Suite completa.** 706 pruebas de 67 scripts con 6797 aserciones, 16 de ellas en `tests/test_ambientes_i15.gd`. Los avisos son los de siempre: fallos de guardado simulados, foco en `consultas_mesa.gd` y nodos huérfanos en las pruebas de I13 y de música.
+
+Falta la escucha de una persona: que cada pasillo se reconozca al entrar y que los efectos repetidos no cansen.
 
 ### Se deja para I16
 

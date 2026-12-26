@@ -255,6 +255,7 @@ func abrir(nombre: String) -> void:
 			_separador()
 			_nota("Hecho con Godot 4.7 y GUT. Letras: Cormorant Garamond y DM Sans.")
 			_nota("Música original con los instrumentos de MuseScore_General (licencia MIT).")
+			_nota("Ambientes y efectos con grabaciones CC0 de Freesound, Casino Audio de Kenney y VSCO 2 CE.")
 			_boton("Volver", abrir.bind(_raiz))
 		"como_jugar":
 			_marco(Rect2(300, 144, 840, 510))

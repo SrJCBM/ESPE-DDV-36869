@@ -17,7 +17,7 @@ Kenned publicó la revisión técnica de I6 en `121ee01`. `PilaPantallas` identi
 
 ## Evidencia de I15
 
-El 25 de diciembre pasaron 690 pruebas de 66 scripts con 6572 aserciones en Windows. Son nuevas la compatibilidad con OGG y las capas de música, el recorrido automático hasta los seis finales, las partidas guardadas con el ejecutable de I14, las opciones del simulador y la vuelta a la mesa tras perder. Faltan el duelo entre dos equipos, el mando físico y los finales a mano en el ejecutable. [Validación de I15](../ITERACION_15.md#validación-i15-p5) · [Comandos del simulador](../BALANCE_CAMPANA.md#repetir-la-prueba) · [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md).
+El 26 de diciembre pasaron 706 pruebas de 67 scripts con 6797 aserciones en Windows. Son nuevas la compatibilidad con OGG y las capas de música, el recorrido automático hasta los seis finales, las partidas guardadas con el ejecutable de I14, las opciones del simulador, la vuelta a la mesa tras perder y los ambientes y efectos grabados. Faltan el duelo entre dos equipos, el mando físico y los finales a mano en el ejecutable. [Validación de I15](../ITERACION_15.md#validación-i15-p5) · [Comandos del simulador](../BALANCE_CAMPANA.md#repetir-la-prueba) · [Evidencia del duelo](../EVIDENCIA_DUELO_I14.md).
 
 ## Evidencia de I10
 
