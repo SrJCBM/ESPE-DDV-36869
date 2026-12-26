@@ -164,7 +164,11 @@ Si Godot modifica archivos del proyecto, hará falta otra pasada estable para
 guardar la marca local dentro de `juego/.godot`. En las siguientes ejecuciones se
 comparan rutas, tamaños y fechas del proyecto, del ejecutable y de la caché de
 recursos. Una coincidencia evita iniciar el editor. Los cambios de scripts también
-invalidan la marca. No compartas la carpeta de trabajo entre procesos simultáneos.
+invalidan la marca. La carpeta `juego/exportaciones` no se vigila. No compartas la
+carpeta de trabajo entre procesos simultáneos.
+
+Si Godot no puede importar un recurso, el comando falla y lo nombra en cada
+ejecución hasta que se corrija, también con `--forzar`.
 
 La comprobación no lee el contenido. Si restauraste archivos conservando las fechas
 y el tamaño, usas enlaces a directorios, cambiaste el entorno o vas a entregar,

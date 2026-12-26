@@ -10,17 +10,26 @@ import sys
 ROOT = Path(__file__).resolve().parent / "juego"
 CACHE = ROOT / ".godot"
 STAMP = CACHE / "ultima-importacion.sha256"
+# Carpetas de salida: el juego no carga nada de ellas y Git también las ignora.
+OUTPUTS = {".godot", "exportaciones"}
 
 
 def inventory(folder):
     with os.scandir(folder) as entries:
         for entry in entries:
-            if folder == ROOT and entry.name == ".godot":
+            if folder == ROOT and entry.name in OUTPUTS:
                 continue
             if entry.is_dir(follow_symlinks=False):
                 yield from inventory(Path(entry.path))
             else:
                 yield entry.path, entry.stat()
+
+
+def damaged_resources():
+    # Godot anota valid=false al fallar y no repite el error en la siguiente pasada.
+    for path, _ in inventory(ROOT):
+        if path.endswith(".import") and b"valid=false" in Path(path).read_bytes().splitlines():
+            yield os.path.relpath(path, ROOT).removesuffix(".import")
 
 
 def signature(engine, products=True):
@@ -66,8 +75,13 @@ def main():
         return result.returncode or 1
     if not (CACHE / "global_script_class_cache.cfg").is_file() or not any((CACHE / "imported").glob("*")):
         sys.exit("Godot no generó la caché esperada")
+    damaged = sorted(damaged_resources())
+    if damaged:
+        sys.exit("Recursos que Godot no pudo importar: " + ", ".join(damaged))
+    # Calcular la marca antes de la última comparación: un cambio posterior la invalida.
+    stamp = signature(engine)
     if before == signature(engine, products=False):
-        STAMP.write_bytes(signature(engine).encode())
+        STAMP.write_bytes(stamp.encode())
     else:
         print("Se actualizaron archivos. La siguiente ejecución volverá a validar.")
     return 0

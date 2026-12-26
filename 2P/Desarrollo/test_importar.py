@@ -60,6 +60,51 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(importar.main(), 0)
         self.assertFalse(self.stamp.exists())
 
+    def test_damaged_resource_stays_failed(self):
+        # Godot deja valid=false y no repite el error en la segunda pasada.
+        settings = self.root / "icon.svg.import"
+        settings.write_text("[remap]\n\nvalid=false\n", encoding="utf-8")
+        for _ in range(2):
+            with self.assertRaises(SystemExit) as error:
+                importar.main()
+            self.assertIn("icon.svg", error.exception.code)
+            self.assertFalse(self.stamp.exists())
+        settings.write_text("[remap]\n\nuid=\"uid://a\"\n", encoding="utf-8")
+        self.assertEqual(importar.main(), 0)
+        self.assertTrue(self.stamp.exists())
+
+    def test_exports_are_not_watched(self):
+        # La suite escribe ahí sus informes. En un clon limpio no hay .gdignore.
+        exports = self.root / "exportaciones" / "qa"
+        exports.mkdir(parents=True)
+        (exports / "balance.json").write_bytes(b"{}")
+        self.assertEqual(importar.main(), 0)
+        self.run_engine.assert_not_called()
+        (self.root / "nuevo.svg").write_bytes(b"svg")
+        self.assertEqual(importar.main(), 0)
+        self.run_engine.assert_called_once()
+
+    def test_edit_after_last_check(self):
+        # El cambio llega justo después de comparar las entradas por última vez.
+        original = importar.signature
+        checks = []
+
+        def signature(engine, products=True):
+            value = original(engine, products)
+            if not products:
+                checks.append(value)
+                if len(checks) == 2:
+                    self.source.write_bytes(b"late change")
+            return value
+
+        sys.argv.append("--forzar")
+        with patch.object(importar, "signature", signature):
+            self.assertEqual(importar.main(), 0)
+        sys.argv.pop()
+        self.run_engine.reset_mock()
+        self.assertEqual(importar.main(), 0)
+        self.run_engine.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
