@@ -27,4 +27,4 @@ Los cuatro tapetes, el icono de campanada, los cuatro recuerdos y la CG de derro
 
 La primera persona del piloto pidió otra banda sonora. I15 incorpora siete piezas en once archivos OGG, con instrumentos muestreados: exploración, portada, Gabinete y cuatro mesas con una capa de tensión que entra con el riesgo. Falta oírlas en el ejecutable. [Música de I15](../ITERACION_15.md#música-i15-p2) · [Nombres y requisitos](../juego/audio/README.md) · [Resultados del piloto](../RESULTADOS_PILOTO_I14.md).
 
-Tres grabados de los finales no coinciden con el guion: el lugar de la salida en el D, la herida de la mano en el A y la cadena en el B. El equipo decide si cambia el dibujo o el texto. [Decisiones pendientes](../ITERACION_15.md#decisiones-para-el-equipo).
+I15 ajustó al guion tres cierres. El final D muestra el callejón al clarear el cielo, el A con los años propios tiene la quemadura en el pulgar y la frase del B alude a los hilos del grabado. [Grabados de I15](../ITERACION_15.md#grabados-y-guion-i15-p3).

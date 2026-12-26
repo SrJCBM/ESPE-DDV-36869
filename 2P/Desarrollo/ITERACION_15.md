@@ -19,7 +19,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 |---|---|---|---|
 | I15-P1 | Correcciones de la revisión de I14 | I15-R1 a I15-R12 integradas y con pruebas | Hecho |
 | I15-P2 | Música nueva | Las siete piezas suenan en su lugar, sin corte en el bucle y con volumen parecido. En las mesas, la capa de tensión entra y sale sin perder el compás | Cerrado el 25/12/2026 · 11 pistas verificadas en Godot |
-| I15-P3 | Grabados y guion | El equipo decide si cambia el dibujo o el texto en los tres casos de [Decisiones para el equipo](#decisiones-para-el-equipo) | Por decidir |
+| I15-P3 | Grabados y guion | Integrar los dos grabados y la frase aprobados y verificar los cierres A, B y D en Godot | [Cerrado el 25/12/2026](#grabados-y-guion-i15-p3) |
 | I15-P4 | Ajustes del piloto | Cinco sesiones cotejadas con las [metas](RESULTADOS_PILOTO_I14.md#metas). Se resuelven los problemas que mencionen dos o más personas y los fallos reproducibles | 2 de 5 sesiones |
 | I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: finales y partidas de I14 probados de forma automática |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
@@ -54,6 +54,14 @@ Prueba en Windows con Godot 4.7.1, en una copia aislada de 0.4.1. Se capturó el
 - **Suite completa.** Con las once pistas en su carpeta, pasaron 682 pruebas de 65 scripts con 6502 aserciones en Windows, con Godot 4.7.2. En esa versión, la segunda vuelta de cada pieza coincide con la primera, sin corte ni desfase entre base y tensión.
 
 **Alcance.** El cierre cubre la música en el proyecto. En la validación de la entrega de Windows queda escuchar la mezcla con efectos y diálogos en altavoces o auriculares y comprobar que el ejecutable de I15 incluya los once OGG. El piloto de I14 conserva su audio original.
+
+### Grabados y guion (I15-P3)
+
+Se aprobaron dos cambios de imagen y uno de texto. En A (años propios), la quemadura de soldador está en el pulgar. En D, Klein y Vera salen de la mano por el callejón entre toneles al clarear el cielo. La estampa no revela la edad de Klein ni deja la perla en el suelo. En B se conserva el dibujo y la frase de Klein alude a los hilos. La [tabla del guion](Diseno/GUION_PROLOGO_Y_DIALOGOS.md#146-grabados-de-cierre-i14) recoge los textos, las referencias y los prompts originales de OpenAI ImageGen.
+
+- **Imagen.** Se partió de [desenlaces.png](juego/historia/ilustraciones/desenlaces.png) de `8d4aacf`. El PNG conserva sus 1536 × 1024 píxeles, tres columnas y dos filas, en RGB de 8 bits por canal sin alfa. La comparación de los píxeles decodificados confirmó que las celdas superior izquierda e inferior derecha coinciden con las propuestas aprobadas y que las otras cuatro son idénticas a las originales.
+- **Capturas.** En Windows, con Godot 4.7.2, se abrió cada cierre desde la escena del casino a 1024 × 576 y 1440 × 810. La frase de B cabe en una línea al 100 % y al 140 %. Al máximo ocupa 802 × 38 de las 1230 × 60 unidades de la etiqueta, sin recorte. Esta comprobación visual no sustituye el recorrido manual de I15-P5.
+- **Suite completa.** Godot 4.7.2 y GUT 9.7.1 en Windows, 682 de 682 pruebas aprobadas en 65 scripts, 6502 aserciones y código de salida 0. Pasaron las siete pruebas de `test_finales_i15.gd`. GUT señaló nodos huérfanos en `test_i13.gd` y `test_musica_i15.gd`. Godot también avisó sobre el foco en `consultas_mesa.gd`. Las capturas de estos cierres terminaron sin avisos.
 
 ### Ajustes del piloto (I15-P4)
 
@@ -170,7 +178,3 @@ La guía del piloto de I15 debe recoger estas reglas. [PILOTO_I14.txt](PILOTO_I1
 - Godot 4.7.2 en Linux y en Windows. Pasaron 651 pruebas de 61 scripts con 6272 aserciones. Las regresiones están en `tests/test_correcciones_i14.gd`, que conserva el nombre de la entrega revisada.
 - En Linux, los tres recorridos de `qa_duelo_i14.gd` pasaron entre dos procesos locales y se revisaron capturas a 1024 × 576. Un recorrido con miles de pulsaciones aleatorias de teclado y mando simulado por mesas, recompensas y Gabinete terminó sin errores ni pantallas sin foco.
 - El aviso de versión se comprobó contra la build original de `6130d47`.
-
-## Decisiones para el equipo
-
-Los grabados se apartan del guion en tres puntos. En el final D se ve un puerto soleado y lo que parece la perla en el suelo, pero el guion describe un callejón de noche y a Vera guardándola; además Klein aparece joven aunque no recupere sus años. En «El amanecer devuelto» la mano muestra una herida cerca de la muñeca y no la quemadura del pulgar. En el final B la cadena bajo la mesa coincide con un detalle del Custodio.

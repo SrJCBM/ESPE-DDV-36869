@@ -2202,15 +2202,29 @@ Según `ignacio.destino`:
 
 Después de la escena de cada final, el juego muestra un grabado con un veredicto y una frase de Klein. Julio los añadió en I14. El texto está en `casino/interfaz/estampa_final.gd` y esta tabla lo recoge tal como se ve.
 
-| Final | Veredicto | Frase | Pendiente de revisar |
+| Final | Veredicto | Frase | Revisión de I15 |
 | --- | --- | --- | --- |
-| A, años propios | Buen final | «Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.» | El dibujo muestra una herida cerca de la muñeca, no la quemadura |
+| A, años propios | Buen final | «Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.» | Se quitó el corte de la palma y se situó la quemadura de soldador en el pulgar (§14.1). |
 | A, todas las fichas | Mal final | «Me quedé con los años de todos. Cada ficha susurra un nombre.» | |
 | A, sin fichas, motivo `taller` | Final agridulce | «Salí libre. Donde estaba mi taller venden sombreros desde hace treinta años.» | |
 | A, sin fichas, otro motivo | Final agridulce | «Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.» | Frase nueva de I15 |
-| B | Mal final | «Creí que la silla era el premio. La cadena está debajo de la mesa.» | La cadena coincide con un detalle del Custodio |
+| B | Mal final | «Creí que la silla era el premio. Nadie me habló de los hilos.» | La frase alude a los hilos de la marioneta. Se conserva el grabado. |
 | C | Final trágico | «No entregué el sobre. A mis ochenta y un años, la Casa llamó por última vez.» | |
-| D | Buen final · Secreto | «Vera me tomó la mano. Por la puerta de servicio salimos los dos.» | El dibujo es un puerto soleado con Klein joven; la escena ocurre de noche, en un callejón |
+| D | Buen final · Secreto | «Vera me tomó la mano. Por la puerta de servicio salimos los dos.» | Klein y Vera salen de la mano entre toneles. El callejón sigue oscuro y el cielo empieza a clarear. No se distingue la edad de Klein. Vera ya guardó la perla (§14.5). |
+
+**Producción de los grabados A y D · [I15-P3](../ITERACION_15.md#grabados-y-guion-i15-p3), 25 de diciembre de 2026.** Se usó OpenAI ImageGen (`image_gen`) para los dos retoques y System.Drawing para preparar e insertar las viñetas aprobadas de 512 × 512. En A se aplicaron máscaras locales sobre la viñeta original. Para D se usaron como referencias el estilo de `desenlaces.png` y la escena de `cg_salida_servicio.webp`.
+
+**Prompt original · Final A**
+
+```text
+Local retouch only on this exact square antique linocut. Keep the entire image locked to the original including framing, hand position and anatomy, all woodcut lines, palette, and printing grain. Erase the entire long stitched red slash and all the sutures diagonally across the fleshy palm at the base of the thumb; replace that incision with completely normal unbroken peach skin and sparse dark engraved hatching like the surrounding skin. On the THUMB ITSELF, on its upper segment JUST BELOW THE THUMBNAIL (near x=44%, y=32% of the whole image), add a single small healed soldering iron burn: a compact irregular oval spot of burnt sienna brown with a lighter ochre center, a few millimeters wide, about 2.5 percent of the image width. Not a cut, no stitches, no blood. Absolutely no other changes, keep identical placement and dimensions, do not zoom or crop.
+```
+
+**Prompt original · Final D**
+
+```text
+Create ONE standalone SQUARE full bleed woodcut print. This is a new replacement for the bottom right tile only, never show a grid. Use the first reference solely as the EXACT coarse linocut print style, flat ink palette, distressed warm ivory paper flecks, bold rough solid ink silhouettes, thick irregular carved contours with sparse chisel hatch marks. Use the second reference only for the clothing and geography of the kitchen doorway. Compose a hopeful yet intimate Victorian escape, seen from the dark kitchen across the threshold into a VERY NARROW cobbled back alley, buildings crowd both sides, stacked wooden barrels with iron hoops on the right, a heavy open plank door with iron strap hinges on the left. Two prominent full length figures from directly BEHIND walking calmly away, side by side, occupying 65 percent of height. Their INNER hands unmistakably HOLD EACH OTHER in the light gap at the very center, silhouetted against ivory sliver of reflected light. On LEFT Vera, her long loose golden blonde hair with clearly CRIMSON RED ends down to her waist, brown LEATHER apron tied in a bow over a dark Victorian dress, her outer left hand holds a small knotted cloth bundle slung over her left shoulder. On RIGHT slightly taller Klein, face completely unseen, age indeterminate, dark tousled hair, deep MIDNIGHT BLUE long tailored frock coat with short shoulder cape and half-belt across back, dark trousers and boots. His left hand holds her right. Just before dawn, lower alley still in deep blue-black shadow, a small oil lantern glowing amber, only a narrow wedge of chalky grey-white sky beginning to lighten between crooked rooftops and chimneys high above. Quiet, tender, cautiously hopeful. Street bends away into pale fog. NO sun, no rays, no sea, no horizon, no boats, no water, no harbour, NO pearl or trinket on ground, no chains, no keyhole, no text or border. Use very limited flat inks, graphic and bold at thumbnail scale, no airbrush shading, no painterly digital concept art.
+```
 
 ---
 

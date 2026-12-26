@@ -8,7 +8,7 @@ const FINALES := {
 	"propias": [0, "BUEN FINAL", "Recobré mis veintisiete años. Hasta la quemadura del pulgar volvió a su sitio.", Color("87dfbe")],
 	"todas": [1, "MAL FINAL", "Me quedé con los años de todos. Cada ficha susurra un nombre.", Color("ef896c")],
 	"ninguna": [2, "FINAL AGRIDULCE", "Salí libre, con las manos de un hombre mayor. Corvera vivió mis años sin mí.", Color("f1c174")],
-	"b": [3, "MAL FINAL", "Creí que la silla era el premio. La cadena está debajo de la mesa.", Color("f47862")],
+	"b": [3, "MAL FINAL", "Creí que la silla era el premio. Nadie me habló de los hilos.", Color("f47862")],
 	"c": [4, "FINAL TRÁGICO", "No entregué el sobre. A mis ochenta y un años, la Casa llamó por última vez.", Color("c2cde5")],
 	"d": [5, "BUEN FINAL  ·  SECRETO", "Vera me tomó la mano. Por la puerta de servicio salimos los dos.", Color("8be0c2")],
 }
