@@ -59,7 +59,7 @@ Juega a diario y usó mando. Marcó las ocho tareas como realizadas sin ayuda, i
 |---|---|---:|---|
 | P14-01 | La música es el punto débil del juego | 1 de 2 | Música nueva verificada en [I15-P2](ITERACION_15.md#música-i15-p2) |
 | P14-02 | La pregunta 3 de la guía se confunde con la pieza inicial | 1 de 2 | Preguntarlo de viva voz. No cambiar la guía durante el piloto |
-| P14-03 | Pérdida de foco tras varias derrotas seguidas | 1 de 2 | Preguntar si fue distracción o el mando dejó de responder. Lo segundo coincidiría con [I15-R11](ITERACION_15.md), ya corregido |
+| P14-03 | Pérdida de foco tras varias derrotas seguidas | 1 de 2 | Reproducido en el ejecutable de I14 con un mando simulado: la cruceta deja de responder al cerrar la baraja. En I15 [no ocurre](ITERACION_15.md#volver-a-la-mesa-tras-perder-i15-p8). Preguntar si fue eso o una distracción |
 | P14-04 | Petición de diálogos con más emoción y contexto histórico | 1 de 2 | Contrastar con las sesiones restantes |
 
 Ninguna de las dos sesiones describe con claridad las incidencias I15-R1 a I15-R12. La pérdida de foco de la sesión 2 podría ser I15-R11.

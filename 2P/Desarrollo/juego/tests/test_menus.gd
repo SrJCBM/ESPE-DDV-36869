@@ -332,6 +332,8 @@ func test_los_creditos_nombran_al_equipo_y_vuelven_al_inicio() -> void:
 	for nombre in ["Julio", "Ariel", "Kenned"]:
 		assert_has(textos, nombre)
 	assert_true(textos.any(func(t: String) -> bool: return "MuseScore_General" in t and "MIT" in t), "El banco de sonidos de la música y su licencia")
+	for fuente in ["CC0", "Freesound", "Kenney", "VSCO 2"]:
+		assert_true(textos.any(func(t: String) -> bool: return fuente in t), "Ambientes y efectos: %s" % fuente)
 	juego.menu.botones[0].pressed.emit()
 	assert_eq(juego.menu.pantalla, "inicio")
 

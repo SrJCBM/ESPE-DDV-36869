@@ -55,7 +55,7 @@ func test_sin_pistas_nuevas_se_conservan_los_wav() -> void:
 	audio.seleccionar_espacio("tienda")
 	assert_eq(audio._musica.origen, AudioCasino.MUSICA)
 	audio.seleccionar_espacio("custodio", true)
-	assert_eq(_origen(audio), AudioCasino.RUTA_AMBIENTES + "mesa_custodio.wav")
+	assert_eq(_origen(audio), AudioCasino.RUTA_MESAS_I5 + "mesa_custodio.wav")
 
 func test_el_gabinete_tiene_su_pieza_y_al_salir_vuelve_la_de_exploracion() -> void:
 	var audio := _servicio()

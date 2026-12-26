@@ -152,8 +152,8 @@ func _revivir(juego) -> void:
 		if not h.botones.is_empty(): break
 		h.completar()
 		h.avanzar()
-	assert_eq(h.botones[0].text, "Revivir el camino")
-	h.elegir(0)
+	assert_eq(h.botones[1].text, "Revivir el camino")
+	h.elegir(1)
 	assert_true(juego.cinematica.activa)
 
 func test_saltar_el_prologo_revivido_conserva_el_motivo_anterior() -> void:

@@ -5,31 +5,31 @@ extends Node
 const CANALES := {&"Musica": "Música", &"Ambiente": "Ambiente", &"Efectos": "Efectos", &"Interfaz": "Interfaz"}
 const NIVELES := {&"Musica": 40, &"Ambiente": 35, &"Efectos": 65, &"Interfaz": 50}
 const SONIDOS := {
-	&"campana": preload("res://audio/recursos/campana.wav"),
-	&"naipe": preload("res://audio/recursos/naipe.wav"),
-	&"sello": preload("res://audio/recursos/sello.wav"),
-	&"quiebra": preload("res://audio/recursos/quiebra.wav"),
-	&"decision": preload("res://audio/recursos/sello.wav"),
-	&"porcelana": preload("res://audio/recursos/porcelana.wav"),
-	&"paso": preload("res://audio/recursos/paso.wav"),
-	&"puerta": preload("res://audio/recursos/puerta.wav"),
-	&"interfaz": preload("res://audio/recursos/interfaz.wav"),
-	&"foco_menu": preload("res://audio/recursos/interfaz.wav"),
-	&"conteo": preload("res://audio/recursos/interfaz.wav"),
-	&"liquidar": preload("res://audio/recursos/sello.wav"),
-	&"compra": preload("res://audio/recursos/porcelana.wav"),
-	&"derrota": preload("res://audio/recursos/campana.wav"),
+	&"campana": preload("res://audio/recursos/efectos/campana.wav"),
+	&"naipe": preload("res://audio/recursos/efectos/naipe.wav"),
+	&"sello": preload("res://audio/recursos/efectos/sello.wav"),
+	&"quiebra": preload("res://audio/recursos/efectos/quiebra.wav"),
+	&"decision": preload("res://audio/recursos/efectos/sello.wav"),
+	&"porcelana": preload("res://audio/recursos/efectos/porcelana.wav"),
+	&"paso": preload("res://audio/recursos/efectos/paso.wav"),
+	&"puerta": preload("res://audio/recursos/efectos/puerta.wav"),
+	&"interfaz": preload("res://audio/recursos/efectos/interfaz.wav"),
+	&"foco_menu": preload("res://audio/recursos/efectos/interfaz.wav"),
+	&"conteo": preload("res://audio/recursos/efectos/interfaz.wav"),
+	&"liquidar": preload("res://audio/recursos/efectos/sello.wav"),
+	&"compra": preload("res://audio/recursos/efectos/porcelana.wav"),
+	&"derrota": preload("res://audio/recursos/efectos/campana.wav"),
 	## I7-11: la Corona, el Sello o la Moneda actuaron en la mano.
-	&"reliquia": preload("res://audio/recursos/porcelana.wav"),
+	&"reliquia": preload("res://audio/recursos/efectos/porcelana.wav"),
 	## I8 (guion v5): el tic enorme del reloj del vestíbulo y los pájaros del amanecer.
-	&"tic": preload("res://audio/recursos/tic.wav"),
-	&"pajaros": preload("res://audio/recursos/pajaros.wav"),
+	&"tic": preload("res://audio/recursos/efectos/tic.wav"),
+	&"pajaros": preload("res://audio/recursos/efectos/pajaros.wav"),
 	## I10-02: las gaviotas del callejón al salir por la puerta de servicio (final D).
-	&"gaviotas": preload("res://audio/recursos/gaviotas.wav"),
+	&"gaviotas": preload("res://audio/recursos/efectos/gaviotas.wav"),
 	## I13: acentos de gamefeel en mesa reutilizando recursos existentes.
-	&"patron": preload("res://audio/recursos/porcelana.wav"),
-	&"mascara": preload("res://audio/recursos/naipe.wav"),
-	&"umbral": preload("res://audio/recursos/campana.wav"),
+	&"patron": preload("res://audio/recursos/efectos/porcelana.wav"),
+	&"mascara": preload("res://audio/recursos/efectos/naipe.wav"),
+	&"umbral": preload("res://audio/recursos/efectos/campana.wav"),
 }
 const SONIDOS_UI := [&"interfaz", &"foco_menu", &"conteo"]
 const GANANCIAS := {
@@ -38,12 +38,16 @@ const GANANCIAS := {
 	&"patron": -7.0, &"mascara": -4.0, &"umbral": -10.0,
 }
 const MUSICA := preload("res://audio/recursos/salon_sin_ventanas.wav")
-const AMBIENTE := preload("res://audio/recursos/aire_del_casino.wav")
-const RUTA_AMBIENTES := "res://audio/recursos/ambientes_i5/"
+const AMBIENTE := preload("res://audio/recursos/ambientes/casino.ogg")
+const RUTA_AMBIENTES := "res://audio/recursos/ambientes/"
+## Temas de mesa anteriores a I15, por si falta la pista en OGG.
+const RUTA_MESAS_I5 := "res://audio/recursos/ambientes_i5/"
 ## Pistas de I15 en OGG. Las que falten se sustituyen por los WAV anteriores.
 const CARPETA_MUSICA := "res://audio/recursos/musica/"
 const FUNDIDO := 0.7
 const FUNDIDO_TENSION := 0.8
+## La exploración baja en los pasillos para que se distinga el ambiente de cada uno (I15-P9).
+const PASILLO_DB := -14.0
 ## Nivel de la capa de tensión con riesgo alto; en la última campanada suena a 0 dB.
 const RIESGO_DB := -8.0
 ## Diferencia de duración, en segundos, a partir de la cual dos capas se separarían al repetirse.
@@ -53,14 +57,32 @@ const VOCES_TONO := 4
 const SONIDOS_CON_TONO_VARIABLE := [&"paso", &"naipe", &"conteo", &"patron", &"mascara", &"campana", &"compra", &"interfaz", &"sello"]
 const DEBOUNCE_SLIDER_MS := 120
 
+## Emisor de un bucle. Su volumen combina el fundido entre piezas con el nivel del espacio, para
+## que uno pueda cambiar sin interrumpir al otro. Ambos son ganancias lineales.
+class EmisorBucle extends AudioStreamPlayer:
+	var fundido := 1.0:
+		set(valor):
+			fundido = valor
+			_combinar()
+	var nivel := 1.0:
+		set(valor):
+			nivel = valor
+			_combinar()
+
+	func _combinar() -> void:
+		volume_db = linear_to_db(maxf(0.001, fundido * nivel))
+
 class Bucle:
-	var vigente: AudioStreamPlayer
-	var saliente: AudioStreamPlayer
+	var vigente: EmisorBucle
+	var saliente: EmisorBucle
 	var transicion: Tween
 	var origen: AudioStream
 	## Base y tensión sincronizadas; nulo si la pieza tiene una sola pista.
 	var capas: AudioStreamSynchronized
 	var fundido_tension: Tween
+	## Nivel del espacio al que va `vigente`, en dB.
+	var nivel_db := 0.0
+	var fundido_nivel: Tween
 
 var carpeta_musica := CARPETA_MUSICA
 var _emisores := {}
@@ -114,7 +136,7 @@ func detener_todo() -> void:
 	for bucle in [_musica, _ambiente]:
 		if bucle == null:
 			continue
-		for fundido: Tween in [bucle.transicion, bucle.fundido_tension]:
+		for fundido: Tween in [bucle.transicion, bucle.fundido_tension, bucle.fundido_nivel]:
 			if fundido != null:
 				fundido.kill()
 	for hijo in get_children():
@@ -123,8 +145,7 @@ func detener_todo() -> void:
 			hijo.stream = null
 	_emisores.clear()
 
-func _crear(canal: StringName, sonido: AudioStream) -> AudioStreamPlayer:
-	var emisor := AudioStreamPlayer.new()
+func _crear(canal: StringName, sonido: AudioStream, emisor := AudioStreamPlayer.new()) -> AudioStreamPlayer:
 	emisor.bus = canal
 	emisor.stream = sonido
 	add_child(emisor)
@@ -132,8 +153,8 @@ func _crear(canal: StringName, sonido: AudioStream) -> AudioStreamPlayer:
 
 func _crear_bucle(canal: StringName, origen: AudioStream) -> Bucle:
 	var bucle := Bucle.new()
-	bucle.vigente = _crear(canal, _en_bucle(origen))
-	bucle.saliente = _crear(canal, null)
+	bucle.vigente = _crear(canal, _en_bucle(origen), EmisorBucle.new())
+	bucle.saliente = _crear(canal, null, EmisorBucle.new())
 	bucle.origen = origen
 	bucle.vigente.play()
 	return bucle
@@ -179,7 +200,7 @@ func _montar(bucle: Bucle, base: AudioStream, tension: AudioStream) -> AudioStre
 	return capas
 
 ## El pasillo y su sala comparten ambiente. Sentarse añade el tema de esa mesa. «portada» es la
-## pantalla de inicio.
+## pantalla de inicio. Solo los pasillos, no las salas de los jefes, bajan la exploración.
 func seleccionar_espacio(espacio: String, en_mesa := false) -> void:
 	if _musica == null or _ambiente == null:
 		return
@@ -189,23 +210,27 @@ func seleccionar_espacio(espacio: String, en_mesa := false) -> void:
 	var musica: AudioStream = null
 	var tension: AudioStream = null
 	if tiene_tema:
-		ambiente = load(RUTA_AMBIENTES + "pasillo_%s.wav" % jefe)
+		ambiente = load(RUTA_AMBIENTES + "pasillo_%s.ogg" % jefe)
 		if en_mesa:
 			musica = _pista("mesa_" + jefe)
 			if musica != null:
 				tension = _pista("mesa_%s_tension" % jefe)
 			else:
-				musica = load(RUTA_AMBIENTES + "mesa_%s.wav" % jefe)
+				musica = load(RUTA_MESAS_I5 + "mesa_%s.wav" % jefe)
 	_cambiar_bucle(_ambiente, ambiente)
-	_cambiar_bucle(_musica, musica if musica != null else _musica_de(espacio), tension)
+	var nivel_db := PASILLO_DB if espacio.begins_with("pasillo_") and not en_mesa else 0.0
+	_cambiar_bucle(_musica, musica if musica != null else _musica_de(espacio), tension, nivel_db)
 
-func _cambiar_bucle(bucle: Bucle, origen: AudioStream, tension: AudioStream = null) -> void:
+func _cambiar_bucle(bucle: Bucle, origen: AudioStream, tension: AudioStream = null, nivel_db := 0.0) -> void:
 	if bucle.origen == origen:
+		_fundir_nivel(bucle, nivel_db)
 		return
 	if bucle.transicion != null:
 		bucle.transicion.kill()
 	if bucle.fundido_tension != null:
 		bucle.fundido_tension.kill()
+	if bucle.fundido_nivel != null:
+		bucle.fundido_nivel.kill()
 	# Si se cruza otra puerta durante el fundido, conserva la pista que se oye más.
 	var anterior := bucle.vigente
 	var entrante := bucle.saliente
@@ -214,21 +239,32 @@ func _cambiar_bucle(bucle: Bucle, origen: AudioStream, tension: AudioStream = nu
 		entrante = bucle.vigente
 	entrante.stop()
 	entrante.stream = _montar(bucle, origen, tension)
-	entrante.volume_db = SILENCIO_DB
+	entrante.fundido = 0.0
+	entrante.nivel = db_to_linear(nivel_db)
+	bucle.nivel_db = nivel_db
 	entrante.pitch_scale = 1.0 # El emisor pudo quedar con el matiz de otra mesa.
 	entrante.play()
 	bucle.vigente = entrante
 	bucle.saliente = anterior
 	bucle.origen = origen
-	var ganancia_anterior := db_to_linear(anterior.volume_db)
 	bucle.transicion = create_tween()
-	bucle.transicion.tween_method(_mezclar.bind(entrante, anterior, ganancia_anterior), 0.0, 1.0, FUNDIDO)
+	bucle.transicion.tween_method(_mezclar.bind(entrante, anterior, anterior.fundido), 0.0, 1.0, FUNDIDO)
 	bucle.transicion.tween_callback(_soltar.bind(anterior))
 
-func _mezclar(progreso: float, entrante: AudioStreamPlayer, anterior: AudioStreamPlayer, ganancia_anterior: float) -> void:
+## Misma pieza en otro espacio: lleva el nivel desde donde esté, sin reiniciarla ni acumular.
+func _fundir_nivel(bucle: Bucle, nivel_db: float) -> void:
+	if bucle.nivel_db == nivel_db:
+		return
+	bucle.nivel_db = nivel_db
+	if bucle.fundido_nivel != null:
+		bucle.fundido_nivel.kill()
+	bucle.fundido_nivel = create_tween()
+	bucle.fundido_nivel.tween_property(bucle.vigente, ^"nivel", db_to_linear(nivel_db), FUNDIDO)
+
+func _mezclar(progreso: float, entrante: EmisorBucle, anterior: EmisorBucle, fundido_anterior: float) -> void:
 	var angulo := progreso * PI / 2.0
-	entrante.volume_db = linear_to_db(maxf(0.001, sin(angulo)))
-	anterior.volume_db = linear_to_db(maxf(0.001, ganancia_anterior * cos(angulo)))
+	entrante.fundido = sin(angulo)
+	anterior.fundido = fundido_anterior * cos(angulo)
 
 func _soltar(emisor: AudioStreamPlayer) -> void:
 	emisor.stop()
