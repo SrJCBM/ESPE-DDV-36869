@@ -28,6 +28,7 @@ const CIERRES := {
 const PROLOGO_POR_DEFECTO := {"motivo": "taller"}
 ## Elecciones del prólogo que pasan de un intento al siguiente (N-1).
 const CLAVES_PROLOGO := ["motivo", "farolero", "farolero_hablo", "quemo_invitacion", "prologo_visto"]
+const OFERTA_DE_VUELTA := "oferta_de_vuelta"
 
 ## Prólogo abreviado tras una derrota (H-04): empieza en los golpes de la puerta del taller (P2),
 ## donde están los ecos, y conserva las claves de «Saltar leído» del prólogo completo.
@@ -268,6 +269,26 @@ static func derrota(sala: String, campana: CampanaCasino, ultima_mesa: Image) ->
 	escena.fondos.mesa.ruta = "res://casino/arte/%s.webp" % sala
 	if ultima_mesa != null and not ultima_mesa.is_empty():
 		escena.fondos.mesa.textura = ImageTexture.create_from_image(ultima_mesa)
+	return escena
+
+## Lo que queda de la derrota al saltarla: solo la elección del intento siguiente, que no se omite.
+static func eleccion_tras_derrota(relato: Conversacion) -> Conversacion:
+	var escena: Conversacion = relato.duplicate()
+	escena.entradas = [{"ir": "invitacion"}]
+	escena.permite_omitir = false
+	return escena
+
+## «Volver ante el Custodio» (I15): la oferta de la anfitriona, sin su charla. Elegir la cierra.
+static func oferta_de_vuelta() -> Conversacion:
+	var escena := Conversacion.new()
+	escena.resource_name = OFERTA_DE_VUELTA
+	escena.personajes = ANFITRIONA.personajes
+	escena.entradas = [{"ir": "oferta"}]
+	var oferta: Dictionary = ANFITRIONA.intervencion("oferta").duplicate(true)
+	oferta.opciones = oferta.opciones.filter(func(o: Dictionary) -> bool: return o.has("solicitud"))
+	for opcion: Dictionary in oferta.opciones:
+		opcion.ir = ""
+	escena.intervenciones = {"oferta": oferta}
 	return escena
 
 ## Las opciones de la oferta inicial muestran el icono y el efecto del catálogo de la tienda.

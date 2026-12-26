@@ -679,9 +679,13 @@ func _volver_al_menu_tras_creditos() -> void:
 
 func _al_cerrar_dialogo() -> void:
 	var ofrece_garantia := sala == "recaudador" and dialogo.conversacion == GuionCasino.CRUPIERES["recaudador"]
+	var vuelve_a_la_mesa := dialogo.conversacion.resource_name == GuionCasino.OFERTA_DE_VUELTA and campana.recibida
 	_cerrar()
 	if ofrece_garantia and not is_instance_valid(mesa):
 		_ofrecer_garantia()
+	elif vuelve_a_la_mesa:
+		entrar("custodio")
+		_jugar()
 
 ## M1 tras la página de Ignacio. Al hablar con el Recaudador solo se ofrece si Klein ya preguntó
 ## por su entrada; al tomar asiento (`forzar`), la página se lee antes si faltaba (I10-05).
@@ -929,7 +933,8 @@ func _levantarse(victoria: bool, exactos: int) -> void:
 		if guardado_activo:
 			PartidaGuardada.borrar()
 			AjustesJuego.sumar_intento() # Ecos de la repetición (guion §3).
-		reproducir_cinematica(GuionCasino.derrota(sala, campana, ultima_mesa), _tras_derrota)
+		var relato := GuionCasino.derrota(sala, campana, ultima_mesa)
+		reproducir_cinematica(relato, _tras_derrota.bind(relato))
 
 ## La frase de victoria del crupier acompaña la elección; sus preguntas quedan para la revisita.
 func _mostrar_recompensa(premio: int, dicho := "", recuperada := false) -> void:
@@ -974,14 +979,31 @@ func _sonido() -> void:
 	volver.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 ## Tras la derrota (H-04): «Revivir el camino» repite el prólogo abreviado (desde los golpes
-## en la puerta del taller) para que se oigan los ecos de P2 y P4; «Nuevo intento», la entrada.
-func _tras_derrota() -> void:
-	var revivir := campana.historia.has("reintento_prologo")
+## en la puerta del taller) para que se oigan los ecos de P2 y P4; «Nuevo intento», la entrada;
+## «Volver ante el Custodio» (I15), directamente su mesa. «Saltar escena» lleva a esta elección.
+func _tras_derrota(relato: Conversacion) -> void:
+	var reintento := str(campana.historia.get("reintento", ""))
+	if reintento.is_empty():
+		reproducir_cinematica(GuionCasino.eleccion_tras_derrota(relato), _tras_derrota.bind(relato))
+		return
+	var tono := str(campana.historia.get("tono", ""))
 	_nuevo_intento()
-	if revivir:
-		_olvidar_prologo()
-		var prologo := EntradaCasual.prologo() if campana.experiencia_casual else GuionCasino.prologo_abreviado()
-		reproducir_cinematica(prologo, _completar_prologo)
+	match reintento:
+		"prologo":
+			_olvidar_prologo()
+			var prologo := EntradaCasual.prologo() if campana.experiencia_casual else GuionCasino.prologo_abreviado()
+			reproducir_cinematica(prologo, _completar_prologo)
+		"mesa":
+			_ofrecer_vuelta(tono)
+
+## Un intento nuevo como los demás: solo omite lo que ya se vio (prólogo, llegada y recepción).
+## La pieza se vuelve a elegir y, al cerrar la oferta, Klein se sienta (`_al_cerrar_dialogo`).
+func _ofrecer_vuelta(tono: String) -> void:
+	campana.historia["vio_vestibulo"] = "si"
+	if not tono.is_empty():
+		campana.historia["tono"] = tono # De la primera charla depende una línea del final A.
+	entrar("vestibulo")
+	_conversar(GuionCasino.oferta_de_vuelta(), GuionCasino.describir_opcion)
 
 func _nuevo_intento() -> void:
 	if guardado_activo:

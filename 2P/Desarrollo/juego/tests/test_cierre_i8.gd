@@ -159,8 +159,8 @@ func test_tras_la_derrota_revivir_el_camino_abre_el_prologo_abreviado() -> void:
 		if not h.botones.is_empty(): break
 		h.completar()
 		h.avanzar()
-	assert_eq(h.botones[0].text, "Revivir el camino")
-	h.elegir(0)
+	assert_eq(h.botones[1].text, "Revivir el camino")
+	h.elegir(1)
 	assert_true(juego.cinematica.activa)
 	assert_eq(juego.historia.conversacion.resource_name, GuionCasino.PROLOGO.resource_path)
 	assert_eq(juego.historia.actual, "p2c_1", "Empieza en los golpes de la puerta, donde están los ecos")

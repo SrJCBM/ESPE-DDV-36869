@@ -87,7 +87,8 @@ func _r() -> void:
 		j._entregar()
 		j.entrar("custodio")
 		# Sin jugar una mano no hay captura de la mesa: se usa la sala del Custodio como fondo.
-		j.reproducir_cinematica(GuionCasino.derrota("custodio", j.campana, load("res://casino/arte/custodio.webp").get_image()), j._tras_derrota)
+		var relato := GuionCasino.derrota("custodio", j.campana, load("res://casino/arte/custodio.webp").get_image())
+		j.reproducir_cinematica(relato, j._tras_derrota.bind(relato))
 		_hasta_opciones(j.historia)
 		await _foto("08_derrota_final" + t)
 		await _quitar(j)

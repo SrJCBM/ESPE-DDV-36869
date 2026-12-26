@@ -263,7 +263,7 @@ func test_colision_del_mostrador_y_derrota_sin_premio() -> void:
 	for i in range(6):
 		historia.completar()
 		historia.avanzar()
-	historia.elegir(0)
+	historia.elegir(2) # «Nuevo intento».
 	assert_eq(juego.campana.saldo,0)
 	assert_eq(juego.sala,"entrada")
 	await get_tree().process_frame

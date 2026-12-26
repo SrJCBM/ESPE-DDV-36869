@@ -24,6 +24,7 @@ I15 corrige, renueva la música y valida. No añade mecánicas. El piloto de I14
 | I15-P5 | Validación | Duelo completo entre dos equipos, recorrido con mando físico, partida guardada de I14 abierta en I15 y todos los finales alcanzados, a mano y con una prueba automática | En curso: finales y partidas de I14 probados de forma automática |
 | I15-P6 | Entrega para Windows | `LaUltimaMesa-I15.exe` exportado, guía de piloto escrita y hashes registrados | Al final |
 | I15-P7 | Estudio de la Corona del riesgo | Comparativa registrada con las mismas semillas y una recomendación. No cambia los valores del juego | Hecho |
+| I15-P8 | Volver a la mesa tras perder | La derrota ofrece volver ante el Custodio sin repetir la entrada, con las mismas reglas de un intento nuevo | [Hecho](#volver-a-la-mesa-tras-perder-i15-p8) |
 
 El registro opcional marca las sesiones de esta versión como `0.4.1+I15`, para separarlas de las de I14.
 
@@ -139,6 +140,17 @@ El resultado se mantiene con otros estilos de juego, en 500 semillas por margen:
 **Qué mirar en el piloto.** Si la persona compró la Corona, si ganó y si buscó plantarse con una Máscara oculta.
 
 **Evidencia.** El límite solo existe en el simulador (`tests/sim_campana.gd`, opción `--usos-corona`). Aplicado dentro del juego en una copia del proyecto, dio las mismas campañas con límites de uno, dos y tres en 200 semillas. Pasaron 675 pruebas de 64 scripts con 6439 aserciones en Windows, 4 de ellas en `tests/test_sim_corona_i15.gd`. Los comandos están en [Balance de la campaña](BALANCE_CAMPANA.md#repetir-la-prueba).
+
+### Volver a la mesa tras perder (I15-P8)
+
+En Novela, cada derrota obligaba a pasar 47 textos y tres puertas antes de jugar otra mano, salvo que se saltaran escenas. Es una excepción a la espera del piloto: cambia el ritmo y no las reglas, y el piloto sigue con el ejecutable de I14.
+
+- **Opción nueva.** La derrota ofrece primero «Volver ante el Custodio». La anfitriona repite su oferta, se elige una pieza y Klein se sienta. Son 9 textos y ninguna puerta. «Revivir el camino» y «Nuevo intento» siguen igual.
+- **Mismas reglas.** Empieza sin sellos, con diez fichas, la baraja de 24 cartas y la pieza elegida. Las decisiones morales vuelven a cero y la derrota cuenta como un intento. Solo se conservan las elecciones del prólogo y el tono de la primera charla, del que depende una línea del final A.
+- **«Saltar escena».** Al saltar la derrota se llega a esta elección. Antes se empezaba en la entrada sin verla.
+- **Pruebas.** `tests/test_vuelta_mesa_i15.gd` añade ocho. La suite completa pasó en Windows con Godot 4.7.2: 690 pruebas de 66 scripts, 6572 aserciones. Se revisaron capturas al 100 % y al 140 %.
+
+**Foco con mando.** Un recorrido automático con botones de mando simulados perdió mesas seguidas en las dos versiones. En `LaUltimaMesa-I14.exe`, la cruceta dejó de responder cinco veces, siempre al cerrar la baraja durante una mano. En I15 no ocurrió ninguna, tampoco con la opción nueva. Falta repetirlo con un mando físico.
 
 ### Se deja para I16
 
